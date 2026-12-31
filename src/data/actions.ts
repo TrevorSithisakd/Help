@@ -1,0 +1,114 @@
+import { addDays, daysBetween, today, weekOf } from "../planner/dates";
+import { nextDate } from "../planner/repeat";
+import { newId, store, type Edit } from "./store";
+import type { Colour, Goal, Item } from "./types";
+
+export const MAX_ACTIVE = 3;
+export const COLOURS: Colour[] = ["blue", "purple", "green", "orange", "pink", "teal"];
+
+export function blankItem(p: Partial<Item>): Item {
+  return {
+    id: newId(), kind: "task", title: "", goal: null, date: null, end: null, start: null, mins: p.kind === "event" ? 60 : 30,
+    done: false, doneAt: null, energy: null, doneWhen: "", notes: "", rank: Date.now(), repeat: null, until: null, skip: [],
+    next: null, subtasks: [], links: [], created: new Date().toISOString(), deleted: false, ...p,
+  };
+}
+const put = (i: Item): Edit => ({ tbl: "items", id: i.id, set: i });
+export const edit = (id: string, set: Partial<Item>): Edit => ({ tbl: "items", id, set });
+
+export function addItem(p: Partial<Item>) {
+  const i = blankItem(p);
+  if (i.repeat?.freq === "month" && i.date) i.repeat = { ...i.repeat, day: Number(i.date.slice(8)) };
+  store.save([put(i)], { undo: "Added" });
+  return i;
+}
+
+/** Ticking a repeating task makes its next copy. Unticking takes that copy back if nobody has finished it. */
+export function toggleDone(id: string) {
+  const i = store.items.get(id)!;
+  if (i.done) {
+    const n = i.next && store.items.get(i.next);
+    store.save([edit(id, { done: false, doneAt: null, next: null }), ...(n && !n.done ? [edit(n.id, { deleted: true })] : [])], { undo: "Marked not done" });
+    return;
+  }
+  const edits = [edit(id, { done: true, doneAt: new Date().toISOString() })];
+  if (i.repeat && i.kind === "task") {
+    const from = i.date ?? today();
+    const date = nextDate(from, i.repeat);
+    const copy = blankItem({ ...i, id: newId(), date, end: i.end && addDays(date, daysBetween(from, i.end)), done: false, doneAt: null, next: null, subtasks: i.subtasks.map((s) => ({ ...s, done: false })), created: new Date().toISOString() });
+    edits[0] = edit(id, { done: true, doneAt: new Date().toISOString(), next: copy.id });
+    edits.push(put(copy));
+  }
+  store.save(edits, { undo: "Marked done" });
+}
+
+export type Scope = "one" | "later" | "all";
+/** Finds or makes the record to edit so that only the chosen events of a repeating event change. */
+export function scoped(id: string, on: string | null, scope: Scope): { id: string; edits: Edit[] } {
+  const i = store.items.get(id)!;
+  if (!i.repeat || i.kind !== "event" || !on || scope === "all") return { id, edits: [] };
+  if (scope === "later") {
+    if (on === i.date) return { id, edits: [] };
+    const copy: Item = { ...i, id: newId(), date: on, end: i.end && addDays(on, daysBetween(i.date!, i.end)), skip: i.skip.filter((d) => d >= on) };
+    return { id: copy.id, edits: [edit(id, { until: addDays(on, -1), skip: i.skip.filter((d) => d < on) }), put(copy)] };
+  }
+  const copy: Item = { ...i, id: newId(), date: on, end: i.end && addDays(on, daysBetween(i.date!, i.end)), repeat: null, until: null, skip: [] };
+  return { id: copy.id, edits: [edit(id, { skip: [...i.skip, on] }), put(copy)] };
+}
+
+/** Moves an item. For "all", the whole series shifts by the same number of days. */
+export function moveItem(id: string, on: string | null, to: { date: string | null; start: number | null; mins?: number }, scope: Scope) {
+  const i = store.items.get(id)!;
+  const t = scoped(id, on, scope);
+  const wholeSeries = t.id === id && !!i.repeat && i.kind === "event" && !!on;
+  const shift = to.date && on ? daysBetween(on, to.date) : 0;
+  const date = wholeSeries && i.date ? addDays(i.date, shift) : to.date;
+  const base = wholeSeries ? i.date : (on ?? i.date);
+  const set: Partial<Item> = { date, start: to.start, end: to.start === null && i.end && base && date ? addDays(date, daysBetween(i.date!, i.end)) : null };
+  if (to.mins !== undefined) set.mins = to.mins;
+  if (wholeSeries && shift) {
+    set.skip = i.skip.map((d) => addDays(d, shift));
+    if (i.until) set.until = addDays(i.until, shift);
+  }
+  if (i.repeat?.freq === "month" && date && (scope !== "one" || i.kind === "task")) set.repeat = { ...i.repeat, day: Number(date.slice(8)) };
+  store.save([...t.edits, edit(t.id, set)], { undo: "Moved" });
+  return t.id;
+}
+
+export function deleteItem(id: string, on: string | null, scope: Scope) {
+  const i = store.items.get(id)!;
+  if (i.repeat && i.kind === "event" && on && scope === "one") store.save([edit(id, { skip: [...i.skip, on] })], { undo: "Deleted" });
+  else if (i.repeat && i.kind === "event" && on && scope === "later" && on !== i.date) store.save([edit(id, { until: addDays(on, -1) })], { undo: "Deleted" });
+  else store.save([edit(id, { deleted: true })], { undo: "Deleted" });
+}
+
+export const liveGoals = () => [...store.goals.values()].filter((g) => !g.deleted).sort((a, b) => a.rank - b.rank);
+export const activeGoals = () => liveGoals().filter((g) => g.status === "active");
+
+export function addGoal(p: Partial<Goal> = {}) {
+  const used = new Set(activeGoals().map((g) => g.colour));
+  const g: Goal = {
+    id: newId(), name: "", colour: COLOURS.find((c) => !used.has(c)) ?? "blue", measure: "", due: null, why: "",
+    status: activeGoals().length < MAX_ACTIVE ? "active" : "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false, ...p,
+  };
+  store.save([{ tbl: "goals", id: g.id, set: g }], { undo: "Added" });
+  return g;
+}
+export const editGoal = (id: string, set: Partial<Goal>, merge?: string) => store.save([{ tbl: "goals", id, set }], { merge });
+
+/** Deleting a goal keeps its tasks. They become work with no goal. */
+export function deleteGoal(id: string) {
+  const mine = [...store.items.values()].filter((i) => i.goal === id);
+  store.save([{ tbl: "goals", id, set: { deleted: true } }, ...mine.map((i) => edit(i.id, { goal: null }))], { undo: "Deleted" });
+}
+
+export function goalWeek(id: string, day = today()) {
+  const mon = weekOf(day), sun = addDays(mon, 6);
+  let done = 0, total = 0;
+  for (const i of store.items.values())
+    if (i.goal === id && i.kind === "task" && !i.deleted && i.date && i.date >= mon && i.date <= sun) {
+      total++;
+      if (i.done) done++;
+    }
+  return { done, total };
+}
