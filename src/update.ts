@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { store } from "./data/store";
+import { phone } from "./desktop";
 import { getUi, setUi, toast } from "./ui";
 
 const MINUTE = 60_000;
@@ -24,8 +25,8 @@ export function askToUpdate() {
   setUi({
     ask: {
       title: `Update to version ${getUi().update}?`,
-      text: "Help closes, updates and opens again. It takes a few seconds, and your planner stays as it is.",
-      choices: [{ label: "Update and Restart", pick: () => (setUi({ ask: null }), void install()) }],
+      text: phone ? "Your phone downloads the new version. Open it when it finishes, and Android asks before installing. Your planner stays as it is." : "Help closes, updates and opens again. It takes a few seconds, and your planner stays as it is.",
+      choices: [{ label: phone ? "Download" : "Update and Restart", pick: () => (setUi({ ask: null }), void install()) }],
     },
   });
 }

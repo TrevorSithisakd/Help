@@ -67,14 +67,16 @@ export function SyncSection() {
     return () => clearInterval(t);
   }, []);
   if (!canLink()) return null;
+  // The phone only hears from the PC while both are open, so a quiet minute means the PC has gone.
+  const away = link?.state === "away" || (phone && !!link && (!link.at || Date.now() - Date.parse(link.at) > 60_000));
   return (
     <section aria-label="Sync">
       <div className="sect-head"><h2 className="t-title3">Sync</h2></div>
       {!link ? (phone ? <ShowCode /> : <EnterCode />) : (
         <div className="set-row">
           <div className="about">
-            <b>{link.state === "ok" ? `Connected to your ${other}` : link.state === "old" ? "One app needs an update" : `Waiting for your ${other}`}</b>
-            <span className="t-callout dim" role="status">{link.at && `Last synced ${ago(link.at)}. `}{link.state === "old" ? "Update Help on both devices so they can sync." : link.state === "away" || phone ? `Changes go across while Help is open on both and they’re on the same Wi-Fi.` : ""}</span>
+            <b>{link.state === "old" ? "One app needs an update" : !away ? `Connected to your ${other}` : `Waiting for your ${other}`}</b>
+            <span className="t-callout dim" role="status">{link.at && `Last synced ${ago(link.at)}. `}{link.state === "old" ? "Update Help on both devices so they can sync." : away || phone ? `Changes go across while Help is open on both and they’re on the same Wi-Fi.` : ""}</span>
           </div>
           <div className="row">
             {!phone && <button type="button" className="btn" onClick={() => void syncNow()}>Sync Now</button>}

@@ -1,15 +1,20 @@
 name: Android app
 on:
   push:
-    branches: [main, build-1, phone]
+    branches: [phone]
+  # The release (windows.yml) builds the phone app through here.
+  workflow_call:
+    outputs:
+      keyed: { value: "${{ jobs.build.outputs.keyed }}" }
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: android-app-${{ github.ref }}
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      keyed: ${{ steps.sign.outputs.keyed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,11 +30,12 @@ jobs:
       - run: npx tauri android build --apk --target aarch64 x86_64
       # Without the owner's key, the app is signed with a throwaway one. It installs, but can't replace a copy signed with another.
       - name: Sign
+        id: sign
         env:
           KEY: ${{ secrets.ANDROID_KEY }}
           PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.jks"
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.jks"; echo keyed=true >> "$GITHUB_OUTPUT"
           else PASS=throwaway; keytool -genkeypair -keystore "$RUNNER_TEMP/key.jks" -storepass "$PASS" -keypass "$PASS" -alias help -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Help; echo "::warning::Signed with a throwaway key"; fi
           export PASS
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

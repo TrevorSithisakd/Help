@@ -26,6 +26,8 @@ const SHAPES: Record<string, ReactNode> = {
   heading: <path d="M6 4v16M18 4v16M6 12h12" />,
   bold: <path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" />,
   list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  today: <path d="m3 6 1.5 1.5L7 5m-4 7 1.5 1.5L7 11m-4 7 1.5 1.5L7 17M11 6h10M11 12h10M11 18h10" />,
+  goal: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
   todo: <><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></>,
   open: <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />,
 };
@@ -70,6 +72,7 @@ export function Pop({ close, children, label, pad, left }: { close: () => void; 
     const box = ref.current?.getBoundingClientRect();
     if (box && ref.current) {
       if (box.right > innerWidth - 8) ref.current.style.translate = `${innerWidth - 8 - box.right}px 0`;
+      if (box.bottom > innerHeight - 8) ref.current.scrollIntoView({ block: "nearest" });
       if (box.left < 8) ref.current.style.translate = `${8 - box.left}px 0`;
     }
     return () => {

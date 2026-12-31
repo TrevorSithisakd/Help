@@ -27,6 +27,10 @@
   --shadow: light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5));
   --shadow-soft: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
   --scrim: light-dark(rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.5));
+  /* The phone's status bar and gesture bar, filled in by the app, and the room its tabs take up. */
+  --top: 0px;
+  --bottom: 0px;
+  --under: 1.5rem;
   --blue: light-dark(#0071ec, #3f9eff);   --blue-tint: light-dark(#dcebff, #14365f);   --blue-text: light-dark(#003a75, #d3e7ff);
   --purple: light-dark(#6155f5, #9d95ff); --purple-tint: light-dark(#e9e6ff, #332d68); --purple-text: light-dark(#372c96, #e4e1ff);
   --green: light-dark(#248a3d, #30c552);  --green-tint: light-dark(#d9f5e0, #15421f);  --green-text: light-dark(#0b4f22, #c9f3d3);

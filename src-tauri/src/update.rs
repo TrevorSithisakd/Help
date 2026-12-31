@@ -15,6 +15,9 @@ const MAX_BYTES: u64 = 100 * 1024 * 1024;
 struct Release {
     version: String,
     sha256: String,
+    /// Set when the release also has the phone app.
+    #[serde(default)]
+    android: bool,
 }
 
 /// The installer that is downloaded and waiting.
@@ -34,9 +37,17 @@ fn matches_sum(bytes: &[u8], sha256: &str) -> bool {
     sum.eq_ignore_ascii_case(sha256)
 }
 
+#[cfg(not(target_os = "android"))]
+fn tls() -> TlsConfig {
+    TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build()
+}
+#[cfg(target_os = "android")]
+fn tls() -> TlsConfig {
+    TlsConfig::builder().provider(TlsProvider::Rustls).root_certs(RootCerts::WebPki).build()
+}
+
 fn get(url: &str) -> Result<Vec<u8>, String> {
-    let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build();
-    let agent: ureq::Agent = ureq::Agent::config_builder().https_only(true).tls_config(tls).user_agent("planner-update").timeout_global(Some(Duration::from_secs(600))).build().into();
+    let agent: ureq::Agent = ureq::Agent::config_builder().https_only(true).tls_config(tls()).user_agent("planner-update").timeout_global(Some(Duration::from_secs(600))).build().into();
     let mut answer = agent.get(url).call().map_err(|e| e.to_string())?;
     answer.body_mut().with_config().limit(MAX_BYTES).read_to_vec().map_err(|e| e.to_string())
 }
@@ -46,6 +57,9 @@ fn find(folder: &Path, current: &str) -> Result<Option<(PathBuf, Release)>, Stri
     if !newer(&release.version, current) {
         let _ = fs::remove_dir_all(folder);
         return Ok(None);
+    }
+    if cfg!(target_os = "android") {
+        return Ok(release.android.then(|| (PathBuf::new(), release)));
     }
     let name = format!("Help_{}_x64-setup.exe", release.version);
     let file = folder.join(&name);
@@ -63,7 +77,7 @@ fn find(folder: &Path, current: &str) -> Result<Option<(PathBuf, Release)>, Stri
 /// Looks for a newer version and downloads it. Returns its number once it is ready to install.
 #[tauri::command]
 pub async fn update_find(app: AppHandle, ready: State<'_, Ready>) -> Result<Option<String>, String> {
-    if cfg!(debug_assertions) || !cfg!(windows) {
+    if cfg!(debug_assertions) || !cfg!(any(windows, target_os = "android")) {
         return Ok(None);
     }
     let folder = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("updates");
@@ -78,6 +92,12 @@ pub async fn update_find(app: AppHandle, ready: State<'_, Ready>) -> Result<Opti
 #[tauri::command]
 pub async fn update_install(app: AppHandle, ready: State<'_, Ready>) -> Result<(), String> {
     let (file, release) = ready.0.lock().unwrap().clone().ok_or("no update is waiting")?;
+    // A phone app can't replace itself. The browser downloads the new one, and Android asks before installing it.
+    if cfg!(target_os = "android") {
+        use tauri_plugin_opener::OpenerExt;
+        let page = format!("{RELEASES}/download/v{}/Help_{}_android.apk", release.version, release.version);
+        return app.opener().open_url(page, None::<&str>).map_err(|e| e.to_string());
+    }
     if !matches_sum(&fs::read(&file).map_err(|e| e.to_string())?, &release.sha256) {
         return Err("the downloaded installer has changed".into());
     }

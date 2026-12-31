@@ -19,8 +19,8 @@ function Search() {
   const [open, setOpen] = useState(false);
   const [hot, setHot] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const found = q.trim() ? search(q) : null;
-  const rows = found ? [...found.goals.map((g) => ({ id: g.id, to: href({ page: "goal", id: g.id }), cls: `g-${g.colour}`, name: goalName(g.id), sub: "Goal" })), ...found.items.slice(0, 40).map((i) => ({ id: i.id, to: href({ page: "item", id: i.id, on: i.repeat && i.kind === "event" ? i.date : null }), cls: goalClass(i.goal), name: titleOf(i), sub: `${goalName(i.goal)}, ${i.date ? relativeDay(i.date) + (i.start === null ? "" : `, ${time(i.start)}`) : "Unscheduled"}` }))] : [];
+  const found = q.trim() ? searchRows(q) : null;
+  const rows = found?.rows ?? [];
   const leave = () => (setOpen(false), setQ(""), input.current?.blur());
   return (
     <div className="search">
@@ -37,7 +37,7 @@ function Search() {
           <div data-results={rows.length}>
             {rows.map((r, k) => <a key={r.id} className={`menu-item ${r.cls}${k === hot ? " hot" : ""}`} href={r.to} onClick={leave}><span className="dot" /><span className="grow"><b style={{ display: "block", fontWeight: 600 }}>{r.name}</b><span className="t-sub dim">{r.sub}</span></span></a>)}
             {!rows.length && <p className="empty">Nothing matches “{q}”.</p>}
-            {found.items.length > 40 && <p className="empty t-callout">Showing 40 of {found.items.length}. Add a word to narrow it down.</p>}
+            {found.more > 0 && <p className="empty t-callout">Showing 40 of {found.more + 40}. Add a word to narrow it down.</p>}
           </div>
         </Pop>
       )}
@@ -45,7 +45,7 @@ function Search() {
   );
 }
 
-function FilterMenu() {
+export function FilterMenu() {
   useStore();
   const { filter } = useUi();
   const [open, setOpen] = useState(false);
@@ -79,9 +79,28 @@ function FilterMenu() {
 /** Add lives in the sidebar. This one stands in for it while the sidebar is hidden, and opens it there. */
 const Add = () => <button type="button" className="btn main" title="Add (N)" onClick={() => setUi({ sidebar: true, adding: true })}><Icon n="plus" size={15} />Add</button>;
 
-function Saved() {
+export function Saved() {
   const s = useStore();
   return <span className={`t-callout ${s.failed ? "err" : "dim"}`} role="status">{s.failed ? "Couldn’t save. Trying again." : s.saving ? "Saving" : "Saved"}</span>;
+}
+
+/** Deletes the open task, event or goal, then goes back. */
+export function removeOpen(route: Route) {
+  store.settle();
+  const item = route.page === "item" ? store.items.get(route.id) : null, goal = route.page === "goal" ? store.goals.get(route.id) : null;
+  if (item && !item.deleted) {
+    const on = route.page === "item" ? route.on : null;
+    withScope(item, on, "Delete", (s) => (deleteItem(item.id, on, s), toast(`Deleted “${titleOf(item)}”`, true), back()), true);
+  } else if (goal) (deleteGoal(goal.id), toast(`Deleted “${goalName(goal.id)}”. Its tasks are kept.`, true), back());
+}
+
+/** What a search finds, ready to show as links. */
+export function searchRows(q: string) {
+  const found = search(q);
+  return {
+    more: found.items.length - 40,
+    rows: [...found.goals.map((g) => ({ id: g.id, to: href({ page: "goal", id: g.id }), cls: `g-${g.colour}`, name: goalName(g.id), sub: "Goal" })), ...found.items.slice(0, 40).map((i) => ({ id: i.id, to: href({ page: "item", id: i.id, on: i.repeat && i.kind === "event" ? i.date : null }), cls: goalClass(i.goal), name: titleOf(i), sub: `${goalName(i.goal)}, ${i.date ? relativeDay(i.date) + (i.start === null ? "" : `, ${time(i.start)}`) : "Unscheduled"}` }))],
+  };
 }
 
 export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) {
@@ -97,13 +116,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
     return () => clearInterval(t);
   }, [store.failed]);
   const title = cal ? (cal.page === "day" ? longDate(cal.date) : `${monthName(cal.date)} ${cal.date.slice(0, 4)}`) : item ? (item.kind === "task" ? "Task" : "Event") : goal ? "Goal" : route.page === "goals" ? "Goals" : route.page === "settings" ? "Settings" : "Card";
-  const remove = () => {
-    store.settle();
-    if (live) {
-      const on = route.page === "item" ? route.on : null;
-      withScope(live, on, "Delete", (s) => (deleteItem(live.id, on, s), toast(`Deleted “${titleOf(live)}”`, true), back()), true);
-    } else if (goal) (deleteGoal(goal.id), toast(`Deleted “${goalName(goal.id)}”. Its tasks are kept.`, true), back());
-  };
+  const remove = () => removeOpen(route);
   const word = cal?.page === "day" ? "Day" : cal?.page === "month" ? "Month" : "Week";
   return (
     <header className={`toolbar glass${desktop ? " desktop" : ""}`} data-tauri-drag-region>
