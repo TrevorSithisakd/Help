@@ -118,36 +118,74 @@ test("T6 Filter", async ({ context }) => {
 
 test("T7 Repeat", async ({ context }) => {
   const r = (freq: "day" | "week" | "month" | "year", every: number, day?: number) => ({ freq, every, ...(day ? { day } : {}) });
-  const cases: [string, Item["repeat"], string[]][] = [
-    ["2027-01-06", r("day", 1), ["2027-01-07", "2027-01-08"]],
-    ["2027-01-29", r("week", 1), ["2027-02-05", "2027-02-12"]],
-    ["2027-01-20", r("week", 2), ["2027-02-03", "2027-02-17"]],
-    ["2027-01-31", r("month", 1, 31), ["2027-02-28", "2027-03-31", "2027-04-30"]],
-    ["2027-12-30", r("month", 1, 30), ["2028-01-30", "2028-02-29", "2028-03-30"]],
-    ["2028-02-29", r("year", 1, 29), ["2029-02-28"]],
+  // Each starts on the day in the middle and must have come up on exactly these days by the day at the end.
+  const cases: [Item["repeat"], string[], string][] = [
+    [r("day", 1), ["2027-01-06", "2027-01-07", "2027-01-08"], "2027-01-08"],
+    [r("week", 1), ["2027-01-29", "2027-02-05", "2027-02-12"], "2027-02-18"],
+    [r("week", 2), ["2027-01-20", "2027-02-03", "2027-02-17"], "2027-03-02"],
+    [r("month", 1, 31), ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"], "2027-05-30"],
+    [r("month", 1, 30), ["2027-12-30", "2028-01-30", "2028-02-29", "2028-03-30"], "2028-04-29"],
+    [r("year", 1, 29), ["2028-02-29", "2029-02-28"], "2030-02-27"],
   ];
-  const page = await sample(context, "", undefined, cases.map(([date, repeat], k) => ({ id: `r${k}`, title: `Repeat ${k}`, date, start: 540, repeat, subtasks: [{ id: "s", title: "step", done: true }] })));
-  for (const [k, [, , wants]] of cases.entries()) {
-    let id = `r${k}`;
-    for (const want of wants) {
-      const n = (await items(page)).length;
-      await goTo(page, `#/item/${id}`);
-      await page.getByRole("button", { name: "Mark Done" }).click();
-      const all = await items(page);
-      expect(all, "one copy only").toHaveLength(n + 1);
-      const made = all.find((i) => i.id === all.find((x) => x.id === id)!.next)!;
-      expect(made).toMatchObject({ date: want, start: 540, done: false, title: `Repeat ${k}` });
-      expect(made.subtasks[0].done).toBe(false);
-      id = made.id;
-    }
-  }
-  // Unticking takes the unused copy back, and ticking again makes just one.
-  const n = (await items(page)).length;
-  await goTo(page, "#/item/r5");
-  await page.getByRole("button", { name: "Mark Not Done" }).click();
-  expect(await items(page)).toHaveLength(n - 1);
+  const noon = (d: string) => `${d}T12:00:00+11:00`;
+  const days = async (p: import("@playwright/test").Page, title: string) => (await items(p)).filter((i) => i.title === title).map((i) => i.date).sort();
+  let page = await sample(context, "", undefined, cases.map(([repeat, [date]], k) => ({ id: `r${k}`, title: `Repeat ${k}`, date, start: 540, repeat, subtasks: [{ id: "s", title: "step", done: true }] })));
+
+  // Completing one, or taking that back, adds nothing.
+  await goTo(page, "#/item/r0");
   await page.getByRole("button", { name: "Mark Done" }).click();
-  expect(await items(page)).toHaveLength(n);
+  expect(await items(page)).toHaveLength(cases.length);
+  await page.getByRole("button", { name: "Mark Not Done" }).click();
+  await page.getByRole("button", { name: "Mark Done" }).click();
+  expect(await items(page)).toHaveLength(cases.length);
+  await page.evaluate(() => window.help.store.flush());
+  await page.close();
+
+  // With the app left open, the next one arrives at midnight and not before.
+  page = await context.newPage();
+  await page.clock.install({ time: new Date("2027-01-06T23:58:00+11:00") });
+  await page.goto("/");
+  await page.locator(".toolbar").waitFor();
+  await page.clock.runFor(60_000);
+  expect(await days(page, "Repeat 0")).toEqual(["2027-01-06"]);
+  await page.clock.runFor(120_000);
+  expect(await days(page, "Repeat 0")).toEqual(["2027-01-06", "2027-01-07"]);
+  const made = (await items(page)).find((i) => i.date === "2027-01-07")!;
+  expect(made).toMatchObject({ start: 540, done: false, title: "Repeat 0" });
+  expect(made.subtasks[0].done).toBe(false);
+  await page.evaluate(() => window.help.store.flush());
+  await page.close();
+
+  // Nothing after the first is ever completed here, and every due day still comes, once, also after days with the app closed.
+  for (const [k, [, want, by]] of cases.entries()) {
+    page = await start(context, "", noon(by));
+    expect(await days(page, `Repeat ${k}`), `Repeat ${k}`).toEqual(want);
+    await page.evaluate(() => window.help.store.flush());
+    await page.close();
+    if (k > 0) continue;
+    page = await start(context, "", noon(by));
+    expect(await days(page, "Repeat 0"), "opening twice adds nothing").toEqual(want);
+    // Deleting one day leaves the rest coming. Deleting this and later stops them.
+    const last = (await items(page)).find((i) => i.title === "Repeat 0" && i.date === by)!;
+    await goTo(page, `#/item/${last.id}`);
+    await page.getByRole("button", { name: "Delete Task" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "This Task", exact: true }).click();
+    page = await restart(page, "", noon("2027-01-09"));
+    expect(await days(page, "Repeat 0")).toEqual(["2027-01-06", "2027-01-07", "2027-01-09"]);
+    await goTo(page, `#/item/${(await items(page)).find((i) => i.date === "2027-01-09")!.id}`);
+    await page.getByRole("button", { name: "Delete Task" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "This and Later Tasks" }).click();
+    page = await restart(page, "", noon("2027-01-12"));
+    expect(await days(page, "Repeat 0")).toEqual(["2027-01-06", "2027-01-07"]);
+    await page.evaluate(() => window.help.store.flush());
+    await page.close();
+  }
+  // Turning the repeat off on the first copy stops the series, whatever came after it.
+  page = await start(context, "#/item/r1", noon("2030-03-01"));
+  await page.getByLabel("Repeat", { exact: true }).selectOption("");
+  const n = (await days(page, "Repeat 1")).length;
+  page = await restart(page, "", noon("2030-06-01"));
+  expect(await days(page, "Repeat 1")).toHaveLength(n);
 });
 
 test("T8 Subtasks", async ({ context }) => {

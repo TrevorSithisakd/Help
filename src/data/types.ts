@@ -25,9 +25,9 @@ export type Item = {
   repeat: Repeat | null;
   /** Last day a repeating event may fall on */
   until: string | null;
-  /** Days removed from a repeating event */
+  /** Days removed from a repeating event. On a deleted repeating task, its own day, which means later ones still come. */
   skip: string[];
-  /** The next copy made when a repeating task was completed */
+  /** The next copy of a repeating task, made when its day arrived */
   next: string | null;
   subtasks: Subtask[];
   links: Link[];

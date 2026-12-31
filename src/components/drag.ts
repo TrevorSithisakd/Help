@@ -25,16 +25,17 @@ const at = (x: number, y: number, sel: string) => document.elementsFromPoint(x, 
 
 /** Asks which events to change when the item is one of a repeating series. */
 export function withScope(i: Item, on: string | null, verb: string, run: (s: Scope) => void, danger = false) {
-  if (!(i.repeat && i.kind === "event" && on)) return run("all");
+  const task = i.kind === "task";
+  if (!i.repeat || (task ? verb !== "Delete" : !on)) return run("all");
   const pick = (s: Scope) => () => {
     setUi({ ask: null });
     run(s);
   };
   setUi({
     ask: {
-      title: `${verb} repeating event`,
-      text: `"${i.title || "New event"}" repeats. Which events do you want to change?`,
-      choices: [{ label: "This Event", pick: pick("one"), danger }, { label: "This and Later Events", pick: pick("later"), danger }, { label: "All Events", pick: pick("all"), danger }],
+      title: `${verb} repeating ${i.kind}`,
+      text: task ? `“${i.title || "New task"}” repeats. Delete only this one, or stop it from here on?` : `“${i.title || "New event"}” repeats. Which events do you want to change?`,
+      choices: task ? [{ label: "This Task", pick: pick("one"), danger }, { label: "This and Later Tasks", pick: pick("later"), danger }] : [{ label: "This Event", pick: pick("one"), danger }, { label: "This and Later Events", pick: pick("later"), danger }, { label: "All Events", pick: pick("all"), danger }],
     },
   });
 }
