@@ -9,6 +9,7 @@ export { setUi } from "./ui";
 export { watchForUpdates } from "./update";
 export { store } from "./data/store";
 export { parseQuick } from "./planner/quickadd";
+export { typedLength, typedTime } from "./planner/typed";
 export { search } from "./planner/select";
 
 export async function seed(goals: Partial<Goal>[], items: Partial<Item>[]) {

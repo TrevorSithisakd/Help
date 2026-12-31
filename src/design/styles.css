@@ -59,9 +59,15 @@ select.field option:focus-visible { outline: 2px solid var(--accent); outline-of
 select.field option:checked { font-weight: 600; }
 select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; height: 0.5625rem; margin: -0.125rem 0.25rem 0; border: solid var(--accent-text); border-width: 0 2px 2px 0; rotate: 45deg; }
 /* Date and time fields, with pop-ups in place of the system's */
-.pick { display: flex; align-items: center; flex: 1; min-width: 0; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
 .pick .pop { margin-left: -0.5rem; }
-.pick .field { flex: 1; cursor: pointer; }
+.pick .field { flex: 1; cursor: pointer; min-width: 0; }
+.pick .field[type="text"] { cursor: text; }
+.fields .pick.snug .field { flex: none; field-sizing: content; min-width: 2.5rem; max-width: 10rem; }
+.pick.snug .icon-btn { margin-left: -0.375rem; }
+/* Lines its icon up with the one above, which has a clear button after it. */
+.beside-clear { padding-right: 2.625rem; }
+.pick .err { flex: 0 0 100%; margin: 0; }
 .pick ::-webkit-calendar-picker-indicator { display: none; }
 .pick .icon-btn { width: 1.75rem; height: 1.75rem; }
 .pick-date { display: grid; gap: 0.5rem; padding: 0.375rem; width: 16.5rem; max-width: 100%; }
