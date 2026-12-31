@@ -20,5 +20,5 @@ try { [void](Until 'a notification came while the app was closed, and nothing el
 catch { "Shown: $(Shown). Waiting: $(Waiting)"; throw }
 Shot 'notification'
 Start-Process 'help-planner:goals'
-[void](Until 'a notification link opens the closed app on its page' 60 { All | Where-Object { $_.Current.Name -eq 'Drag a goal here to save it for later' } | Select-Object -First 1 })
+[void](Until 'a notification link opens the closed app on its page' 60 { All | Where-Object { $_.Current.Name -eq 'All Goals' } | Select-Object -First 1 })
 Stop-Process -Name help -Force

@@ -108,6 +108,8 @@ try {
   adb("shell", "input", "tap", String((x1 + x2) >> 1), String((y1 + y2) >> 1));
   phone = await open();
   check("pressing it opens the event", await until(() => phone.evaluate(() => location.hash === "#/item/bell")), await phone.evaluate(() => location.hash));
+  check("the event is on the screen", await until(() => phone.getByLabel("Title", { exact: true }).evaluate((e) => e.value === "Ring the bell" && e.checkVisibility() && e.getBoundingClientRect().height > 10)));
+  await wait(1500);
   shot("opened");
   process.kill(-server.pid);
 } catch (e) {
