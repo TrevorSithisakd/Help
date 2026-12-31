@@ -114,14 +114,15 @@ select option { background: var(--bg); color: var(--label); }
 .allday-cell { min-width: 0; min-height: 1.75rem; padding: 3px 3px 3px 2px; display: flex; flex-direction: column; gap: 2px; }
 .allday-cell.target, .col.target { box-shadow: inset 0 0 0 2px var(--accent); }
 .hours { flex: 1; min-height: 0; overflow-y: scroll; overflow-x: hidden; position: relative; scrollbar-width: thin; }
-.hours-in { display: grid; position: relative; height: 66rem; }
+.hours-in { display: grid; position: relative; isolation: isolate; height: 66rem; }
 .hour { position: absolute; left: 0; right: 0; height: 0; display: flex; align-items: center; pointer-events: none; }
 .hour span { width: 2.625rem; text-align: right; color: var(--label-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hour i { flex: 1; height: 1px; margin-left: 0.5rem; background: var(--line-soft); }
 .hour.now { z-index: 3; }
 .hour.now span { color: var(--red-text); font-weight: 600; }
 .col { position: relative; border-left: 1px solid var(--line); min-width: 0; touch-action: none; }
-.col.today { background: var(--bg-today); }
+/* The tint sits behind the hour lines, so they show on today too. */
+.col.today::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg-today); }
 .nowline { position: absolute; left: 0; right: 0; height: 0; display: flex; align-items: center; pointer-events: none; }
 .nowline::before { content: ""; width: 0.5rem; height: 0.5rem; margin-left: -0.25rem; border-radius: 50%; background: var(--red); }
 .nowline::after { content: ""; flex: 1; height: 2px; background: var(--red); }
