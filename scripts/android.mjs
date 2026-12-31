@@ -15,4 +15,5 @@ const edit = (file, from, to) => {
 };
 // The planner stays on the phone: Android must not copy it to a Google account.
 edit(`${main}/AndroidManifest.xml`, "<application", '<application\n        android:allowBackup="false"\n        android:fullBackupContent="false"');
+edit(`${main}/AndroidManifest.xml`, "<application", '<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />\n    <application');
 writeFileSync(`${main}/java/planner/help/phone/MainActivity.kt`, readFileSync("scripts/MainActivity.kt", "utf8"));

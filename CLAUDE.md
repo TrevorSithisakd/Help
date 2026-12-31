@@ -29,11 +29,17 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Every change goes through one save path that also writes a change log, so sync can be added later.
 - Order set by the owner: 1. the desktop app, finished and working without AI. 2. A mobile app with the same features, working on its own. 3. Syncing between them.
 
+## Phone layout
+
+- `src/phone/` holds what only the phone has: Today, the tabs, the Add sheet and search. The other pages are shared, with a `.phone` block at the end of `src/design/styles.css`.
+- A finger drags after press and hold (`whenHeld` in `src/components/drag.ts`), so that a swipe still scrolls.
+- `tests/9-phone.spec.ts` covers it. `tests/android.mjs` runs the real app on an emulator in GitHub Actions.
+
 ## Sync
 
 - `src-tauri/src/link.rs` is the encrypted link. The phone waits and the PC connects, because Windows blocks incoming connections. `src/link.ts` decides what is sent. `Store.receive` merges: for each field, the later change wins.
 - Things the app makes by itself are saved with `byApp`, so they never beat a person's change, and are named the same on every device (`nextId`).
-- `tests/8-sync.spec.ts` needs `cargo build --example wire` in `src-tauri` first.
+- `tests/8-sync.spec.ts` joins two copies of the screen with the real link. `npm run check` builds the helper it needs.
 
 ## Stack
 

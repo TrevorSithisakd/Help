@@ -1,5 +1,6 @@
 package planner.help.phone
 
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -13,6 +14,21 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : TauriActivity() {
   @Volatile private var top = 0
   @Volatile private var bottom = 0
+
+  /** Many phones ignore messages sent to the whole network unless an app asks for them. The PC finds the phone that way. */
+  private val ears by lazy {
+    (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager).createMulticastLock("help").apply { setReferenceCounted(false) }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    runCatching { ears.acquire() }
+  }
+
+  override fun onPause() {
+    runCatching { ears.release() }
+    super.onPause()
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()

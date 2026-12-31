@@ -9,11 +9,14 @@ A planner that keeps your goals in view. It runs on your own computer and needs 
 
 ## Release a version
 
-Run `scripts/set-version.sh 0.1.4` with the next number and push. The Windows workflow builds it, publishes a release, then updates the previous release to it on a real Windows machine. If that update fails, the release is withdrawn.
+Run `scripts/set-version.sh 0.1.4` with the next number and push. GitHub builds the Windows and Android apps, pairs and syncs the Android one on an emulator, publishes a release, then updates the previous release to it on a real Windows machine. If that update fails, the release is withdrawn.
+
+The Android app is signed with the repository secrets `ANDROID_KEY` (a keystore in base64) and `ANDROID_KEY_PASSWORD`. Without them it gets a throwaway key: it installs, but it can't replace an older copy, and phones aren't told about it.
 
 ## Run it
 
 - **Windows app:** download the setup file from the [latest release](https://github.com/TrevorSithisakd/Help/releases/latest). After that the app finds new versions itself and shows an Update button.
+- **Android app:** open the same page on the phone and download the file ending in `android.apk`. To sync, open Settings on both and type the phone's code on the PC.
 - **In a browser, for development:** `npm ci`, then `npm run dev`.
 - **Checks:** `npm run check` runs all 46. `npm run check -- C3 D` runs one check and one group.
 
