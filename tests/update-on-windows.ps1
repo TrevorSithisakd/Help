@@ -30,7 +30,13 @@ function All {
 }
 function Button($name) { All | Where-Object { $_.Current.Name -eq $name -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1 }
 function Text($part) { All | Where-Object { $_.Current.Name -like "*$part*" } | Select-Object -First 1 }
-function Press($name, $seconds = 60) { (Until "found the $name button" $seconds { Button $name }).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function Press($name, $seconds = 60) {
+  $b = Until "found the $name button" $seconds { Button $name }
+  $p = $null
+  # Buttons that open a pop-up are "expanded" rather than "invoked".
+  if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
+  else { $b.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
+}
 
 Start-Process $Installer /S -Wait
 $old = Version
