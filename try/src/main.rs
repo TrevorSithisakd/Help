@@ -36,7 +36,7 @@ mod toasts {
     }
     /// Windows silently drops planned notifications from an app that has never shown one itself.
     /// So this shows one without a pop-up, and takes it away again.
-    fn introduce(id: &str, toasts: &ToastNotifier) -> Result<()> {
+    fn introduce(toasts: &ToastNotifier) -> Result<()> {
         let doc = XmlDocument::new()?;
         doc.LoadXml(&HSTRING::from("<toast><visual><binding template=\"ToastGeneric\"><text>Help</text></binding></visual><audio silent=\"true\"/></toast>"))?;
         let toast = ToastNotification::CreateToastNotification(&doc)?;
@@ -44,16 +44,25 @@ mod toasts {
         toast.SetSuppressPopup(true)?;
         toast.SetTag(&name)?;
         toast.SetGroup(&name)?;
-        toasts.Show(&toast)?;
-        ToastNotificationManager::History()?.RemoveGroupedTagWithId(&name, &name, &HSTRING::from(id))
+        toasts.Show(&toast)
+    }
+    /// Windows needs a moment before the first one is there to be taken away.
+    fn tidy(id: &str) -> Result<()> {
+        let (name, id, history) = (HSTRING::from("first"), HSTRING::from(id), ToastNotificationManager::History()?);
+        for _ in 0..30 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            if history.GetHistoryWithId(&id)?.into_iter().any(|t| t.Tag().is_ok_and(|t| t == name)) {
+                return history.RemoveGroupedTagWithId(&name, &name, &id);
+            }
+        }
+        Ok(())
     }
     /// Swaps the whole list for a new one.
     pub fn set(id: &str, list: &[Reminder]) -> Result<()> {
         let toasts = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id))?;
         static INTRODUCED: std::sync::Once = std::sync::Once::new();
-        let mut first = Ok(());
-        INTRODUCED.call_once(|| first = introduce(id, &toasts));
-        first?;
+        let mut first = None;
+        INTRODUCED.call_once(|| first = Some(introduce(&toasts)));
         for old in toasts.GetScheduledToastNotifications()? {
             toasts.RemoveFromSchedule(&old)?;
         }
@@ -65,6 +74,11 @@ mod toasts {
             let end: IReference<DateTime> = PropertyValue::CreateDateTime(when(r.until.max(r.at + 60_000)))?.cast()?;
             toast.SetExpirationTime(&end)?;
             toasts.AddToSchedule(&toast)?;
+        }
+        if let Some(shown) = first {
+            shown?;
+            // Tidying up is not worth an error: the list is in place.
+            let _ = tidy(id);
         }
         Ok(())
     }
