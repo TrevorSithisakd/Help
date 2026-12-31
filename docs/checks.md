@@ -2,7 +2,7 @@
 
 **Status: approved by the owner on 31 December 2026 and locked.** Changing, loosening or skipping a check needs the owner's yes.
 
-**Changed since:** T7, on 31 December 2026 at the owner's request. It used to add the next copy when a task was completed.
+**Changed since:** T7, on 31 December 2026 at the owner's request. It used to add the next copy when a task was completed. F2 and F6, on the same day with the owner's yes, so the Windows app can update itself. All network code used to be banned; now one updater file may use it.
 
 Build 1 is done when `npm run check` reports 46 passed, 0 failed and 0 skipped, twice in a row on an empty database, and the owner's 5 Windows checks pass.
 
@@ -11,7 +11,7 @@ Build 1 is done when `npm run check` reports 46 passed, 0 failed and 0 skipped, 
 | ID | Check | Passes when |
 | --- | --- | --- |
 | F1 | Builds cleanly | Install, type check and build finish with 0 errors |
-| F2 | Works offline | With the network blocked, every page loads and the app makes 0 outside requests |
+| F2 | Works offline | With the network blocked, every page loads and the app makes 0 outside requests, except the Windows app looking for updates on its own GitHub page |
 | F3 | Data survives a restart | A task, an event, a goal and a page come back with every field identical |
 | F4 | Every change is logged | Replaying the change log into an empty database gives identical records |
 | F5 | Deletes are safe | A deleted item disappears everywhere, Undo restores it, and the record is marked, not erased |
