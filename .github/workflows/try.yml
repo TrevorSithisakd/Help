@@ -24,14 +24,11 @@ jobs:
           }
           $ps = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
           $null = New-ItemProperty "HKCU:\Software\Classes\AppUserModelId\planner.try.two" CustomActivator -Value '{5F6A2B7C-1D3E-4F50-8A9B-0C1D2E3F4A5B}' -Force
-          $ids = 'planner.try.one', 'planner.try.two', $ps
-          foreach ($id in $ids) { $n = $M::CreateToastNotifier($id); $t = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'plain'), [DateTimeOffset]::Now.AddSeconds(5)); $n.AddToSchedule($t)
-            $t = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'tagged'), [DateTimeOffset]::Now.AddSeconds(20)); $t.Tag = 't'; $t.Group = 'g'; $n.AddToSchedule($t) }
-          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-          Start-Sleep 9
-          $n = $M::CreateToastNotifier($ids[0]); $n.Show([Windows.UI.Notifications.ToastNotification]::new((Doc 'direct')))
+          $k = "HKCU:\Software\Classes\AppUserModelId\"
+          foreach ($id in 'planner.try.quiet', 'planner.try.kept', 'planner.try.none') { $null = New-Item "$k$id" -Force; $null = New-ItemProperty "$k$id" DisplayName -Value 'Try' -Force
+            $n = $M::CreateToastNotifier($id)
+            if ($id -ne 'planner.try.none') { $q = [Windows.UI.Notifications.ToastNotification]::new((Doc 'first')); $q.SuppressPopup = $true; $q.Tag = 'first'; $q.Group = 'first'; $n.Show($q) }
+            if ($id -eq 'planner.try.quiet') { $M::History.Remove('first', 'first', $id) }
+            $n.AddToSchedule([Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'planned'), [DateTimeOffset]::Now.AddSeconds(8))) }
           Start-Sleep 14
-          foreach ($id in $ids) { "$id history: " + (($M::History.GetHistory($id) | ForEach-Object { $_.Content.InnerText }) -join ',') }
-          "db:"; Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Notifications" | Out-String
-          python -c "import sqlite3,os,shutil; p=os.environ['LOCALAPPDATA']+r'/Microsoft/Windows/Notifications/'; [shutil.copy(p+f,f) for f in os.listdir(p) if f.startswith('wpndatabase')]; c=sqlite3.connect('wpndatabase.db'); print('DB',c.execute('select h.PrimaryId,n.Type,n.ArrivalTime,n.ExpiryTime,substr(n.Payload,1,200) from Notification n join NotificationHandler h on h.RecordId=n.HandlerId').fetchall())"
-          Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 60 | ForEach-Object { "EV $($_.TimeCreated.ToString('ss.fff')) $($_.Id) $($_.LevelDisplayName) $($_.Message)" -replace "`r?`n", ' ' }
+          foreach ($id in 'planner.try.quiet', 'planner.try.kept', 'planner.try.none') { "RESULT $id : " + (($M::History.GetHistory($id) | ForEach-Object { $_.Content.InnerText }) -join ',') }
