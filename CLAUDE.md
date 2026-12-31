@@ -23,6 +23,6 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Every card opens as a full page, and its goal section links to the goal page.
 - Every change goes through one save path that also writes a change log, so sync can be added later.
 
-## Proposed stack (waiting for the owner's OK)
+## Stack
 
 Tauri 2, React, TypeScript and SQLite, for Windows first.
