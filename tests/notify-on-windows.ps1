@@ -15,7 +15,9 @@ Start-Process 'help-planner:settings'
 Press 'Send a Test' 20
 Start-Sleep 1
 Stop-Process -Name help -Force
-[void](Until 'a notification came while the app was closed' 30 { @([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($id) | Where-Object { $_.Content.InnerText -like 'Notifications work*' }).Count -eq 1 })
+function Shown { ([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($id) | ForEach-Object { $_.Content.GetElementsByTagName('text').Item(0).InnerText }) -join ', ' }
+try { [void](Until 'a notification came while the app was closed, and nothing else' 30 { (Shown) -eq 'Notifications work' }) }
+catch { "Shown: $(Shown). Waiting: $(Waiting)"; throw }
 Shot 'notification'
 Start-Process 'help-planner:goals'
 [void](Until 'a notification link opens the closed app on its page' 60 { All | Where-Object { $_.Current.Name -eq 'Drag a goal here to save it for later' } | Select-Object -First 1 })

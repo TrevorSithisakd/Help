@@ -101,20 +101,22 @@ export function deviceOut(): Out {
   };
 }
 
-let out: Out | null = null, sent = "";
+let out: Out | null = null, sent = "", test: Reminder | null = null, last = Promise.resolve();
 export const allowed = () => out?.allowed() ?? true;
 export const askToNotify = () => out?.ask();
-const send = async (list: Reminder[]) => {
-  const text = JSON.stringify(list);
+const localNow = (later = 0) => { const d = new Date(Date.now() + later); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19); };
+/** One list at a time, in order. A test that is still to come stays in the list whatever changes meanwhile. */
+const send = () => (last = last.then(async () => {
+  const list = [...(test && test.at > localNow() ? [test] : []), ...plan()], text = JSON.stringify(list);
   if (!out || text === sent) return;
   sent = text;
   // If the device refuses, the next change tries again.
   try { await out.set(list); } catch { sent = ""; }
-};
+}));
 /** A real notification a few seconds from now, by the same road as the others. */
 export async function sendTest() {
-  const soon = new Date(Date.now() + 5000), at = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
-  await send([{ id: `test@${soon.getTime()}`, at: at(soon), until: at(new Date(soon.getTime() + 600_000)), title: "Notifications work", body: "Your summary and reminders will look like this.", go: href({ page: "settings" }) }, ...plan()]);
+  test = { id: `test@${Date.now()}`, at: localNow(5000), until: localNow(605_000), title: "Notifications work", body: "Your summary and reminders will look like this.", go: href({ page: "settings" }) };
+  await send();
 }
 
 export async function startReminders(to: Out) {
@@ -122,7 +124,7 @@ export async function startReminders(to: Out) {
   sent = "";
   await to.opened((hash) => void (location.hash = hash));
   let timer = 0;
-  const soon = () => (clearTimeout(timer), (timer = window.setTimeout(() => void send(plan()), 800)));
+  const soon = () => (clearTimeout(timer), (timer = window.setTimeout(() => void send(), 800)));
   store.subscribe(soon);
   // The list covers 30 days from when it was made, so it is made again now and then.
   setInterval(soon, 30 * 60_000);
