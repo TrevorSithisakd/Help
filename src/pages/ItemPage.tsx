@@ -193,9 +193,9 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
               </>
             )}
             <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />
+            {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}
             <Choice label="Importance" value={i.importance ?? "normal"} onChange={(v) => save({ importance: v as Importance })} options={IMPORTANCE} />
             <div><label htmlFor={ids.alerts}>Reminders</label><AlertsField id={ids.alerts} value={i.alerts} usual={usualFor(i, settings().alerts)} allDay={i.start === null} onChange={(alerts) => save({ alerts })} /></div>
-            {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}
             {task && <div><label htmlFor={ids.when}>Done when</label><DraftInput id={ids.when} label="Done when" className="field" placeholder="What finished looks like" value={i.doneWhen} save={(doneWhen) => save({ doneWhen }, "when")} /></div>}
           </div>
           {i.until && series && <p className="t-callout dim" style={{ paddingTop: "0.5rem" }}>Repeats until {shortDate(i.until)}</p>}

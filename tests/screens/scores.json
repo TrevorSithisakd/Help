@@ -13,7 +13,7 @@
   },
   "card-light": {
     "score": 9,
-    "note": "Spacing: Add Subtask sits just below the fold on a 1280 by 800 screen when there are five subtasks."
+    "note": "Spacing: the last two of five subtasks and Add Subtask sit below the fold on a 1280 by 800 screen, now that Importance and Reminders take a row."
   },
   "goal-light": {
     "score": 9,
@@ -33,7 +33,7 @@
   },
   "card-dark": {
     "score": 9,
-    "note": "Spacing: Add Subtask sits just below the fold on a 1280 by 800 screen when there are five subtasks."
+    "note": "Spacing: the last two of five subtasks and Add Subtask sit below the fold on a 1280 by 800 screen, now that Importance and Reminders take a row."
   },
   "goal-dark": {
     "score": 9,

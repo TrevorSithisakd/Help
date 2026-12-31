@@ -71,7 +71,7 @@ mod toasts {
         core::{Result, HSTRING},
         Data::Xml::Dom::XmlDocument,
         Foundation::{DateTime, IReference, PropertyValue},
-        UI::Notifications::{ScheduledToastNotification, ToastNotificationManager},
+        UI::Notifications::{ScheduledToastNotification, ToastNotification, ToastNotificationManager, ToastNotifier},
     };
     use windows::core::Interface;
 
@@ -91,9 +91,26 @@ mod toasts {
     fn when(ms: i64) -> DateTime {
         DateTime { UniversalTime: (ms + 11_644_473_600_000) * 10_000 }
     }
+    /// Windows silently drops planned notifications from an app that has never shown one itself.
+    /// So this shows one without a pop-up, and takes it away again.
+    fn introduce(id: &str, toasts: &ToastNotifier) -> Result<()> {
+        let doc = XmlDocument::new()?;
+        doc.LoadXml(&HSTRING::from("<toast><visual><binding template=\"ToastGeneric\"><text>Help</text></binding></visual><audio silent=\"true\"/></toast>"))?;
+        let toast = ToastNotification::CreateToastNotification(&doc)?;
+        let name = HSTRING::from("first");
+        toast.SetSuppressPopup(true)?;
+        toast.SetTag(&name)?;
+        toast.SetGroup(&name)?;
+        toasts.Show(&toast)?;
+        ToastNotificationManager::History()?.RemoveGroupedTagWithId(&name, &name, &HSTRING::from(id))
+    }
     /// Swaps the whole list for a new one.
     pub fn set(id: &str, list: &[Reminder]) -> Result<()> {
         let toasts = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id))?;
+        static INTRODUCED: std::sync::Once = std::sync::Once::new();
+        let mut first = Ok(());
+        INTRODUCED.call_once(|| first = introduce(id, &toasts));
+        first?;
         for old in toasts.GetScheduledToastNotifications()? {
             toasts.RemoveFromSchedule(&old)?;
         }
