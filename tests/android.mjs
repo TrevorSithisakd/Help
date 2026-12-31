@@ -103,7 +103,9 @@ try {
   adb("shell", "cmd", "statusbar", "expand-notifications");
   await wait(2000);
   shot("notifications");
-  await device.tap({ text: "Ring the bell" });
+  adb("shell", "uiautomator", "dump", "/sdcard/s.xml");
+  const [, x1, y1, x2, y2] = adb("shell", "cat", "/sdcard/s.xml").toString().match(/text="Ring the bell"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number);
+  adb("shell", "input", "tap", String((x1 + x2) >> 1), String((y1 + y2) >> 1));
   phone = await open();
   check("pressing it opens the event", await until(() => phone.evaluate(() => location.hash === "#/item/bell")), await phone.evaluate(() => location.hash));
   shot("opened");

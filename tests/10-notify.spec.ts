@@ -89,6 +89,11 @@ test("N4 The device gets a new list after a change, and a pressed notification o
   await page.evaluate(() => window.help.store.save([{ tbl: "items", id: "tutor", set: { notes: "x" } }]));
   await page.waitForTimeout(1200);
   expect(await lists()).toHaveLength(2);
+  // A test notification survives a change made while it is on its way.
+  await page.evaluate(() => window.help.sendTest());
+  await page.evaluate(() => window.help.store.save([{ tbl: "items", id: "tutor", set: { alerts: [5] } }]));
+  await expect.poll(async () => (await lists()).length).toBe(4);
+  expect((await lists()).slice(2).map((l) => l[0]!.startsWith("test@"))).toEqual([true, true]);
   await page.evaluate(() => (window as never as { press: (h: string) => void }).press("#/item/tutor"));
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Email tutor");
 });

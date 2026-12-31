@@ -11,7 +11,7 @@ export { watchForUpdates } from "./update";
 export { store } from "./data/store";
 export { parseQuick } from "./planner/quickadd";
 export { typedLength, typedTime } from "./planner/typed";
-export { plan, startReminders } from "./remind";
+export { plan, sendTest, startReminders } from "./remind";
 export { search } from "./planner/select";
 
 export async function seed(goals: Partial<Goal>[], items: Partial<Item>[]) {
