@@ -442,3 +442,12 @@ test("A10 Times and lengths are typed freely, and the end follows the length", a
   expect(await get("loose")).toEqual(["2027-01-06", 975, 45]);
   await expect(field("Time")).toHaveValue("4:15 pm");
 });
+
+test("A11 The Goals heading opens all goals", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  const heading = page.getByRole("heading", { name: "Goals", exact: true }).getByRole("link");
+  await heading.click();
+  await expect(page.getByRole("heading", { name: "All Goals" })).toBeVisible();
+  await expect(heading).toHaveAttribute("aria-current", "page");
+  await page.screenshot({ path: "test-results/goals-heading.png" });
+});
