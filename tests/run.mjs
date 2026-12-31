@@ -20,4 +20,8 @@ const passed = wanted.filter((i) => got.get(i) === "passed");
 const failed = wanted.filter((i) => got.has(i) && !["passed", "skipped"].includes(got.get(i)));
 const skipped = wanted.filter((i) => !got.has(i) || got.get(i) === "skipped");
 console.log(`\n${passed.length} passed, ${failed.length} failed, ${skipped.length} skipped${failed.length ? `\nFailed: ${failed.join(", ")}` : ""}${skipped.length ? `\nNot run: ${skipped.join(", ")}` : ""}`);
-process.exit(failed.length || skipped.length ? 1 : 0);
+// Tests for things added after the checks were locked. They must pass too, but don't count towards the 46.
+const extra = results.filter(([i]) => !ids.includes(i));
+const broken = extra.filter(([, r]) => r !== "passed").map(([i]) => i);
+if (extra.length) console.log(`Added since: ${extra.length - broken.length} passed, ${broken.length} failed${broken.length ? `\nFailed: ${broken.join(", ")}` : ""}`);
+process.exit(broken.length || failed.length || skipped.length ? 1 : 0);
