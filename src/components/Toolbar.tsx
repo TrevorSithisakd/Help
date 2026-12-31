@@ -128,7 +128,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
     <header className={`toolbar glass${desktop ? " desktop" : ""}`} data-tauri-drag-region>
       <button type="button" className="icon-btn dim" aria-label={sidebar ? "Hide Sidebar" : "Show Sidebar"} title={sidebar ? "Hide Sidebar" : "Show Sidebar"} aria-pressed={sidebar} onClick={() => setUi({ sidebar: !sidebar })}><Icon n="panel" size={18} /></button>
       {!cal && <button type="button" className="icon-btn" style={{ background: "var(--fill)" }} aria-label="Back" title="Back" onClick={back}><Icon n="left" /></button>}
-      {cal ? <h1 className="t-title2">{title}</h1> : <span className="t-title2">{title}</span>}
+      {cal ? <h1 className="t-title2" data-tauri-drag-region>{title}</h1> : <span className="t-title2" data-tauri-drag-region>{title}</span>}
       {cal && (
         <div className="group" role="group" aria-label="Move through time">
           <button type="button" aria-label={`Previous ${word}`} title={`Previous ${word}`} onClick={() => move(cal, -1)}><Icon n="left" /></button>
