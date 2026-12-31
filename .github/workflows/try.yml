@@ -1,0 +1,36 @@
+name: Try the installed app
+on: { push: { branches: [update-test] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: gh release download v0.1.4 --pattern '*-setup.exe' --output old-setup.exe
+      - shell: pwsh
+        run: |
+          Start-Process .\old-setup.exe /S -Wait
+          $app = "$env:LOCALAPPDATA\Help\help.exe"
+          function look($n) {
+            Start-Process $app; Start-Sleep 15
+            "== $n"; Get-Process help -ErrorAction SilentlyContinue | Format-List Id,MainWindowTitle,Responding
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -match 'embedded-browser|webview-exe-name' | Select-Object -First 1 -ExpandProperty CommandLine
+            try { (Invoke-WebRequest http://127.0.0.1:9222/json -TimeoutSec 5).Content } catch { "$_" }
+            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+            $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+            [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save("$pwd\$n.png")
+            Get-ChildItem "$env:LOCALAPPDATA\planner.help.desktop","$env:APPDATA\planner.help.desktop" -ErrorAction SilentlyContinue | Select-Object FullName,Length | Format-Table -AutoSize
+            Get-ChildItem "$env:LOCALAPPDATA\planner.help.desktop\updates" -ErrorAction SilentlyContinue
+            Stop-Process -Name help -Force; Start-Sleep 4
+          }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'
+          look env
+          Remove-Item env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+          New-Item HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments -Force | Out-Null
+          Set-ItemProperty HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments -Name help.exe -Value '--remote-debugging-port=9222'
+          look policy
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: "*.png" }
