@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { isDate, today } from "./planner/dates";
 
 export type View = "day" | "week" | "month";
-export type Route = { page: View; date: string } | { page: "item"; id: string; on: string | null } | { page: "goal"; id: string } | { page: "goals" };
+export type Route = { page: View; date: string } | { page: "item"; id: string; on: string | null } | { page: "goal"; id: string } | { page: "goals" } | { page: "settings" };
 
 addEventListener("hashchange", () => void visit++);
 const sub = (f: () => void) => {
@@ -13,12 +13,12 @@ export function parse(hash: string): Route {
   const [page, arg, on] = hash.replace(/^#\/?/, "").split("/");
   if (page === "item" && arg) return { page, id: arg, on: on && isDate(on) ? on : null };
   if (page === "goal" && arg) return { page, id: arg };
-  if (page === "goals") return { page };
+  if (page === "goals" || page === "settings") return { page };
   return { page: page === "day" || page === "month" ? page : "week", date: arg && isDate(arg) ? arg : today() };
 }
 export const useHash = () => useSyncExternalStore(sub, () => location.hash);
 export const href = (r: Route) =>
-  r.page === "item" ? `#/item/${r.id}${r.on ? "/" + r.on : ""}` : r.page === "goal" ? `#/goal/${r.id}` : r.page === "goals" ? "#/goals" : `#/${r.page}/${r.date}`;
+  r.page === "item" ? `#/item/${r.id}${r.on ? "/" + r.on : ""}` : r.page === "goal" ? `#/goal/${r.id}` : r.page === "goals" || r.page === "settings" ? `#/${r.page}` : `#/${r.page}/${r.date}`;
 
 let depth = 0;
 export const go = (r: Route) => void (location.hash = href(r));

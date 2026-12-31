@@ -10,7 +10,7 @@ const SCREENS: [string, string][] = [["week", "#/week/2027-01-06"], ["day", "#/d
 
 /** Runs a check on every screen, then with each menu and pop-up open. */
 async function everywhere(page: Page, run: (where: string) => Promise<void>) {
-  for (const [name, hash] of [...SCREENS, ["event", "#/item/team"], ["goals", "#/goals"]] as [string, string][]) {
+  for (const [name, hash] of [...SCREENS, ["event", "#/item/team"], ["goals", "#/goals"], ["settings", "#/settings"]] as [string, string][]) {
     await goTo(page, hash);
     await run(name);
   }

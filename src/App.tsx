@@ -7,6 +7,7 @@ import { Carry, Day, Grid } from "./pages/Calendar";
 import { GoalPage } from "./pages/GoalPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { ItemPage } from "./pages/ItemPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { Month } from "./pages/Month";
 import { addDays, monthName, today, weekday, weekOf } from "./planner/dates";
 import { back, go, parse, setLastView, useHash, visit, type View } from "./router";
@@ -74,7 +75,7 @@ export function App() {
 
   useEffect(() => void setUi({ sidebar: null }), [over]);
   useEffect(() => {
-    const name = cal ? `${monthName(cal.date)} ${cal.date.slice(0, 4)}` : route.page === "item" ? store.items.get(route.id)?.title : route.page === "goal" ? store.goals.get(route.id)?.name : "Goals";
+    const name = cal ? `${monthName(cal.date)} ${cal.date.slice(0, 4)}` : route.page === "item" ? store.items.get(route.id)?.title : route.page === "goal" ? store.goals.get(route.id)?.name : route.page === "settings" ? "Settings" : "Goals";
     document.title = `${name || "Help"} · Help`;
   });
   useEffect(() => {
@@ -83,6 +84,7 @@ export function App() {
       const typing = el.matches?.("input:not([type=checkbox]), textarea, select") || el.isContentEditable;
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "z" && !typing) return e.preventDefault(), undo();
+      if ((e.ctrlKey || e.metaKey) && k === ",") return e.preventDefault(), go({ page: "settings" });
       if ((e.ctrlKey || e.metaKey) && k === "f") return e.preventDefault(), document.getElementById("search")?.focus();
       if (typing || e.ctrlKey || e.metaKey || e.altKey || getUi().ask) return;
       const r = parse(location.hash);
@@ -112,6 +114,7 @@ export function App() {
         {route.page === "item" && <ItemPage key={visit} id={route.id} on={route.on} />}
         {route.page === "goal" && <GoalPage key={route.id} id={route.id} />}
         {route.page === "goals" && <GoalsPage />}
+        {route.page === "settings" && <SettingsPage />}
         {ui.toast && (
           <div role="region" aria-label="Message" className="toast glass" key={ui.toast.id}><span>{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
             <button type="button" className="icon-btn" aria-label="Close message" onClick={() => setUi({ toast: null })}><Icon n="x" size={14} /></button></div>

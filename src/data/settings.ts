@@ -1,0 +1,22 @@
+import { store } from "./store";
+import type { Settings } from "./types";
+
+const ME = "me";
+const DEFAULTS: Settings = { id: ME, name: "", theme: "system", textSize: "default", deleted: false };
+const SIZE = { default: "", large: "112.5%", larger: "125%" };
+
+export const settings = (): Settings => store.settings.get(ME) ?? DEFAULTS;
+/** Settings show their effect at once and are easy to set back, so Ctrl+Z leaves them alone. */
+export const setSettings = (set: Partial<Settings>) => store.save([{ tbl: "settings", id: ME, set: store.settings.has(ME) ? set : { ...DEFAULTS, ...set } }], { undo: false });
+
+/** Puts the chosen theme and text size on the page. */
+export function showAppearance() {
+  const { theme, textSize } = settings();
+  const root = document.documentElement;
+  if (theme === "system") delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  if (root.dataset.size !== textSize) {
+    root.dataset.size = textSize;
+    root.style.fontSize = SIZE[textSize];
+  }
+}

@@ -96,7 +96,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
     const t = setInterval(() => void store.flush(), 3000);
     return () => clearInterval(t);
   }, [store.failed]);
-  const title = cal ? (cal.page === "day" ? longDate(cal.date) : `${monthName(cal.date)} ${cal.date.slice(0, 4)}`) : item ? (item.kind === "task" ? "Task" : "Event") : goal ? "Goal" : route.page === "goals" ? "Goals" : "Card";
+  const title = cal ? (cal.page === "day" ? longDate(cal.date) : `${monthName(cal.date)} ${cal.date.slice(0, 4)}`) : item ? (item.kind === "task" ? "Task" : "Event") : goal ? "Goal" : route.page === "goals" ? "Goals" : route.page === "settings" ? "Settings" : "Card";
   const remove = () => {
     store.settle();
     if (live) {

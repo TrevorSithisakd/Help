@@ -191,3 +191,49 @@ test("A5 Add sits with the unscheduled tasks", async ({ context }) => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
 });
+
+test("A6 Settings for the person and the look", async ({ context }) => {
+  let page = await sample(context, "#/week/2027-01-06");
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const LIGHT = "rgb(255, 255, 255)", DARK = "rgb(28, 28, 30)";
+  const theme = (name: string) => page.getByRole("radio", { name }).check({ force: true });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.locator(".sidebar").getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  // Follows Windows until told otherwise, then holds to the choice whatever Windows does.
+  expect(await bg()).toBe(LIGHT);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await bg()).toBe(DARK);
+  await theme("Light");
+  expect(await bg()).toBe(LIGHT);
+  expect((await new AxeBuilder({ page: page as never }).analyze()).violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+  await theme("Dark");
+  expect(await bg()).toBe(DARK);
+  await page.getByRole("textbox", { name: "Name" }).fill("Sam Lee");
+  await page.keyboard.press("Tab");
+  expect((await new AxeBuilder({ page: page as never }).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: "test-results/settings-dark.png" });
+  const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+  const was = await size();
+  await page.getByRole("button", { name: "Large", exact: true }).click();
+  expect(await size()).toBeCloseTo(was * 1.125, 1);
+  await page.screenshot({ path: "test-results/settings-large.png" });
+  // Ctrl+Z is for the planner, not for settings.
+  await page.locator("h1").click();
+  await page.keyboard.press("Control+z");
+  expect(await bg()).toBe(DARK);
+  // All of it survives a restart and is in the change log.
+  page = await restart(page, "#/week/2027-01-06");
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await bg()).toBe(DARK);
+  expect(await size()).toBeCloseTo(was * 1.125, 1);
+  await expect(page.locator(".side-foot")).toContainText("Sam Lee");
+  expect(await page.evaluate(async () => JSON.stringify((await window.help.replayed()).settings) === JSON.stringify((await window.help.dump()).settings))).toBe(true);
+  await page.keyboard.press("Control+,");
+  await expect(page).toHaveURL(/#\/settings$/);
+  await theme("Match Windows");
+  await page.getByRole("button", { name: "Default" }).click();
+  expect(await bg()).toBe(LIGHT);
+  await page.screenshot({ path: "test-results/settings-light.png" });
+});

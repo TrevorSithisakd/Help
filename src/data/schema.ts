@@ -1,7 +1,7 @@
-import type { Goal, Item, Table } from "./types";
+import type { Goal, Item, Settings, Table } from "./types";
 
 type Kind = "text" | "int" | "bool" | "json";
-export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: Record<Exclude<keyof Goal, "id">, Kind> } = {
+export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: Record<Exclude<keyof Goal, "id">, Kind>; settings: Record<Exclude<keyof Settings, "id">, Kind> } = {
   items: {
     kind: "text", title: "text", goal: "text", date: "text", end: "text", start: "int", mins: "int", done: "bool", doneAt: "text",
     energy: "text", doneWhen: "text", notes: "text", rank: "int", repeat: "json", until: "text", skip: "json", next: "text",
@@ -11,6 +11,7 @@ export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: R
     name: "text", colour: "text", measure: "text", due: "text", why: "text", status: "text", milestones: "json", rank: "int",
     created: "text", deleted: "bool",
   },
+  settings: { name: "text", theme: "text", textSize: "text", deleted: "bool" },
 };
 export const TABLES = Object.keys(COLUMNS) as Table[];
 const sqlType: Record<Kind, string> = { text: "TEXT", int: "REAL", bool: "INTEGER", json: "TEXT" };
