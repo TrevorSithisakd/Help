@@ -28,6 +28,10 @@ jobs:
           foreach ($id in $ids) { $n = $M::CreateToastNotifier($id); $t = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'plain'), [DateTimeOffset]::Now.AddSeconds(5)); $n.AddToSchedule($t)
             $t = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'tagged'), [DateTimeOffset]::Now.AddSeconds(20)); $t.Tag = 't'; $t.Group = 'g'; $n.AddToSchedule($t) }
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-          foreach ($k in 1..12) { Start-Sleep 3; "$($k*3)s " + (($ids | % { "waiting $(@($M::CreateToastNotifier($_).GetScheduledToastNotifications()).Count) shown $(Seen $_)" }) -join ' | ')
-            if ($k -in 2, 3, 4, 7, 8) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $pic = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($pic).CopyFromScreen(0,0,0,0,$pic.Size); $s = New-Object System.Drawing.Bitmap $pic, 700, ([int](700*$b.Height/$b.Width)); $f = "$pwd\s.jpg"; $s.Save($f, [System.Drawing.Imaging.ImageFormat]::Jpeg); "PICTURE $k " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) } }
-          Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 40 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'try|toast|chedul' } | Select-Object -First 25 | % { "EV $($_.Id) $($_.Message)" -replace "`r?`n", ' ' }
+          Start-Sleep 9
+          $n = $M::CreateToastNotifier($ids[0]); $n.Show([Windows.UI.Notifications.ToastNotification]::new((Doc 'direct')))
+          Start-Sleep 14
+          foreach ($id in $ids) { "$id history: " + (($M::History.GetHistory($id) | ForEach-Object { $_.Content.InnerText }) -join ',') }
+          "db:"; Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Notifications" | Out-String
+          python -c "import sqlite3,os,shutil; p=os.environ['LOCALAPPDATA']+r'/Microsoft/Windows/Notifications/'; [shutil.copy(p+f,f) for f in os.listdir(p) if f.startswith('wpndatabase')]; c=sqlite3.connect('wpndatabase.db'); print('DB',c.execute('select h.PrimaryId,n.Type,n.ArrivalTime,n.ExpiryTime,substr(n.Payload,1,200) from Notification n join NotificationHandler h on h.RecordId=n.HandlerId').fetchall())"
+          Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 60 | ForEach-Object { "EV $($_.TimeCreated.ToString('ss.fff')) $($_.Id) $($_.LevelDisplayName) $($_.Message)" -replace "`r?`n", ' ' }
