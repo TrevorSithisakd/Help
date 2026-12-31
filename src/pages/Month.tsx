@@ -4,6 +4,7 @@ import { addDays, addMonths, DAYS, dayNum, longDate, monthName, monthOf, time, t
 import { occurrences, type Occ } from "../planner/select";
 import { href } from "../router";
 import { useUi } from "../ui";
+import { addAt, DraftName, pressIsFree } from "../components/Draft";
 import { Spoken } from "./Calendar";
 import { goalClass, titleOf } from "../components/bits";
 
@@ -11,6 +12,7 @@ const MOST = 12;
 /** Shows as many items as fit in full, then says how many more there are. */
 function Cell({ d, list, other, compact }: { d: string; list: Occ[]; other: boolean; compact: boolean }) {
   const box = useRef<HTMLDivElement>(null);
+  const [adding, setAdding] = useState(false);
   const [fit, setFit] = useState(MOST);
   useLayoutEffect(() => {
     const el = box.current!;
@@ -32,7 +34,7 @@ function Cell({ d, list, other, compact }: { d: string; list: Occ[]; other: bool
   const more = compact ? list.length : list.length - Math.min(fit, list.length);
   const isToday = d === today();
   return (
-    <div ref={box} className={`month-day${isToday ? " today" : ""}${other ? " other" : ""}`} data-day={d}>
+    <div ref={box} className={`month-day${isToday ? " today" : ""}${other ? " other" : ""}`} data-day={d} onClick={(e) => !(e.target as Element).closest("a, .new-task") && pressIsFree() && setAdding(true)}>
       <a className="num" href={href({ page: "day", date: d })} aria-label={longDate(d)} aria-current={isToday ? "date" : undefined}>{dayNum(d)}</a>
       {!compact && list.slice(0, MOST).map((o) => (
         <a key={o.key} className={`month-item t-sub ${goalClass(o.item.goal)}${o.item.kind === "task" ? " task-block" : ""}${o.item.done ? " is-done" : ""}`} title={titleOf(o.item)}
@@ -42,6 +44,7 @@ function Cell({ d, list, other, compact }: { d: string; list: Occ[]; other: bool
         </a>
       ))}
       {more > 0 && <a className="month-more t-sub" href={href({ page: "day", date: d })} aria-label={`${more} more on ${longDate(d)}`}>{compact ? more : `${more} more`}</a>}
+      {adding && <div className="chip new-task"><DraftName done={(t) => (setAdding(false), t && addAt(d, null, t))} /></div>}
     </div>
   );
 }
