@@ -1,6 +1,8 @@
-import { settings, setSettings } from "../data/settings";
+import { useRef } from "react";
+import { setPhoto, settings, setSettings } from "../data/settings";
 import { useStore } from "../data/store";
 import type { TextSize, Theme } from "../data/types";
+import { toast } from "../ui";
 import { Avatar, DraftInput } from "../components/bits";
 
 const THEMES: [Theme, string][] = [["system", "Match Windows"], ["light", "Light"], ["dark", "Dark"]];
@@ -10,14 +12,26 @@ const Half = ({ theme }: { theme: "light" | "dark" }) => <span className="half" 
 export function SettingsPage() {
   useStore();
   const s = settings();
+  const file = useRef<HTMLInputElement>(null);
+  const choose = async (f?: File) => {
+    if (f) await setPhoto(f).catch(() => toast("That file couldn’t be opened as a picture. Try a JPG or PNG."));
+  };
   return (
     <main className="page"><article>
       <h1 className="t-large">Settings</h1>
       <section aria-label="User">
         <div className="sect-head"><h2 className="t-title3">User</h2></div>
         <div className="set-row">
-          {s.name.trim() && <Avatar name={s.name} big />}
-          <div className="about"><b>Name</b><span className="t-callout dim">Shown at the bottom of the sidebar. It stays on this computer.</span></div>
+          <Avatar name={s.name} photo={s.photo} big />
+          <div className="about"><b>Picture</b><span className="t-callout dim">The middle of the picture is used.</span></div>
+          <div className="row">
+            <input ref={file} type="file" accept="image/*" hidden aria-label="Picture file" onChange={(e) => (void choose(e.target.files?.[0]), (e.target.value = ""))} />
+            {s.photo && <button type="button" className="btn" onClick={() => setSettings({ photo: null })}>Remove</button>}
+            <button type="button" className="btn" onClick={() => file.current!.click()}>{s.photo ? "Change Picture" : "Choose Picture"}</button>
+          </div>
+        </div>
+        <div className="set-row">
+          <div className="about"><b>Name</b><span className="t-callout dim">Your name and picture show in the sidebar and stay on this computer.</span></div>
           <DraftInput label="Name" className="set-name" placeholder="Your name" maxLength={60} autoComplete="off" value={s.name} save={(name) => setSettings({ name })} />
         </div>
       </section>

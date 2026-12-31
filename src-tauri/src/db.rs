@@ -66,6 +66,18 @@ mod tests {
         serde_json::from_value(json!({ "sql": sql, "args": args })).unwrap()
     }
 
+    /// The screen adds columns to planners saved by older versions this way.
+    #[test]
+    fn a_missing_column_is_seen_and_added() {
+        let db = Db(Mutex::new(Connection::open_in_memory().unwrap()));
+        batch(&db, &[one("CREATE TABLE settings (id TEXT, name TEXT)", json!([])), one("INSERT INTO settings VALUES ('me', 'Sam')", json!([]))]).unwrap();
+        let columns = || select(&db, "SELECT name FROM pragma_table_info('settings')", &[]).unwrap().len();
+        assert_eq!(columns(), 2);
+        batch(&db, &[one("ALTER TABLE settings ADD COLUMN \"photo\" TEXT", json!([]))]).unwrap();
+        assert_eq!(columns(), 3);
+        assert_eq!(select(&db, "SELECT name, photo FROM settings", &[]).unwrap()[0], json!({ "name": "Sam", "photo": null }).as_object().unwrap().clone());
+    }
+
     #[test]
     fn saves_survive_reopening_and_a_failed_batch_changes_nothing() {
         let file = std::env::temp_dir().join(format!("help-test-{}.db", std::process::id()));

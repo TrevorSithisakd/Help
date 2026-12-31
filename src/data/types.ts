@@ -53,8 +53,8 @@ export type Goal = {
 
 export type Theme = "system" | "light" | "dark";
 export type TextSize = "default" | "large" | "larger";
-/** One record, "me". Theme and text size suit one screen, so when syncing arrives only the name should travel. */
-export type Settings = { id: string; name: string; theme: Theme; textSize: TextSize; deleted: boolean };
+/** One record, "me". Theme and text size suit one screen, so when syncing arrives only the name and picture should travel. */
+export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; deleted: boolean };
 
 export type Tables = { items: Item; goals: Goal; settings: Settings };
 export type Table = keyof Tables;
