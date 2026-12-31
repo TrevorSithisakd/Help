@@ -24,11 +24,11 @@ export async function sample(context: BrowserContext, hash = "", goals: Partial<
   await page.evaluate(([g, i]) => window.help.seed(g, i), [goals, items] as const);
   return page;
 }
-export async function restart(page: Page, hash = "") {
+export async function restart(page: Page, hash = "", at = NOW) {
   const context = page.context();
   await page.evaluate(() => window.help.store.flush());
   await page.close();
-  return start(context, hash);
+  return start(context, hash, at);
 }
 export const records = (page: Page) => page.evaluate(() => window.help.dump());
 export const item = (page: Page, id: string) => page.evaluate((id) => window.help.store.items.get(id)!, id);

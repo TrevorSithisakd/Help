@@ -2,6 +2,8 @@
 
 **Status: approved by the owner on 31 December 2026 and locked.** Changing, loosening or skipping a check needs the owner's yes.
 
+**Changed since:** T7, on 31 December 2026 at the owner's request. It used to add the next copy when a task was completed.
+
 Build 1 is done when `npm run check` reports 46 passed, 0 failed and 0 skipped, twice in a row on an empty database, and the owner's 5 Windows checks pass.
 
 ## Foundations
@@ -26,7 +28,7 @@ Build 1 is done when `npm run check` reports 46 passed, 0 failed and 0 skipped, 
 | T4 | Right list | 20 of 20 sample tasks appear in the correct place: Overdue, Today or Done in the Day view, or Unscheduled in the sidebar |
 | T5 | Reorder | A dragged order is still there after a restart |
 | T6 | Filter | Goal, energy and length filters return exactly the expected tasks, alone and combined |
-| T7 | Repeat | Completing a repeating task creates one next copy on the right date, including month ends |
+| T7 | Repeat | A repeating task is added once on each day it is due, including month ends, whether or not the last one was finished. Completing one adds nothing |
 | T8 | Subtasks | Ticking 2 of 5 shows 2/5 on the closed card |
 
 ## Goals

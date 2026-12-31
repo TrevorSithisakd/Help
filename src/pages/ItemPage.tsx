@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { edit, goalWeek, liveGoals, scoped, type Scope } from "../data/actions";
+import { edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
 import type { Energy, Freq, Item } from "../data/types";
 import { addDays, daysBetween, duration, pad, shortDate, today, weekOf } from "../planner/dates";
@@ -158,7 +158,9 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
   const setRepeat = (v: string) => {
     const m = v.match(/^([a-z]+)(\d+)$/);
     const from = date ?? today();
-    save({ date: from, until: null, repeat: m ? { freq: m[1] as Freq, every: Number(m[2]), ...(m[1] === "month" ? { day: Number(from.slice(8)) } : {}) } : null }, undefined, scope === "one" ? "later" : scope);
+    const set: Partial<Item> = { date: from, until: null, repeat: m ? { freq: m[1] as Freq, every: Number(m[2]), ...(m[1] === "month" ? { day: Number(from.slice(8)) } : {}) } : null };
+    if (task) repeatTask(i, set);
+    else save(set, undefined, scope === "one" ? "later" : scope);
   };
   const rep = i.repeat ? `${i.repeat.freq}${i.repeat.every}` : "";
   return (

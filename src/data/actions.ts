@@ -23,24 +23,41 @@ export function addItem(p: Partial<Item>) {
   return i;
 }
 
-/** Ticking a repeating task makes its next copy. Unticking takes that copy back if nobody has finished it. */
 export function toggleDone(id: string) {
-  const i = store.items.get(id)!;
-  if (i.done) {
-    const n = i.next && store.items.get(i.next);
-    store.save([edit(id, { done: false, doneAt: null, next: null }), ...(n && !n.done ? [edit(n.id, { deleted: true })] : [])], { undo: "Marked not done" });
-    return;
-  }
-  const edits = [edit(id, { done: true, doneAt: new Date().toISOString() })];
-  if (i.repeat && i.kind === "task") {
-    const from = i.date ?? today();
-    const date = nextDate(from, i.repeat);
-    const copy = blankItem({ ...i, id: newId(), date, end: i.end && addDays(date, daysBetween(from, i.end)), done: false, doneAt: null, next: null, subtasks: i.subtasks.map((s) => ({ ...s, done: false })), created: new Date().toISOString() });
-    edits[0] = edit(id, { done: true, doneAt: new Date().toISOString(), next: copy.id });
-    edits.push(put(copy));
-  }
-  store.save(edits, { undo: "Marked done" });
+  const { done } = store.items.get(id)!;
+  store.save([edit(id, { done: !done, doneAt: done ? null : new Date().toISOString() })], { undo: done ? "Marked not done" : "Marked done" });
 }
+
+/**
+ * Adds each repeating task on the day it is due, whether or not the one before was finished. Days that passed
+ * while the app was closed are filled in too. Each copy is made from the latest one, which then points to it.
+ */
+export function addDueRepeats(day = today()) {
+  const edits: Edit[] = [];
+  for (const i of store.items.values()) {
+    // A deleted task ends its series, unless only that one day was deleted.
+    if (i.kind !== "task" || !i.repeat || i.next || !i.date || (i.deleted && !i.skip.length)) continue;
+    let last = i;
+    for (let date = nextDate(i.date, i.repeat); date <= day; date = nextDate(date, i.repeat)) {
+      const copy = blankItem({
+        ...last, id: newId(), date, end: last.end && addDays(date, daysBetween(last.date!, last.end)), done: false, doneAt: null, deleted: false, skip: [],
+        subtasks: last.subtasks.map((s) => ({ ...s, done: false })), created: new Date().toISOString(),
+      });
+      edits.push(edit(last.id, { next: copy.id }), put(copy));
+      last = copy;
+    }
+  }
+  if (edits.length) store.save(edits, { undo: false });
+}
+/** The copies of a repeating task made after this one. */
+function laterCopies(i: Item) {
+  const out: Item[] = [];
+  for (let n = i.next && store.items.get(i.next); n; n = n.next && store.items.get(n.next)) out.push(n);
+  return out;
+}
+/** Changes how a task repeats from here on. Without a repeat, no more copies are added. */
+export const repeatTask = (i: Item, set: Partial<Item>) =>
+  store.save([edit(i.id, set), ...laterCopies(i).map((n) => edit(n.id, { repeat: set.repeat }))], { undo: "Changed" });
 
 export type Scope = "one" | "later" | "all";
 /** Finds or makes the record to edit so that only the chosen events of a repeating event change. */
@@ -77,7 +94,11 @@ export function moveItem(id: string, on: string | null, to: { date: string | nul
 
 export function deleteItem(id: string, on: string | null, scope: Scope) {
   const i = store.items.get(id)!;
-  if (i.repeat && i.kind === "event" && on && scope === "one") store.save([edit(id, { skip: [...i.skip, on] })], { undo: "Deleted" });
+  if (i.repeat && i.kind === "task" && scope === "one") store.save([edit(id, { deleted: true, skip: i.date ? [i.date] : [] })], { undo: "Deleted" });
+  else if (i.repeat && i.kind === "task") {
+    const before = [...store.items.values()].filter((p) => p.next === id);
+    store.save([...before.map((p) => edit(p.id, { repeat: null, next: null })), ...[i, ...laterCopies(i)].map((n) => edit(n.id, { deleted: true }))], { undo: "Deleted" });
+  } else if (i.repeat && i.kind === "event" && on && scope === "one") store.save([edit(id, { skip: [...i.skip, on] })], { undo: "Deleted" });
   else if (i.repeat && i.kind === "event" && on && scope === "later" && on !== i.date) store.save([edit(id, { until: addDays(on, -1) })], { undo: "Deleted" });
   else store.save([edit(id, { deleted: true })], { undo: "Deleted" });
 }
