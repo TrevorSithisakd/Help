@@ -15,7 +15,7 @@ export function Goals({ route }: { route: Route }) {
   return (
     <section aria-label="Goals">
       <div className="side-head">
-        <h2>Goals</h2>
+        <h2><a className="head-link" href="#/goals" title="All Goals" aria-current={route.page === "goals" ? "page" : undefined}>Goals</a></h2>
         <button type="button" className="icon-btn" aria-label="Add Goal" title="Add Goal" onClick={() => go({ page: "goal", id: addGoal().id })}><Icon n="plus" size={15} /></button>
       </div>
       {!goals.length && <p className="empty">Add up to three goals. Your tasks can then count towards them.</p>}
