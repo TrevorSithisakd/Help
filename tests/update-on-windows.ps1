@@ -29,13 +29,16 @@ function All {
 }
 function Button($name) { All | Where-Object { $_.Current.Name -eq $name -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1 }
 # A new planner has no goals, so the sidebar shows this link only once the script has added one.
-function Goal { All | Where-Object { $_.Current.Name -like '*No tasks*' } | Select-Object -First 1 }
+function Goal {
+  if (Button 'Show Sidebar') { Press 'Show Sidebar' }  # hidden on this machine's small screen
+  All | Where-Object { $_.Current.Name -like '*No tasks*' } | Select-Object -First 1
+}
 function Press($name, $seconds = 60) {
   $b = Until "found the $name button" $seconds { Button $name }
   $p = $null
-  # Buttons that open a pop-up are "expanded" rather than "invoked".
+  # On/off buttons are "toggled" rather than "invoked".
   if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
-  else { $b.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
+  else { $b.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
 }
 
 Start-Process $Installer /S -Wait
@@ -44,6 +47,8 @@ Write-Host "installed $old"
 if ($old -eq $Wanted) { throw 'the old installer is already the new version' }
 
 Start-Process $app
+[void](Until 'opened the app' 60 { Button 'Add' })
+[void](Goal)
 Press 'Add Goal'
 [void](Until 'added a goal' 20 { Goal })
 [void](Until 'the app offered the update' 180 { Button 'Update' })
