@@ -1,6 +1,6 @@
 # Working on this app
 
-A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI, no sync and no network requests.
+A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI and no sync. Its only network request is the Windows app looking for updates on this repository's releases page.
 
 ## Before you start
 
