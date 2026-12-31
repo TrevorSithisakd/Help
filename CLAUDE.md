@@ -18,6 +18,8 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 ## Product decisions
 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
+- Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
+- Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
 - There are no tags. Work belongs to a goal, or shows as "No goal" in grey.
 - Up to three active goals show at the top of the sidebar on every page.
 - Every card opens as a full page, and its goal section links to the goal page.

@@ -4,12 +4,11 @@ import { store, useStore } from "../data/store";
 import { desktop, windowButton } from "../desktop";
 import { addDays, addMonths, longDate, monthName, relativeDay, time, today } from "../planner/dates";
 import { filterOn, LENGTHS, NO_FILTER, NO_GOAL, search, type Filter } from "../planner/select";
-import { back, go, href, lastView, type Route, type View } from "../router";
+import { back, go, href, type Route, type View } from "../router";
 import { setUi, toast, useUi } from "../ui";
 import { askToUpdate } from "../update";
 import { goalClass, goalName, Icon, Pop, titleOf } from "./bits";
 import { withScope } from "./drag";
-import { QuickAdd } from "./TaskRow";
 
 export const move = (r: { page: View; date: string }, by: 1 | -1) =>
   go({ page: r.page, date: r.page === "month" ? addMonths(r.date, by, 1) : addDays(r.date, by * (r.page === "week" ? 7 : 1)) });
@@ -77,27 +76,8 @@ function FilterMenu() {
   );
 }
 
-function Add({ day }: { day: string }) {
-  const { adding } = useUi();
-  const [kind, setKind] = useState<"task" | "event">("task");
-  const close = () => setUi({ adding: false });
-  return (
-    <div className="anchor">
-      <button type="button" className="btn main" title="Add (N)" aria-haspopup="dialog" aria-expanded={adding} onClick={() => setUi({ adding: !adding })}><Icon n="plus" size={15} />Add</button>
-      {adding && (
-        <Pop close={close} label="Add" pad>
-          <div style={{ display: "grid", gap: "0.75rem", width: "20rem", maxWidth: "80vw" }}>
-            <div className="segment" role="group" aria-label="Kind">
-              {(["task", "event"] as const).map((k) => <button key={k} type="button" className="grow" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === "task" ? "Task" : "Event"}</button>)}
-            </div>
-            <QuickAdd key={kind} kind={kind} day={day} focus onAdded={close} />
-            <p className="t-sub dim">Add a day, a time, a length like “45 min”, “every week”, or # and the start of a goal’s name.</p>
-          </div>
-        </Pop>
-      )}
-    </div>
-  );
-}
+/** Add lives in the sidebar. This one stands in for it while the sidebar is hidden, and opens it there. */
+const Add = () => <button type="button" className="btn main" title="Add (N)" onClick={() => setUi({ sidebar: true, adding: true })}><Icon n="plus" size={15} />Add</button>;
 
 function Saved() {
   const s = useStore();
@@ -146,7 +126,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
           </nav>
           <FilterMenu />
           <Search />
-          <Add day={cal.date} />
+          {!sidebar && <Add />}
         </>
       ) : (
         <>
@@ -154,7 +134,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
           <Search />
           {(live || (goal && !goal.deleted)) && <button type="button" className="icon-btn" aria-label={live ? `Delete ${live.kind === "task" ? "Task" : "Event"}` : "Delete Goal"} title="Delete" onClick={remove}><Icon n="trash" /></button>}
           {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : "Mark Done"}</button>}
-          {!live && <Add day={lastView.date} />}
+          {!live && !sidebar && <Add />}
         </>
       )}
       {desktop && (

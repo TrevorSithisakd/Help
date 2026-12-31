@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { activeGoals, addItem, COLOURS, editGoal, goalWeek, liveGoals, MAX_ACTIVE, toggleDone } from "../data/actions";
+import { activeGoals, addItem, COLOURS, editGoal, goalWeek, MAX_ACTIVE, toggleDone } from "../data/actions";
 import { newId, useStore } from "../data/store";
 import type { GoalStatus, Milestone } from "../data/types";
 import { addDays, daysBetween, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
@@ -10,7 +10,7 @@ const left = (d: string) => {
   const n = daysBetween(today(), d);
   return n < 0 ? "Date has passed" : n < 14 ? `${n} ${n === 1 ? "day" : "days"} left` : `${Math.floor(n / 7)} weeks left`;
 };
-const LABEL: Record<GoalStatus, string> = { active: "Active", later: "Later", done: "Done" };
+export const LABEL: Record<GoalStatus, string> = { active: "Active", later: "Later", done: "Done" };
 
 export function GoalPage({ id }: { id: string }) {
   const s = useStore();
@@ -94,24 +94,5 @@ export function GoalPage({ id }: { id: string }) {
         </div>
       </article>
     </main>
-  );
-}
-
-export function GoalsPage() {
-  useStore();
-  const all = liveGoals();
-  return (
-    <main className="page"><article>
-      <h1 className="t-large">All Goals</h1>
-      {(["active", "later", "done"] as GoalStatus[]).map((st) => {
-        const list = all.filter((g) => g.status === st);
-        return list.length > 0 && (
-          <section key={st} aria-label={LABEL[st]}><div className="sect-head"><h2 className="t-title3">{LABEL[st]}</h2><span className="t-callout dim">{list.length}</span></div>
-            <ul>{list.map((g) => <li key={g.id} className={`line g-${g.colour}`}><span className="dot" /><a className="grow" style={{ fontWeight: 500, padding: "0.5rem 0.25rem" }} href={href({ page: "goal", id: g.id })}>{goalName(g.id)}</a>{g.due && <span className="t-callout dim">{shortDate(g.due)}</span>}</li>)}</ul>
-          </section>
-        );
-      })}
-      {!all.length && <p className="dim">No goals yet. Add one from the sidebar.</p>}
-    </article></main>
   );
 }

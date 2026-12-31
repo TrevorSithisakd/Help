@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { activeGoals, addGoal, goalWeek, liveGoals } from "../data/actions";
 import { useStore } from "../data/store";
 import { addDays, addMonths, dayNum, duration, longDate, monthName, monthOf, today, weekOf } from "../planner/dates";
 import { unscheduled } from "../planner/select";
 import { go, href, lastView, type Route } from "../router";
 import { setUi, useUi } from "../ui";
-import { Bar, goalName, Icon } from "./bits";
-import { TaskRow } from "./TaskRow";
+import { Bar, goalName, Icon, Pop } from "./bits";
+import { QuickAdd, TaskRow } from "./TaskRow";
 
 export function Goals({ route }: { route: Route }) {
   const goals = activeGoals();
@@ -27,7 +27,7 @@ export function Goals({ route }: { route: Route }) {
           </a>
         );
       })}
-      {more > 0 && <a className="goal-link dim" href="#/goals">{more} more {more === 1 ? "goal" : "goals"}</a>}
+      {liveGoals().length > 0 && <a className="goal-link dim" href="#/goals">{more ? `${more} more ${more === 1 ? "goal" : "goals"}` : "All Goals"}</a>}
     </section>
   );
 }
@@ -50,6 +50,30 @@ export function MiniMonth({ date, page }: { date: string; page: "day" | "week" |
   );
 }
 
+/** The one place to add from. It opens in the sidebar, above the tasks that have no date. */
+function Add({ day }: { day: string }) {
+  const { adding } = useUi();
+  const [kind, setKind] = useState<"task" | "event">("task");
+  const box = useRef<HTMLDivElement>(null);
+  const close = () => setUi({ adding: false });
+  useEffect(() => void (adding && box.current?.scrollIntoView({ block: "nearest" })), [adding]);
+  useEffect(() => close, []);
+  return (
+    <div className="add" ref={box}>
+      <button type="button" className="btn" title="Add (N)" aria-haspopup="dialog" aria-expanded={adding} onClick={() => setUi({ adding: !adding })}><Icon n="plus" size={15} />Add</button>
+      {adding && (
+        <Pop close={close} label="Add">
+          <div className="segment" role="group" aria-label="Kind">
+            {(["task", "event"] as const).map((k) => <button key={k} type="button" className="grow" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === "task" ? "Task" : "Event"}</button>)}
+          </div>
+          <QuickAdd key={kind} kind={kind} day={day} focus onAdded={close} />
+          <p className="t-sub dim">Add a day, a time, a length like “45 min”, “every week”, or # and the start of a goal’s name.</p>
+        </Pop>
+      )}
+    </div>
+  );
+}
+
 const FIRST = 50;
 export function Sidebar({ route, over }: { route: Route; over: boolean }) {
   useStore();
@@ -64,6 +88,7 @@ export function Sidebar({ route, over }: { route: Route; over: boolean }) {
       <MiniMonth date={view.date} page={view.page} />
       <section aria-label="Unscheduled">
         <div className="side-head"><h2>Unscheduled</h2>{loose.length > 0 && <span className="t-callout dim">{duration(loose.reduce((n, i) => n + i.mins, 0))}</span>}</div>
+        <Add day={view.date} />
         <ul className="tasks" data-list="unscheduled">
           {shown.map((i) => <TaskRow key={i.id} i={i} />)}
           {!loose.length && <li className="dim">Tasks with no date wait here. Drag one onto a day to plan it.</li>}

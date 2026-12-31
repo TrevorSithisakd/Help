@@ -1,7 +1,7 @@
 import { addDays, daysBetween, today, weekOf } from "../planner/dates";
 import { nextDate } from "../planner/repeat";
 import { newId, store, type Edit } from "./store";
-import type { Colour, Goal, Item } from "./types";
+import type { Colour, Goal, GoalStatus, Item } from "./types";
 
 export const MAX_ACTIVE = 3;
 export const COLOURS: Colour[] = ["blue", "purple", "green", "orange", "pink", "teal"];
@@ -116,6 +116,17 @@ export function addGoal(p: Partial<Goal> = {}) {
   return g;
 }
 export const editGoal = (id: string, set: Partial<Goal>, merge?: string) => store.save([{ tbl: "goals", id, set }], { merge });
+
+/** Moves a goal to a state, before another goal there or at the end. A fourth active goal is refused. */
+export function moveGoal(id: string, status: GoalStatus, before: string | null) {
+  const list = liveGoals().filter((g) => g.status === status && g.id !== id);
+  if (status === "active" && list.length >= MAX_ACTIVE) return false;
+  const k = before ? list.findIndex((g) => g.id === before) : list.length;
+  const a = list[k - 1]?.rank, b = list[k]?.rank;
+  const rank = a === undefined ? (b === undefined ? store.goals.get(id)!.rank : b - 1000) : b === undefined ? a + 1000 : (a + b) / 2;
+  store.save([{ tbl: "goals", id, set: { status, rank } }], { undo: "Moved" });
+  return true;
+}
 
 /** Deleting a goal keeps its tasks. They become work with no goal. */
 export function deleteGoal(id: string) {
