@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { block, dragTo, expect, goTo, GOALS, items, middle, restart, sample, spot, test } from "./helpers";
 
@@ -104,6 +105,13 @@ test("A3 A waiting update is offered, never forced", async ({ context }) => {
   const update = page.getByRole("button", { name: "Update", exact: true });
   await expect(update).toHaveCount(0);
   await page.evaluate(() => window.help.setUi({ update: "9.9.9" }));
+  // It is red, and its label can be read, in light and dark.
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(update).toHaveCSS("background-color", "rgb(196, 40, 31)");
+    expect((await new AxeBuilder({ page: page as never }).include(".btn.update").withRules("color-contrast").analyze()).violations).toEqual([]);
+    await page.screenshot({ path: `test-results/update-${colorScheme}.png`, clip: { x: 640, y: 0, width: 640, height: 120 } });
+  }
   await update.click();
   await expect(page.getByRole("dialog")).toContainText("Update to version 9.9.9?");
   await page.screenshot({ path: "test-results/update.png" });

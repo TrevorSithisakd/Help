@@ -27,6 +27,8 @@ input:is([type="date"], [type="time"]):focus-within { outline: 2px solid var(--a
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3125rem; min-height: 1.875rem; padding: 0 0.75rem; border-radius: 0.5625rem; background: var(--fill); font-weight: 500; white-space: nowrap; }
 .btn:hover { background: var(--fill-strong); }
 .btn.main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.update { background: var(--update); color: var(--on-update); font-weight: 600; }
+.btn.update:hover { background: var(--update-hover); }
 .btn.danger { color: var(--red-text); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .icon-btn { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border-radius: 0.5625rem; }
