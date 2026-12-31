@@ -147,9 +147,12 @@ test("F6 No AI", () => {
   const model = /openai|anthropic|\bclaude\b|ollama|llama|langchain|gemini|mistral|cohere|hugging ?face|transformers|onnx|webllm|tensorflow|chatgpt|\bgpt-|candle-core|completions/i;
   const found = [...code, ...more].flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((l, k) => (model.test(l) ? [`${f}:${k + 1} ${l.trim().slice(0, 80)}`] : [])));
   expect(found).toEqual([]);
-  // The app never asks the network for anything itself.
-  const calls = code.flatMap((f) => (/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|reqwest|ureq/.test(readFileSync(f, "utf8")) ? [f] : []));
+  // The app never asks the network for anything itself, apart from the updater the owner allowed.
+  const updater = join(root, "src-tauri/src/update.rs");
+  const calls = code.filter((f) => f !== updater).flatMap((f) => (/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|reqwest|ureq/.test(readFileSync(f, "utf8")) ? [f] : []));
   expect(calls).toEqual([]);
+  // The updater only knows this repository's releases page.
+  expect(readFileSync(updater, "utf8").match(/https?:\/\/[^"\s]+/g)).toEqual(["https://github.com/TrevorSithisakd/Help/releases"]);
 });
 
 test("F7 Stays fast", async ({ context }) => {
