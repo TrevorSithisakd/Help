@@ -4,6 +4,7 @@ import { App } from "./App";
 import { addDueRepeats } from "./data/actions";
 import { setStore, Store, store } from "./data/store";
 import { beforeClose, desktop } from "./desktop";
+import { watchForUpdates } from "./update";
 import "./design/tokens.css";
 import "./design/styles.css";
 
@@ -22,7 +23,10 @@ try {
   };
   addEventListener("pagehide", () => void finish());
   addEventListener("visibilitychange", () => document.hidden && void finish());
-  if (desktop) await beforeClose(finish);
+  if (desktop) {
+    await beforeClose(finish);
+    watchForUpdates();
+  }
   // The automated checks fill the database through the same store the app uses. Left out of normal builds.
   if (import.meta.env.VITE_CHECKS) (window as never as Record<string, unknown>).help = await import("./checks");
   root.render(<App />);
