@@ -22,9 +22,12 @@ jobs:
             $null = New-Item "HKCU:\Software\Classes\AppUserModelId\$id" -Force
             $null = New-ItemProperty "HKCU:\Software\Classes\AppUserModelId\$id" DisplayName -Value Help -Force
           }
-          $n = $M::CreateToastNotifier('planner.try.one'); "setting one: $($n.Setting)"
-          $n.Show([Windows.UI.Notifications.ToastNotification]::new((Doc 'now'))); Start-Sleep 3; "shown now: $(Seen 'planner.try.one')"
-          $n2 = $M::CreateToastNotifier('planner.try.two'); "setting two: $($n2.Setting)"
-          $n2.AddToSchedule([Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'five'), [DateTimeOffset]::Now.AddSeconds(5)))
-          $e = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'expires'), [DateTimeOffset]::Now.AddSeconds(8)); $e.ExpirationTime = [DateTimeOffset]::Now.AddMinutes(10); $n2.AddToSchedule($e)
-          foreach ($k in 1..16) { Start-Sleep 5; "$($k*5)s waiting $(@($n2.GetScheduledToastNotifications()).Count) shown $(Seen 'planner.try.two')" }
+          $ps = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+          $null = New-ItemProperty "HKCU:\Software\Classes\AppUserModelId\planner.try.two" CustomActivator -Value '{5F6A2B7C-1D3E-4F50-8A9B-0C1D2E3F4A5B}' -Force
+          $ids = 'planner.try.one', 'planner.try.two', $ps
+          foreach ($id in $ids) { $n = $M::CreateToastNotifier($id); $t = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'plain'), [DateTimeOffset]::Now.AddSeconds(5)); $n.AddToSchedule($t)
+            $t = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'tagged'), [DateTimeOffset]::Now.AddSeconds(20)); $t.Tag = 't'; $t.Group = 'g'; $n.AddToSchedule($t) }
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          foreach ($k in 1..12) { Start-Sleep 3; "$($k*3)s " + (($ids | % { "waiting $(@($M::CreateToastNotifier($_).GetScheduledToastNotifications()).Count) shown $(Seen $_)" }) -join ' | ')
+            if ($k -in 2, 3, 4, 7, 8) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $s = New-Object System.Drawing.Bitmap $m, 700, ([int](700*$b.Height/$b.Width)); $f = "$pwd\s.jpg"; $s.Save($f, [System.Drawing.Imaging.ImageFormat]::Jpeg); "PICTURE $k " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) } }
+          Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 40 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'try|toast|chedul' } | Select-Object -First 25 | % { "EV $($_.Id) $($_.Message)" -replace "`r?`n", ' ' }
