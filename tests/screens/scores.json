@@ -1,0 +1,42 @@
+{
+  "week-light": {
+    "score": 10,
+    "note": "Lost no points. Today stands out by size, not only colour."
+  },
+  "day-light": {
+    "score": 10,
+    "note": "Lost no points."
+  },
+  "month-light": {
+    "score": 9,
+    "note": "Spacing: a busy day can say '4 more' with a little room to spare, because a two-line title didn't fit."
+  },
+  "card-light": {
+    "score": 9,
+    "note": "Spacing: Add Subtask sits just below the fold on a 1280 by 800 screen when there are five subtasks."
+  },
+  "goal-light": {
+    "score": 9,
+    "note": "Edges: milestone rows are taller than the task rows beside them, so the two lists don't line up."
+  },
+  "week-dark": {
+    "score": 10,
+    "note": "Lost no points. Today stands out by size, not only colour."
+  },
+  "day-dark": {
+    "score": 10,
+    "note": "Lost no points."
+  },
+  "month-dark": {
+    "score": 9,
+    "note": "Spacing: a busy day can say '4 more' with a little room to spare, because a two-line title didn't fit."
+  },
+  "card-dark": {
+    "score": 9,
+    "note": "Spacing: Add Subtask sits just below the fold on a 1280 by 800 screen when there are five subtasks."
+  },
+  "goal-dark": {
+    "score": 9,
+    "note": "Edges: milestone rows are taller than the task rows beside them, so the two lists don't line up."
+  }
+}

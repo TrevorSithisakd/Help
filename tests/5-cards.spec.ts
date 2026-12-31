@@ -81,7 +81,7 @@ test("P3 Free text", async ({ context }) => {
   await page.keyboard.press("Enter");
   await page.keyboard.type("Wait");
   await notes.getByRole("checkbox").first().check();
-  await notes.getByText("Wait").click();
+  await notes.getByText("Wait", { exact: true }).click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
@@ -91,8 +91,9 @@ test("P3 Free text", async ({ context }) => {
   await page.waitForTimeout(400);
   const saved = (await item(page, "tutor")).notes;
   for (const part of [/<h2>Before the call<\/h2>/, /<strong>extra time<\/strong> &amp; the &lt;rubric&gt;/, /<ul><li><p>First point<\/p><\/li><li><p>Second point/, /data-checked="true"/, /data-checked="false"/, /<a [^>]*href="https:\/\/example.com\/rubric"/]) expect(saved).toMatch(part);
-  const look = () => page.locator(".tiptap").innerHTML();
-  const before = (await look()).replace(/ class="ProseMirror[^"]*"/g, "");
+  // The editor adds a marker to an empty last line, which is not part of the text.
+  const look = async () => (await page.locator(".tiptap").innerHTML()).replace(/ class="ProseMirror[^"]*"/g, "");
+  const before = await look();
   page = await restart(page, "#/item/tutor");
   await page.locator(".tiptap h2").waitFor();
   expect((await item(page, "tutor")).notes).toBe(saved);

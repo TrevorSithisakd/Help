@@ -52,9 +52,9 @@ test("G3 Progress is right", async ({ context }) => {
   await dragTo(page, await middle(row(page, "post")), await spot(page, "2027-01-08", 1140));
   await check("app", "1 of 4", "3 schedule into this week");
   await goTo(page, "#/item/post");
-  await page.getByLabel("Date").fill("2027-01-13");
+  await page.getByLabel("Date", { exact: true }).fill("2027-01-13");
   await check("app", "1 of 3", "4 move to next week");
-  await page.getByLabel("Date").fill("2027-01-10");
+  await page.getByLabel("Date", { exact: true }).fill("2027-01-10");
   await check("app", "1 of 4", "5 move back to Sunday");
   await page.getByRole("button", { name: "Delete Task" }).click();
   await check("app", "1 of 3", "6 delete");

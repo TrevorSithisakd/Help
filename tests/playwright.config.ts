@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: ".",
+  snapshotPathTemplate: "{testDir}/screens/{arg}{ext}",
   outputDir: "../test-results",
   timeout: 30_000,
   expect: { timeout: 4_000 },

@@ -62,12 +62,12 @@ function FilterMenu() {
       <button type="button" className={`icon-btn${on ? " on count" : ""}`} aria-label={on ? `Filter, ${on} on` : "Filter"} title="Filter" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}><Icon n="filter" />{on > 0 && <span>{on}</span>}</button>
       {open && (
         <Pop close={() => setOpen(false)} label="Filter">
-          <h3>Goal</h3>
+          <h2>Goal</h2>
           {liveGoals().filter((g) => g.status !== "done").map((g) => row("goals", g.id, goalName(g.id), `g-${g.colour}`))}
           {row("goals", NO_GOAL, "No goal", "g-none")}
-          <h3>Energy</h3>
+          <h2>Energy</h2>
           {row("energy", "low", "Low")}{row("energy", "medium", "Medium")}{row("energy", "high", "High")}
-          <h3>Length</h3>
+          <h2>Length</h2>
           {LENGTHS.map(([v, t]) => row("length", v, t))}
           {on > 0 && <button type="button" className="menu-item" onClick={() => setUi({ filter: NO_FILTER })}>Show Everything</button>}
         </Pop>

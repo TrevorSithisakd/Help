@@ -4,7 +4,8 @@ import { addDays, addMonths, DAYS, dayNum, longDate, monthName, monthOf, time, t
 import { occurrences, type Occ } from "../planner/select";
 import { href } from "../router";
 import { useUi } from "../ui";
-import { goalClass, goalName, titleOf } from "../components/bits";
+import { Spoken } from "./Calendar";
+import { goalClass, titleOf } from "../components/bits";
 
 const MOST = 12;
 /** Shows as many items as fit in full, then says how many more there are. */
@@ -35,10 +36,9 @@ function Cell({ d, list, other, compact }: { d: string; list: Occ[]; other: bool
       <a className="num" href={href({ page: "day", date: d })} aria-label={longDate(d)} aria-current={isToday ? "date" : undefined}>{dayNum(d)}</a>
       {!compact && list.slice(0, MOST).map((o) => (
         <a key={o.key} className={`month-item t-sub ${goalClass(o.item.goal)}${o.item.kind === "task" ? " task-block" : ""}${o.item.done ? " is-done" : ""}`} title={titleOf(o.item)}
-          href={href({ page: "item", id: o.item.id, on: o.item.repeat && o.item.kind === "event" ? o.on : null })}
-          aria-label={`${titleOf(o.item)}, ${longDate(d)}, ${o.start === null ? "all day" : time(o.start)}, ${goalName(o.item.goal)}${o.item.done ? ", done" : ""}`}>
+          href={href({ page: "item", id: o.item.id, on: o.item.repeat && o.item.kind === "event" ? o.on : null })}>
           {o.item.kind === "task" && <span className="tick" />}
-          <span><b>{titleOf(o.item)}</b>{o.start !== null && time(o.start).replace(" ", "")}</span>
+          <span className="say"><b>{titleOf(o.item)}</b>{o.start !== null && <span aria-hidden>{time(o.start).replace(" ", "")}</span>}</span><Spoken o={o} />
         </a>
       ))}
       {more > 0 && <a className="month-more t-sub" href={href({ page: "day", date: d })} aria-label={`${more} more on ${longDate(d)}`}>{compact ? more : `${more} more`}</a>}
