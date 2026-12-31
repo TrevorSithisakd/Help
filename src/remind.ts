@@ -130,6 +130,7 @@ export async function startReminders(to: Out) {
   soon();
   if (phone && settings().notify && !to.allowed() && !(await store.note("asked-notify"))) {
     await store.setNote("asked-notify", "yes");
-    to.ask();
+    // Once the first screen has been drawn, so that the question doesn't come up over an empty one.
+    setTimeout(() => to.ask(), 1000);
   }
 }

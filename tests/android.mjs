@@ -28,6 +28,8 @@ try {
   adb("uninstall", APP);
 
   adb("install", "test.apk");
+  // Android's question would cover the screen. The released copy above shows it.
+  adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
   adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
   const [device] = await _android.devices();
   device.setDefaultTimeout(20_000);
@@ -80,7 +82,6 @@ try {
     shot(name);
   }
   // A morning summary and a reminder come on time with the app closed, and pressing the reminder opens its event.
-  adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
   const left = 60 - Number(adb("shell", "date", "+%S").toString());
   if (left < 25) await wait((left + 1) * 1000);
   const due = await phone.evaluate(async () => {

@@ -32,11 +32,12 @@ try {
   if (native) {
     watchForUpdates();
     void startLink();
-    await startReminders(deviceOut());
   }
   // The automated checks fill the database through the same store the app uses. Left out of normal builds.
   if (import.meta.env.VITE_CHECKS) (window as never as Record<string, unknown>).help = await import("./checks");
   root.render(<App />);
+  // Last, so that trouble with notifications never keeps the planner from opening.
+  if (native) startReminders(deviceOut()).catch(console.error);
 } catch (e) {
   root.render(<div role="alert" style={{ padding: "2rem" }}><h1 className="t-title2">Help couldn’t open your planner</h1><p>Your data hasn’t been changed. Close the app and open it again. If this keeps happening, send this message to whoever looks after the app:</p><p>{String(e)}</p></div>);
 }
