@@ -7,9 +7,13 @@ A planner that keeps your goals in view. It runs on your own computer and needs 
 - [What the first build must do](docs/checks.md)
 - [Design](docs/design/README.md)
 
+## Release a version
+
+Run `scripts/set-version.sh 0.1.4` with the next number and push. The Windows workflow builds it, publishes a release, then updates the previous release to it on a real Windows machine. If that update fails, the release is withdrawn.
+
 ## Run it
 
-- **Windows app:** every push builds an installer. Open the latest [Windows app run](https://github.com/TrevorSithisakd/Help/actions/workflows/windows.yml) and download `Help-windows-installer`.
+- **Windows app:** download the setup file from the [latest release](https://github.com/TrevorSithisakd/Help/releases/latest). After that the app finds new versions itself and shows an Update button.
 - **In a browser, for development:** `npm ci`, then `npm run dev`.
 - **Checks:** `npm run check` runs all 46. `npm run check -- C3 D` runs one check and one group.
 
