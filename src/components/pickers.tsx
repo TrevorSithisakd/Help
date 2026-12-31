@@ -1,21 +1,22 @@
-import { useEffect, useRef, useState } from "react";
-import { addDays, addMonths, dayNum, isDate, longDate, monthName, monthOf, nowMins, pad, time, today, weekOf } from "../planner/dates";
+import { useEffect, useId, useRef, useState } from "react";
+import { addDays, addMonths, dayNum, duration, isDate, longDate, monthName, monthOf, nowMins, time, today, weekOf } from "../planner/dates";
+import { typedLength, typedTime } from "../planner/typed";
 import { Icon, Pop } from "./bits";
 
 /** The field can still be typed in. Its pop-up replaces the one the system would draw. */
-function Field({ id, type, value, min, onType, label, icon, children }: { id: string; type: "date" | "time"; value: string; min?: string; onType: (v: string) => void; label: string; icon: "calendar" | "clock"; children: (close: () => void, enter: boolean) => React.ReactNode }) {
+export function DateField({ id, value, min, onChange }: { id: string; value: string; min?: string; onChange: (d: string) => void }) {
   const [open, setOpen] = useState<false | "mouse" | "keys">(false);
   const input = useRef<HTMLInputElement>(null);
   const picked = () => (setOpen(false), input.current?.focus());
   return (
     <div className="anchor pick">
-      <input ref={input} id={id} type={type} className="field" value={value} min={min} onChange={(e) => onType(e.target.value)} onClick={() => setOpen("mouse")}
+      <input ref={input} id={id} type="date" className="field" value={value} min={min} onChange={(e) => onChange(e.target.value)} onClick={() => setOpen("mouse")}
         onKeyDown={(e) => {
           if (e.key === " " || e.key === "F4" || (e.altKey && e.key === "ArrowDown")) (e.preventDefault(), setOpen("keys"));
           if (e.key === "Enter" || e.key === "Tab") setOpen(false);
         }} />
-      <button type="button" className="icon-btn dim" aria-label={`Open ${label}`} title={`Open ${label}`} aria-haspopup="dialog" aria-expanded={!!open} onClick={() => setOpen(open ? false : "keys")}><Icon n={icon} size={15} /></button>
-      {open && <Pop close={() => setOpen(false)} label={label} left>{children(picked, open === "keys")}</Pop>}
+      <button type="button" className="icon-btn dim" aria-label="Open Calendar" title="Open Calendar" aria-haspopup="dialog" aria-expanded={!!open} onClick={() => setOpen(open ? false : "keys")}><Icon n="calendar" size={15} /></button>
+      {open && <Pop close={() => setOpen(false)} label="Calendar" left><Month value={value} min={min} enter={open === "keys"} pick={(d) => (onChange(d), picked())} /></Pop>}
     </div>
   );
 }
@@ -53,37 +54,97 @@ function Month({ value, min, enter, pick }: { value: string; min?: string; enter
   );
 }
 
-export const DateField = ({ id, value, min, onChange }: { id: string; value: string; min?: string; onChange: (d: string) => void }) => (
-  <Field id={id} type="date" value={value} min={min} onType={onChange} label="Calendar" icon="calendar">
-    {(close, enter) => <Month value={value} min={min} enter={enter} pick={(d) => (onChange(d), close())} />}
-  </Field>
-);
+type Option = { v: number; text: string; note?: string };
 
-function Times({ value, enter, pick }: { value: number | null; enter: boolean; pick: (m: number) => void }) {
+function List({ label, value, near, options, enter, pick }: { label: string; value: number | null; near: number; options: Option[]; enter: boolean; pick: (v: number) => void }) {
   const list = useRef<HTMLDivElement>(null);
-  const all = [...new Set([...Array.from({ length: 48 }, (_, k) => k * 30), ...(value === null ? [] : [value])])].sort((a, b) => a - b);
-  // Opens at the chosen time, or at the next half hour from now.
-  const near = value ?? Math.min(1410, Math.ceil(nowMins() / 30) * 30);
   useEffect(() => {
     const box = list.current!, row = box.querySelector<HTMLElement>(`[data-at="${near}"]`)!;
     box.scrollTop = row.offsetTop - box.clientHeight / 2 + row.offsetHeight / 2;
     if (enter) row.focus({ preventScroll: true });
   }, [near, enter]);
   return (
-    <div ref={list} className="pick-times" role="group" aria-label="Times"
+    <div ref={list} className="pick-times" role="group" aria-label={label}
       onKeyDown={(e) => {
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
         e.preventDefault();
         ((e.key === "ArrowDown" ? document.activeElement?.nextElementSibling : document.activeElement?.previousElementSibling) as HTMLElement | null)?.focus();
       }}>
-      {all.map((m) => <button key={m} type="button" className="menu-item" data-at={m} tabIndex={m === near ? 0 : -1} aria-pressed={m === value} onClick={() => pick(m)}><span className="tick">{m === value && <Icon n="check" size={13} />}</span>{time(m)}</button>)}
+      {options.map((o) => <button key={o.v} type="button" className="menu-item" data-at={o.v} tabIndex={o.v === near ? 0 : -1} aria-pressed={o.v === value} onClick={() => pick(o.v)}><span className="tick">{o.v === value && <Icon n="check" size={13} />}</span><span className="grow">{o.text}</span>{o.note && <span className="dim t-callout">{o.note}</span>}</button>)}
     </div>
   );
 }
 
+/** A field to type anything readable into, with a list of common choices. It saves on Enter, on leaving the field, or once a time ends in am or pm. */
+function Typed({ id, text, read, help, label, icon, snug, onChange, ...list }: { id: string; text: string; read: (s: string) => number | null; help: string; label: string; icon: "clock" | "down"; snug?: boolean; onChange: (v: number | null) => void; value: number | null; near: number; options: Option[] }) {
+  const [open, setOpen] = useState<false | "mouse" | "keys">(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const input = useRef<HTMLInputElement>(null), err = useId();
+  const drop = () => (setDraft(null), setBad(false));
+  const commit = () => {
+    if (draft === null || draft.trim() === text) return drop();
+    const v = draft.trim() ? read(draft) : null;
+    if (draft.trim() && v === null) return setBad(true);
+    drop();
+    if (v !== list.value) onChange(v);
+  };
+  const type = (t: string) => {
+    (setDraft(t), setBad(false), setOpen(false));
+    // Nothing can follow am or pm, so there's no need to wait for Enter.
+    const v = /\d\s*[ap]\.?m\.?$/i.test(t) ? read(t) : null;
+    if (v !== null && v !== list.value) onChange(v);
+  };
+  return (
+    <div className={`anchor pick${snug ? " snug" : ""}`}>
+      <input ref={input} id={id} type="text" className="field" autoComplete="off" spellCheck={false} placeholder="None" value={draft ?? text} aria-invalid={bad || undefined} aria-describedby={bad ? err : undefined}
+        onChange={(e) => type(e.target.value)} onBlur={commit}
+        onClick={(e) => { if (draft === null && !open) (e.currentTarget.select(), setOpen("mouse")); }}
+        onKeyDown={(e) => {
+          if (e.key === "F4" || e.key === "ArrowDown") (e.preventDefault(), commit(), setOpen("keys"));
+          if (e.key === "Enter") commit();
+          if (e.key === "Enter" || e.key === "Tab") setOpen(false);
+          if (e.key === "Escape" && draft !== null) (e.stopPropagation(), drop());
+        }} />
+      <button type="button" className="icon-btn dim" aria-label={`Open ${label}`} title={`Open ${label}`} aria-haspopup="dialog" aria-expanded={!!open} onClick={() => setOpen(open ? false : "keys")}><Icon n={icon} size={icon === "down" ? 16 : 15} /></button>
+      {bad && <p id={err} className="err t-callout" role="alert">{help}</p>}
+      {open && <Pop close={() => setOpen(false)} label={label} left><List {...list} label={label} enter={open === "keys"} pick={(v) => (drop(), onChange(v), setOpen(false), input.current?.focus())} /></Pop>}
+    </div>
+  );
+}
+
+const withOwn = (all: number[], own: number | null) => [...new Set(own === null ? all : [...all, own])].sort((a, b) => a - b);
+const HALVES = Array.from({ length: 48 }, (_, k) => k * 30);
+/** Opens at the next half hour from now when nothing is set. */
+const soon = () => Math.min(1410, Math.ceil(nowMins() / 30) * 30);
+const TIME_HELP = "Try 2:30 pm or 14:30.";
+
 export const TimeField = ({ id, value, onChange }: { id: string; value: number | null; onChange: (m: number | null) => void }) => (
-  <Field id={id} type="time" value={value === null ? "" : `${pad(Math.floor(value / 60))}:${pad(value % 60)}`} label="Times" icon="clock"
-    onType={(v) => { const [h, m] = v.split(":").map(Number); onChange(v ? h * 60 + m : null); }}>
-    {(close, enter) => <Times value={value} enter={enter} pick={(m) => (onChange(m), close())} />}
-  </Field>
+  <Typed id={id} text={value === null ? "" : time(value)} read={(s) => typedTime(s)} help={TIME_HELP} label="Times" icon="clock" onChange={onChange}
+    value={value} near={value ?? soon()} options={withOwn(HALVES, value).map((v) => ({ v, text: time(v) }))} />
 );
+
+const LENGTHS = [5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 480];
+export const LengthField = ({ id, value, onChange }: { id: string; value: number; onChange: (m: number) => void }) => (
+  <Typed id={id} text={duration(value)} read={typedLength} help="Try 50 min or 1 hr 20, up to 24 hours." label="Lengths" icon="down" snug onChange={(v) => v && onChange(v)}
+    value={value} near={value} options={withOwn(LENGTHS, value).map((v) => ({ v, text: duration(v) }))} />
+);
+
+/** The end is never stored. It is the start plus the length, so choosing an end sets the length. With no start, it sets the start instead. */
+export function EndField({ id, start, mins, onChange }: { id: string; start: number | null; mins: number; onChange: (p: { start?: number; mins: number }) => void }) {
+  const endText = (v: number) => time(v) + (v > 1440 ? " (next day)" : "");
+  if (start === null) {
+    const set = (v: number | null) => {
+      const end = v === 0 ? 1440 : v;
+      if (end) onChange({ start: Math.max(0, end - mins), mins: Math.min(mins, end) });
+    };
+    return <Typed id={id} text="" read={(s) => typedTime(s)} help={TIME_HELP} label="End Times" icon="clock" onChange={set} value={null} near={soon()} options={HALVES.map((v) => ({ v, text: time(v) }))} />;
+  }
+  const lengths = withOwn([15, 30, 45, ...Array.from({ length: 23 }, (_, k) => 60 + k * 30)], mins);
+  const read = (s: string) => {
+    const t = typedTime(s, start);
+    return t === null ? null : t > start ? t : t + 1440;
+  };
+  return <Typed id={id} text={endText(start + mins)} read={read} help={TIME_HELP} label="End Times" icon="clock" onChange={(v) => v && onChange({ mins: v - start })}
+    value={start + mins} near={start + mins} options={lengths.map((m) => ({ v: start + m, text: endText(start + m), note: duration(m) }))} />;
+}

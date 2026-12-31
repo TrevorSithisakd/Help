@@ -2,16 +2,15 @@ import { useId, useRef, useState } from "react";
 import { edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
 import type { Energy, Freq, Item } from "../data/types";
-import { addDays, daysBetween, duration, shortDate, today, weekOf } from "../planner/dates";
+import { addDays, daysBetween, shortDate, today, weekOf } from "../planner/dates";
 import { safeUrl, siteName } from "../planner/links";
 import { NO_GOAL } from "../planner/select";
 import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
-import { DateField, TimeField } from "../components/pickers";
+import { DateField, EndField, LengthField, TimeField } from "../components/pickers";
 import { Notes } from "../components/Notes";
 import { openLink } from "../desktop";
 
-const LENGTHS = [5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 480];
 const REPEATS: [string, string][] = [["", "Never"], ["day1", "Every day"], ["week1", "Every week"], ["week2", "Every 2 weeks"], ["month1", "Every month"], ["year1", "Every year"]];
 
 function GoalBox({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
@@ -118,7 +117,7 @@ function Links({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
 
 export function ItemPage({ id, on }: { id: string; on: string | null }) {
   useStore();
-  const ids = { date: useId(), time: useId(), end: useId(), when: useId(), scope: useId() };
+  const ids = { date: useId(), time: useId(), end: useId(), mins: useId(), until: useId(), when: useId(), scope: useId() };
   const [scope, setScope] = useState<Scope>("one");
   /** Set once an edit has split this event from its series, until the address catches up. */
   const split = useRef<string | null>(null);
@@ -185,7 +184,10 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
             {i.start === null && !task ? (
               <div><label htmlFor={ids.end}>Last day</label><DateField id={ids.end} min={date ?? undefined} value={(i.end && i.date && date ? addDays(date, daysBetween(i.date, i.end)) : date) ?? ""} onChange={(d) => d && date && d >= date && save({ end: d })} /></div>
             ) : (
-              <Choice label="Length" value={String(i.mins)} onChange={(v) => save({ mins: Number(v) })} options={[...new Set([...LENGTHS, i.mins])].sort((a, b) => a - b).map((m) => [String(m), duration(m)])} />
+              <>
+                <div><label htmlFor={ids.mins}>Length</label><LengthField id={ids.mins} value={i.mins} onChange={(mins) => save({ mins })} /></div>
+                <div className={i.start === null ? undefined : "beside-clear"}><label htmlFor={ids.until}>End time</label><EndField id={ids.until} start={i.start} mins={i.mins} onChange={(p) => save({ ...p, ...(p.start === undefined ? {} : { end: null, ...(i.date ? {} : { date: today() }) }) })} /></div>
+              </>
             )}
             <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />
             {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}

@@ -320,9 +320,14 @@ test("A8 Date, time and choice menus match the app", async ({ context }) => {
   expect((await get()).start).toBe(1050);
   // Typing still works.
   await page.getByLabel("Time", { exact: true }).fill("09:10");
+  await page.keyboard.press("Enter");
   expect((await get()).start).toBe(550);
-  // Length, repeat and energy: the lists are the app's, not the system's.
-  for (const [name, choice, field, want] of [["Length", "45 min", "mins", 45], ["Energy", "High", "energy", "high"]] as const) {
+  // Length has a list too.
+  await page.getByLabel("Length", { exact: true }).click();
+  await pop.getByRole("button", { name: "45 min", exact: true }).click();
+  expect((await get()).mins).toBe(45);
+  // Repeat and energy: the lists are the app's, not the system's.
+  for (const [name, choice, field, want] of [["Energy", "High", "energy", "high"]] as const) {
     const box = page.getByLabel(name, { exact: true });
     expect(await box.evaluate((e) => getComputedStyle(e).appearance)).toBe("base-select");
     await box.click();
@@ -334,7 +339,7 @@ test("A8 Date, time and choice menus match the app", async ({ context }) => {
   // Nothing fails the accessibility rules with a pop-up open, in light or dark.
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    for (const name of ["Open Calendar", "Open Times"]) {
+    for (const name of ["Open Calendar", "Open Times", "Open Lengths", "Open End Times"]) {
       await page.getByRole("button", { name }).click();
       await page.waitForTimeout(250); // until it has faded in
       expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
@@ -369,4 +374,71 @@ test("A9 A new version is noticed while the app is open", async ({ context }) =>
   await page.evaluate(() => Object.assign(window, { found: "9.9.9" }));
   await page.clock.runFor(15 * 60_000);
   await expect(update).toBeVisible();
+});
+
+test("A10 Times and lengths are typed freely, and the end follows the length", async ({ context }) => {
+  const page = await sample(context, "#/item/tutor"); // 4 pm for half an hour
+  const read = await page.evaluate(() => {
+    const { typedTime: t, typedLength: l } = window.help;
+    return {
+      times: ["2:30pm", "2.30 p.m.", "14:30", "1430", "230p", "2:30", "9", "9 am", "09:10", "12", "12am", "noon", "0:15", "25", "9:75", "13pm", "soon", ""].map((s) => t(s)),
+      after: ([["11", 600], ["1", 600], ["11:30", 600], ["9:30", 600], ["10", 600], ["3:15", 840], ["1", 1380], ["9am", 600]] as [string, number][]).map(([s, a]) => t(s, a)),
+      lengths: ["50", "1h 20", "1 hr 20 min", "1.5 hours", "1.5", "1:20", "2", "90m", "3 min", "1 hour and 5 minutes", "24h", "0", "25h", "2000", "ages", "-5"].map((s) => l(s)),
+    };
+  });
+  expect(read.times).toEqual([870, 870, 870, 870, 870, 870, 540, 540, 550, 720, 0, 720, 15, null, null, null, null, null]);
+  expect(read.after).toEqual([660, 780, 690, 1290, 1320, 915, 60, 540]);
+  expect(read.lengths).toEqual([50, 80, 80, 90, 90, 80, 120, 90, 3, 65, 1440, null, null, null, null, null]);
+
+  const get = async (id = "tutor") => { const i = (await items(page)).find((i) => i.id === id)!; return [i.date, i.start, i.mins]; };
+  const field = (name: string) => page.getByLabel(name, { exact: true });
+  const type = async (name: string, text: string) => { await field(name).click(); await page.keyboard.type(text); await page.keyboard.press("Enter"); };
+  const day = (await get())[0] as string;
+  await expect(field("End time")).toHaveValue("4:30 pm");
+  // The length moves the end, and the end sets the length. Typing replaces what is there.
+  await type("Length", "1h 20");
+  expect(await get()).toEqual([day, 960, 80]);
+  await expect(field("Length")).toHaveValue("1 hr 20 min");
+  await expect(field("End time")).toHaveValue("5:20 pm");
+  await type("End time", "6:05");
+  expect(await get()).toEqual([day, 960, 125]);
+  // Moving the start keeps the length.
+  await type("Time", "9:15am");
+  expect(await get()).toEqual([day, 555, 125]);
+  await expect(field("End time")).toHaveValue("11:20 am");
+  // Leaving the field saves it too.
+  await field("Length").click();
+  await page.keyboard.type("50");
+  await page.keyboard.press("Tab");
+  expect(await get()).toEqual([day, 555, 50]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The end's list shows how long each choice would make it.
+  await field("End time").click();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: "test-results/end-times.png" });
+  await page.getByRole("dialog").getByRole("button", { name: "10:45 am 1 hr 30 min" }).click();
+  expect(await get()).toEqual([day, 555, 90]);
+  // Past midnight, it says so.
+  await type("Time", "11pm");
+  await expect(field("End time")).toHaveValue("12:30 am (next day)");
+  // Something unreadable changes nothing and says what would work. Escape puts the old value back.
+  await type("Time", "soonish");
+  await expect(page.getByRole("alert")).toHaveText("Try 2:30 pm or 14:30.");
+  await page.screenshot({ path: "test-results/typed-bad.png" });
+  expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect(await get()).toEqual([day, 1380, 90]);
+  await page.keyboard.press("Escape");
+  await expect(field("Time")).toHaveValue("11 pm");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  // One undo takes back one change.
+  await field("Time").blur();
+  await page.keyboard.press("Control+z");
+  expect(await get()).toEqual([day, 555, 90]);
+
+  // A task with no time yet: an end alone works out the start.
+  await page.evaluate(() => window.help.seed([], [{ id: "loose", title: "Loose", mins: 45 }]));
+  await goTo(page, "#/item/loose");
+  await type("End time", "5pm");
+  expect(await get("loose")).toEqual(["2027-01-06", 975, 45]);
+  await expect(field("Time")).toHaveValue("4:15 pm");
 });
