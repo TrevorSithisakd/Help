@@ -12,7 +12,7 @@ export const LENGTHS: [Length, string][] = [["15", "Up to 15 min"], ["30", "16 t
 export const NO_FILTER: Filter = { goals: [], energy: [], length: [] };
 export const NO_GOAL = "none";
 const lengthOf = (m: number): Length => (m <= 15 ? "15" : m <= 30 ? "30" : m <= 60 ? "60" : "more");
-export const filterOn = (f: Filter) => f.goals.length + f.energy.length + f.length.length > 0;
+export const filterOn = (f: Filter) => f.goals.length + f.energy.length + f.length.length;
 export const passes = (i: Item, f: Filter) =>
   (!f.goals.length || f.goals.includes(i.goal ?? NO_GOAL)) &&
   (!f.energy.length || (!!i.energy && f.energy.includes(i.energy))) &&

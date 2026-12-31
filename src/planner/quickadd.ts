@@ -7,6 +7,13 @@ const monAlt = MONTHS.map((m) => `${m}|${m.slice(0, 3)}`).join("|") + "|sept";
 const dayIdx = (s: string) => DAYS.findIndex((d) => d.toLowerCase().startsWith(s.toLowerCase().slice(0, 3)));
 const monIdx = (s: string) => MONTHS.findIndex((m) => m.toLowerCase().startsWith(s.toLowerCase().slice(0, 3)));
 
+/** "stats" is short for "statistics": same first letter, and the rest in order. */
+const shortFor = (tag: string, word: string) => {
+  let k = 0;
+  for (const c of word) if (c === tag[k]) k++;
+  return tag.length > 2 && tag[0] === word[0] && k === tag.length;
+};
+
 /** Reads plain phrases such as "gym tomorrow 6pm #climb". Anything it doesn't recognise stays in the title. */
 export function parseQuick(input: string, goals: Pick<Goal, "id" | "name">[], from = today()): Quick {
   let s = ` ${input.trim()} `;
@@ -20,7 +27,7 @@ export function parseQuick(input: string, goals: Pick<Goal, "id" | "name">[], fr
   take(/\s#([\p{L}\d_-]+)(?=\s)/iu, (m) => {
     const tag = m[1].toLowerCase().replace(/[_-]/g, "");
     const squash = (n: string) => n.toLowerCase().replace(/[^\p{L}\d]/gu, "");
-    const g = goals.find((g) => squash(g.name).startsWith(tag)) ?? goals.find((g) => g.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(tag)));
+    const g = goals.find((g) => squash(g.name).startsWith(tag)) ?? goals.find((g) => g.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(tag))) ?? goals.find((g) => g.name.toLowerCase().split(/\s+/).some((w) => shortFor(tag, w)));
     if (!g) return false;
     goal = g.id;
   });
