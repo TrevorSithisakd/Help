@@ -4,14 +4,14 @@ type Kind = "text" | "int" | "bool" | "json";
 export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: Record<Exclude<keyof Goal, "id">, Kind>; settings: Record<Exclude<keyof Settings, "id">, Kind> } = {
   items: {
     kind: "text", title: "text", goal: "text", date: "text", end: "text", start: "int", mins: "int", done: "bool", doneAt: "text",
-    energy: "text", doneWhen: "text", notes: "text", rank: "int", repeat: "json", until: "text", skip: "json", next: "text",
+    energy: "text", importance: "text", alerts: "json", doneWhen: "text", notes: "text", rank: "int", repeat: "json", until: "text", skip: "json", next: "text",
     subtasks: "json", links: "json", created: "text", deleted: "bool",
   },
   goals: {
     name: "text", colour: "text", measure: "text", due: "text", why: "text", status: "text", milestones: "json", rank: "int",
     created: "text", deleted: "bool",
   },
-  settings: { name: "text", photo: "text", theme: "text", textSize: "text", deleted: "bool" },
+  settings: { name: "text", photo: "text", theme: "text", textSize: "text", notify: "bool", summary: "bool", morning: "int", alerts: "json", deleted: "bool" },
 };
 export const TABLES = Object.keys(COLUMNS) as Table[];
 const sqlType: Record<Kind, string> = { text: "TEXT", int: "REAL", bool: "INTEGER", json: "TEXT" };
@@ -24,16 +24,20 @@ export const SCHEMA = [
 ];
 
 /** Fields that suit one screen, so they never leave the device. */
-const OWN: Partial<Record<Table, string[]>> = { settings: ["theme", "textSize"] };
+const OWN: Partial<Record<Table, string[]>> = { settings: ["theme", "textSize", "notify"] };
 export const travels = (tbl: string, field: string) => Object.hasOwn(COLUMNS, tbl) && Object.hasOwn(COLUMNS[tbl as Table], field) && !OWN[tbl as Table]?.includes(field);
 
 /** Adds the columns that a planner saved by an older version doesn't have yet. */
 export async function upgrade(db: Driver) {
+  let grew = false;
   for (const t of TABLES) {
     const has = new Set((await db.select(`SELECT name FROM pragma_table_info('${t}')`)).map((r) => r.name));
     const missing = Object.entries(COLUMNS[t]).filter(([c]) => !has.has(c));
+    grew ||= missing.length > 0;
     if (missing.length) await db.batch(missing.map(([c, k]) => ({ sql: `ALTER TABLE ${t} ADD COLUMN "${c}" ${sqlType[k]}`, args: [] })));
   }
+  // Another device may already have sent values for the new columns, and they were left out. This asks it for everything again.
+  if (grew) await db.batch([{ sql: "DELETE FROM meta WHERE key LIKE 'seen:%'", args: [] }]);
 }
 
 export type Sql = string | number | null;

@@ -9,7 +9,7 @@ export const COLOURS: Colour[] = ["blue", "purple", "green", "orange", "pink", "
 export function blankItem(p: Partial<Item>): Item {
   return {
     id: newId(), kind: "task", title: "", goal: null, date: null, end: null, start: null, mins: p.kind === "event" ? 60 : 30,
-    done: false, doneAt: null, energy: null, doneWhen: "", notes: "", rank: Date.now(), repeat: null, until: null, skip: [],
+    done: false, doneAt: null, energy: null, importance: "normal", alerts: null, doneWhen: "", notes: "", rank: Date.now(), repeat: null, until: null, skip: [],
     next: null, subtasks: [], links: [], created: new Date().toISOString(), deleted: false, ...p,
   };
 }

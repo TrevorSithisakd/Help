@@ -3,11 +3,17 @@ import { store } from "./store";
 import type { Settings } from "./types";
 
 const ME = "me";
-const DEFAULTS: Settings = { id: ME, name: "", photo: null, theme: "system", textSize: "default", deleted: false };
+const DEFAULTS: Settings = { id: ME, name: "", photo: null, theme: "system", textSize: "default", notify: true, summary: true, morning: 480, alerts: null, deleted: false };
 /** The text styles are Apple's Mac sizes. At 131% they match its phone sizes. */
 const SIZE = phone ? { default: "131.25%", large: "146%", larger: "160%" } : { default: "", large: "112.5%", larger: "125%" };
 
-export const settings = (): Settings => store.settings.get(ME) ?? DEFAULTS;
+let last: { from?: Settings; to: Settings } = { to: DEFAULTS };
+/** Settings that arrived in a later version are empty in an older planner, so they start at their defaults. */
+export function settings(): Settings {
+  const from = store.settings.get(ME);
+  if (from !== last.from) last = { from, to: { ...DEFAULTS, ...Object.fromEntries(Object.entries(from ?? {}).filter(([, v]) => v !== null)) } as Settings };
+  return last.to;
+}
 /** Settings show their effect at once and are easy to set back, so Ctrl+Z leaves them alone. */
 export const setSettings = (set: Partial<Settings>) => store.save([...(store.settings.has(ME) ? [] : [{ tbl: "settings" as const, id: ME, set: DEFAULTS, byApp: true }]), { tbl: "settings", id: ME, set }], { undo: false });
 

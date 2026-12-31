@@ -2,13 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Choice, goalName, Icon } from "../components/bits";
 import { DateField, EndField, LengthField, TimeField } from "../components/pickers";
 import { addItem, liveGoals } from "../data/actions";
-import type { Freq, Item } from "../data/types";
+import { IMPORTANCE } from "../planner/alerts";
+import type { Freq, Importance, Item } from "../data/types";
 import { relativeDay, today } from "../planner/dates";
 import { parseQuick } from "../planner/quickadd";
 import { setUi, toast } from "../ui";
 
 const close = () => setUi({ adding: false });
-type Set = Partial<Pick<Item, "date" | "start" | "mins" | "goal" | "repeat">>;
+type Set = Partial<Pick<Item, "date" | "start" | "mins" | "goal" | "repeat" | "importance">>;
 const REPEATS: [string, string][] = [["", "Never"], ["day1", "Every day"], ["week1", "Every week"], ["week2", "Every 2 weeks"], ["month1", "Every month"], ["year1", "Every year"]];
 
 /** Adding on the phone. Words such as "tomorrow 6pm" fill in the fields below, and a field set by hand wins over the words. */
@@ -33,7 +34,7 @@ export function AddSheet({ day }: { day: string }) {
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!q.title) return;
-    const i = addItem({ title: q.title, kind, date: date ?? (repeat ? today() : null), start, mins, goal, repeat });
+    const i = addItem({ title: q.title, kind, date: date ?? (repeat ? today() : null), start, mins, goal, repeat, importance: set.importance ?? "normal" });
     toast(i.date ? `Added to ${relativeDay(i.date)}` : "Added to Unscheduled", true);
     close();
   };
@@ -52,6 +53,7 @@ export function AddSheet({ day }: { day: string }) {
           <div><label htmlFor={ids.mins}>Length</label><LengthField id={ids.mins} value={mins} onChange={(m) => put({ mins: m })} /></div>
           <div><label htmlFor={ids.end}>End time</label><EndField id={ids.end} start={start} mins={mins} onChange={put} /></div>
           <Choice label="Goal" value={goal ?? ""} onChange={(v) => put({ goal: v || null })} options={[["", "No goal"], ...liveGoals().filter((g) => g.status !== "done" || g.id === goal).map((g): [string, string] => [g.id, goalName(g.id)])]} />
+          <Choice label="Importance" value={set.importance ?? "normal"} onChange={(v) => put({ importance: v as Importance })} options={IMPORTANCE} />
           <Choice label="Repeat" value={repeat ? `${repeat.freq}${repeat.every}` : ""} onChange={(v) => { const m = v.match(/^([a-z]+)(\d)$/); put({ repeat: m ? { freq: m[1] as Freq, every: Number(m[2]) } : null }); }} options={!repeat || REPEATS.some(([v]) => v === `${repeat.freq}${repeat.every}`) ? REPEATS : [...REPEATS, [`${repeat.freq}${repeat.every}`, `Every ${repeat.every} ${repeat.freq}s`]]} />
         </div>
       </form>

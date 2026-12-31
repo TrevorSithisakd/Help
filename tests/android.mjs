@@ -79,6 +79,33 @@ try {
     await wait(900);
     shot(name);
   }
+  // A morning summary and a reminder come on time with the app closed, and pressing the reminder opens its event.
+  adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
+  const left = 60 - Number(adb("shell", "date", "+%S").toString());
+  if (left < 25) await wait((left + 1) * 1000);
+  const due = await phone.evaluate(async () => {
+    const n = new Date(), mins = n.getHours() * 60 + n.getMinutes(), day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    window.help.store.save([{ tbl: "settings", id: "me", set: { morning: mins + 1, summary: true, notify: true } }]);
+    await window.help.seed([], [{ id: "bell", title: "Ring the bell", kind: "event", date: day, start: mins + 1, alerts: [0] }]);
+    return window.Phone.canNotify();
+  });
+  check("notifications are allowed", due);
+  await wait(3000);
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  await wait(1500);
+  adb("shell", "am", "kill", APP);
+  await wait(1000);
+  check("the app is closed", !running());
+  const shown = () => adb("shell", "dumpsys", "notification", "--noredact").toString();
+  check("the reminder comes with the app closed", await until(() => shown().includes("Ring the bell") && shown().includes("Now, "), 90_000));
+  check("the morning summary comes with the app closed", await until(() => /android\.title=String \([A-Z][a-z]+day: /.test(shown()), 15_000), shown().split("\n").filter((l) => l.includes("android.title")).join());
+  adb("shell", "cmd", "statusbar", "expand-notifications");
+  await wait(2000);
+  shot("notifications");
+  await device.tap({ text: "Ring the bell" });
+  phone = await open();
+  check("pressing it opens the event", await until(() => phone.evaluate(() => location.hash === "#/item/bell")), await phone.evaluate(() => location.hash));
+  shot("opened");
   process.kill(-server.pid);
 } catch (e) {
   check("the test ran to the end", false, String(e));
@@ -87,7 +114,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "today", "calendar", "settings", "failed"]) try {
+for (const f of ["release", "code", "today", "calendar", "settings", "notifications", "opened", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}

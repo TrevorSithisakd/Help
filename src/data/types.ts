@@ -1,6 +1,7 @@
 export type Freq = "day" | "week" | "month" | "year";
 export type Repeat = { freq: Freq; every: number; /** Day of month the series started on, so 31 Jan goes to 28 Feb then 31 Mar. */ day?: number };
 export type Energy = "low" | "medium" | "high";
+export type Importance = "low" | "normal" | "high";
 export type Subtask = { id: string; title: string; done: boolean };
 export type Link = { id: string; url: string; title: string };
 export type Milestone = { id: string; title: string; /** Monday of its week */ week: string | null; done: boolean };
@@ -19,6 +20,10 @@ export type Item = {
   done: boolean;
   doneAt: string | null;
   energy: Energy | null;
+  /** Empty on anything saved before this existed, which means normal */
+  importance: Importance | null;
+  /** Minutes before the start to remind the person. Empty follows the importance, and an empty list means never. */
+  alerts: number[] | null;
   doneWhen: string;
   notes: string;
   rank: number;
@@ -53,8 +58,8 @@ export type Goal = {
 
 export type Theme = "system" | "light" | "dark";
 export type TextSize = "default" | "large" | "larger";
-/** One record, "me". Theme and text size suit one screen, so when syncing arrives only the name and picture should travel. */
-export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; deleted: boolean };
+/** One record, "me". Theme, text size and whether to notify suit one device, so they never sync. */
+export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; /** Whether this device notifies. Each device has its own answer. */ notify: boolean; /** The morning summary, and its time in minutes after midnight */ summary: boolean; morning: number; /** The usual reminders for each importance, where the person has changed them */ alerts: Partial<Record<Importance, number[]>> | null; deleted: boolean };
 
 export type Tables = { items: Item; goals: Goal; settings: Settings };
 export type Table = keyof Tables;

@@ -1,11 +1,11 @@
 name: Windows app and release
 on:
   push:
-    branches: [main, build-1]
+    branches: [main, build-1, phone]
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: windows-app
+concurrency: windows-app-${{ github.ref }}
 jobs:
   build:
     runs-on: windows-latest
@@ -20,6 +20,11 @@ jobs:
       - run: cargo test --release
         working-directory: src-tauri
       - run: npx tauri build
+      - shell: powershell
+        run: ./tests/notify-on-windows.ps1 (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe).FullName
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: notify-screens, path: "update-*.png", if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         with:
           name: Help-windows-installer
@@ -28,8 +33,10 @@ jobs:
   android:
     uses: ./.github/workflows/android.yml
     secrets: inherit
+  # The phone branch is only tried out, never released.
   release:
     needs: [build, android]
+    if: github.ref_name != 'phone'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

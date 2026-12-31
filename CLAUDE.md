@@ -20,7 +20,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
-- Settings has User (name) and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Settings has User (name), Notifications, Sync and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
 - An end time is never stored. It is the start plus the length, and setting an end changes the length.
 - There are no tags. Work belongs to a goal, or shows as "No goal" in grey.
@@ -35,6 +35,12 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - `src/phone/` holds what only the phone has: Today, the tabs, the Add sheet and search. The other pages are shared, with a `.phone` block at the end of `src/design/styles.css`.
 - A finger drags after press and hold (`whenHeld` in `src/components/drag.ts`), so that a swipe still scrolls.
 - `tests/9-phone.spec.ts` covers it. `tests/android.mjs` runs the real app on an emulator in GitHub Actions.
+
+## Notifications
+
+- `plan()` in `src/remind.ts` works out everything to announce in the next 30 days: a morning summary, and reminders by importance (`src/planner/alerts.ts`) or the item's own. The device keeps that list, so notifications arrive with the app closed. The list is replaced after every change.
+- Android: `scripts/Reminders.kt`. Windows: `src-tauri/src/remind.rs`, where Windows itself holds the list and `help-planner:` links open the page. Whether a device notifies never syncs.
+- `tests/10-notify.spec.ts` covers the list, `tests/notify-on-windows.ps1` and `tests/android.mjs` the real thing. Pushing to the `phone` branch tries both without releasing.
 
 ## Sync
 

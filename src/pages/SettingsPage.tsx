@@ -1,3 +1,4 @@
+import { NotifySection } from "../components/NotifySection";
 import { SyncSection } from "../components/SyncSection";
 import { useRef } from "react";
 import { setPhoto, settings, setSettings } from "../data/settings";
@@ -38,6 +39,7 @@ export function SettingsPage() {
           <DraftInput label="Name" className="set-name" placeholder="Your name" maxLength={60} autoComplete="off" value={s.name} save={(name) => setSettings({ name })} />
         </div>
       </section>
+      <NotifySection />
       <SyncSection />
       <section aria-label="Appearance">
         <div className="sect-head"><h2 className="t-title3">Appearance</h2></div>
