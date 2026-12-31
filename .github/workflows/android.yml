@@ -66,6 +66,8 @@ jobs:
         env: { VITE_CHECKS: "1" }
       - run: cp "$(find src-tauri/gen/android -name '*debug.apk' | head -1)" test.apk
       - run: sudo apt-get update >/dev/null && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev >/dev/null
+      - run: cargo test --lib link -- --nocapture
+        working-directory: src-tauri
       - run: cargo build --example wire
         working-directory: src-tauri
       - uses: actions/upload-artifact@v4

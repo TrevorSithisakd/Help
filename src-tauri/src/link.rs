@@ -383,6 +383,22 @@ mod tests {
         assert_eq!(ask(at, &key, "again").unwrap(), "got again");
         assert!(ask(at, &random(), "hello").is_err());
     }
+    /// Needs a network, which not every machine that runs the tests has. Windows would ask about its firewall.
+    #[test]
+    #[cfg(not(windows))]
+    fn the_phone_answers_a_call() {
+        if addresses().is_empty() {
+            return println!("no network, so not tested");
+        }
+        let (h, ..) = host(47903);
+        assert_eq!(look(47903, None), [], "it only answers while it shows a code");
+        let code = h.offer();
+        let found = look(47903, None);
+        let key = pair(*found.first().expect("found"), &code).unwrap();
+        assert!(look(47903, Some(&random())).is_empty());
+        assert_eq!(ask(look(47903, Some(&key))[0], &key, "hi").unwrap(), "got hi");
+        println!("found on the network");
+    }
     #[test]
     fn five_wrong_codes_end_the_offer() {
         let (h, at, _rx) = host(47902);
