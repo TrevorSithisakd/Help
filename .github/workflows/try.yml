@@ -1,0 +1,30 @@
+name: Try toasts
+on: 
+  push:
+    branches: [try-toast]
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - shell: powershell
+        run: |
+          $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+          $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          Get-Service *wpn* | Format-Table Name, Status | Out-String
+          Get-Process explorer -ErrorAction SilentlyContinue | Out-String
+          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications -ErrorAction SilentlyContinue | Out-String
+          $M = [Windows.UI.Notifications.ToastNotificationManager]
+          function Doc($t) { $d = New-Object Windows.Data.Xml.Dom.XmlDocument; $d.LoadXml("<toast activationType=`"protocol`" launch=`"help-planner:settings`"><visual><binding template=`"ToastGeneric`"><text>$t</text><text>b</text></binding></visual></toast>"); $d }
+          function Seen($id) { try { @($M::History.GetHistory($id)).Count } catch { "$_" } }
+          foreach ($id in 'planner.try.one', 'planner.try.two') {
+            $null = New-Item "HKCU:\Software\Classes\AppUserModelId\$id" -Force
+            $null = New-ItemProperty "HKCU:\Software\Classes\AppUserModelId\$id" DisplayName -Value Help -Force
+          }
+          $n = $M::CreateToastNotifier('planner.try.one'); "setting one: $($n.Setting)"
+          $n.Show([Windows.UI.Notifications.ToastNotification]::new((Doc 'now'))); Start-Sleep 3; "shown now: $(Seen 'planner.try.one')"
+          $n2 = $M::CreateToastNotifier('planner.try.two'); "setting two: $($n2.Setting)"
+          $n2.AddToSchedule([Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'five'), [DateTimeOffset]::Now.AddSeconds(5)))
+          $e = [Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'expires'), [DateTimeOffset]::Now.AddSeconds(8)); $e.ExpirationTime = [DateTimeOffset]::Now.AddMinutes(10); $n2.AddToSchedule($e)
+          foreach ($k in 1..16) { Start-Sleep 5; "$($k*5)s waiting $(@($n2.GetScheduledToastNotifications()).Count) shown $(Seen 'planner.try.two')" }
