@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { addDueRepeats } from "./data/actions";
+import { showAppearance } from "./data/settings";
 import { setStore, Store, store } from "./data/store";
 import { beforeClose, desktop } from "./desktop";
 import { watchForUpdates } from "./update";
@@ -13,6 +14,8 @@ try {
   const driver = desktop ? await (await import("./data/desktop")).desktopDriver() : await (await import("./data/browser")).browserDriver();
   setStore(new Store(driver));
   await store.load();
+  showAppearance();
+  store.subscribe(showAppearance);
   // Repeating tasks arrive with their day: now, at midnight, and when the PC wakes up.
   addDueRepeats();
   setInterval(() => addDueRepeats(), 30_000);

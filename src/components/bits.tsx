@@ -10,6 +10,7 @@ const SHAPES: Record<string, ReactNode> = {
   search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
   panel: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" /></>,
   filter: <path d="M3 6h18M7 12h10M10 18h4" />,
+  gear: <><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.04 2.34 2.34 0 0 0 0 3.82 2.34 2.34 0 0 1-2.33 4.04 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.04 2.34 2.34 0 0 0 0-3.82 2.34 2.34 0 0 1 2.33-4.04 2.34 2.34 0 0 0 3.32-1.91" /><circle cx="12" cy="12" r="3" /></>,
   trash: <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />,
   link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>,
   note: <path d="M4 6h16M4 12h16M4 18h10" />,
@@ -135,6 +136,9 @@ export function DraftArea({ value, save, label, className, placeholder, focus }:
     <textarea aria-label={label} className={className} rows={1} autoFocus={focus} placeholder={placeholder} value={d.value} onBlur={d.flush} onChange={(e) => d.set(e.target.value.replace(/\n/g, className.includes("title") ? "" : "\n"))} onKeyDown={(e) => className.includes("title") && e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())} />
   );
 }
+
+/** A circle with the first letter of the person's name. */
+export const Avatar = ({ name, big }: { name: string; big?: boolean }) => <span className={`avatar${big ? " big t-title2" : " t-callout"}`} aria-hidden>{[...name.trim()][0]?.toUpperCase()}</span>;
 
 export function Check({ i, onToggle, className = "" }: { i: Item; onToggle: () => void; className?: string }) {
   return <input type="checkbox" className={`check ${goalClass(i.goal)} ${className}`} checked={i.done} onChange={onToggle} onPointerDown={(e) => e.stopPropagation()} aria-label={`Complete ${titleOf(i)}`} />;

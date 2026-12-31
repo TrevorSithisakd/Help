@@ -27,7 +27,7 @@ export async function log(): Promise<Change[]> {
 const driverOf = () => (store as unknown as { driver: Awaited<ReturnType<typeof browserDriver>> }).driver;
 export async function dump() {
   await store.flush();
-  return { items: await driverOf().select("SELECT * FROM items ORDER BY id"), goals: await driverOf().select("SELECT * FROM goals ORDER BY id") };
+  return { items: await driverOf().select("SELECT * FROM items ORDER BY id"), goals: await driverOf().select("SELECT * FROM goals ORDER BY id"), settings: await driverOf().select("SELECT * FROM settings ORDER BY id") };
 }
 /** Replays the log into a brand new SQLite database and returns its records. */
 export async function replayed() {
@@ -43,5 +43,5 @@ export async function replayed() {
     return rows;
   };
   await replay(await log(), { select: select as never, batch: async (all) => all.forEach((s) => db.run(s.sql, s.args)) });
-  return { items: await select("SELECT * FROM items ORDER BY id"), goals: await select("SELECT * FROM goals ORDER BY id") };
+  return { items: await select("SELECT * FROM items ORDER BY id"), goals: await select("SELECT * FROM goals ORDER BY id"), settings: await select("SELECT * FROM settings ORDER BY id") };
 }

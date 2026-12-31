@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { activeGoals, addGoal, goalWeek, liveGoals } from "../data/actions";
+import { settings } from "../data/settings";
 import { useStore } from "../data/store";
 import { addDays, addMonths, dayNum, duration, longDate, monthName, monthOf, today, weekOf } from "../planner/dates";
 import { unscheduled } from "../planner/select";
 import { go, href, lastView, type Route } from "../router";
 import { setUi, useUi } from "../ui";
-import { Bar, goalName, Icon, Pop } from "./bits";
+import { Avatar, Bar, goalName, Icon, Pop } from "./bits";
 import { QuickAdd, TaskRow } from "./TaskRow";
 
 export function Goals({ route }: { route: Route }) {
@@ -79,6 +80,7 @@ export function Sidebar({ route, over }: { route: Route; over: boolean }) {
   useStore();
   const { filter } = useUi();
   const [all, setAll] = useState(false);
+  const name = settings().name.trim();
   const view = "date" in route ? route : lastView;
   const loose = unscheduled(filter);
   const shown = all ? loose : loose.slice(0, FIRST);
@@ -95,6 +97,9 @@ export function Sidebar({ route, over }: { route: Route; over: boolean }) {
         </ul>
         {loose.length > shown.length && <button type="button" className="plain" style={{ paddingLeft: "0.5rem" }} onClick={() => setAll(true)}>Show {loose.length - shown.length} More</button>}
       </section>
+      <div className="side-foot"><a href={href({ page: "settings" })} title="Settings (Ctrl+,)" aria-current={route.page === "settings" ? "page" : undefined}>
+        {name ? <><Avatar name={name} /><span className="grow">{name}</span><Icon n="gear" /><span className="sr">, Settings</span></> : <><Icon n="gear" /><span className="grow">Settings</span></>}
+      </a></div>
     </aside>
   );
 }

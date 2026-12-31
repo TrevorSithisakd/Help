@@ -51,7 +51,12 @@ export type Goal = {
   deleted: boolean;
 };
 
-export type Tables = { items: Item; goals: Goal };
+export type Theme = "system" | "light" | "dark";
+export type TextSize = "default" | "large" | "larger";
+/** One record, "me". Theme and text size suit one screen, so when syncing arrives only the name should travel. */
+export type Settings = { id: string; name: string; theme: Theme; textSize: TextSize; deleted: boolean };
+
+export type Tables = { items: Item; goals: Goal; settings: Settings };
 export type Table = keyof Tables;
 
 /** One field of one record changing. Replaying these in order rebuilds the database. */

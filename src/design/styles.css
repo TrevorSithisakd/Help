@@ -70,7 +70,15 @@ select option { background: var(--bg); color: var(--label); }
 .win button { width: 2.75rem; height: 2rem; display: grid; place-items: center; }
 .win button:hover { background: var(--fill-strong); }
 .body { flex: 1; min-height: 0; display: flex; position: relative; }
-.sidebar { width: 15.5rem; flex: none; padding: 0.75rem; overflow-y: auto; border-right: 1px solid var(--line); background: var(--bg-side); display: flex; flex-direction: column; gap: 1.125rem; }
+.sidebar { width: 15.5rem; flex: none; border-right: 1px solid var(--line); padding: 0.75rem 0.75rem 0; overflow-y: auto; scroll-padding-bottom: 3.5rem; background: var(--bg-side); display: flex; flex-direction: column; gap: 1.125rem; }
+/* Stays in view while the sidebar scrolls under it, so it needs a solid version of the sidebar's colour. */
+.side-foot { position: sticky; bottom: 0; z-index: 2; margin: auto -0.75rem 0; padding: 0.375rem 0.75rem; background: linear-gradient(var(--bg-side), var(--bg-side)), var(--bg); }
+.over > .side-foot { background: linear-gradient(var(--bg-pop), var(--bg-pop)), var(--bg); }
+.side-foot a { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0.25rem 0.5rem; border-radius: 0.5rem; font-weight: 500; overflow-wrap: anywhere; }
+.side-foot svg { color: var(--label-2); flex: none; }
+.side-foot a:hover, .side-foot a[aria-current] { background: var(--fill); }
+.avatar { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.avatar.big { width: 3rem; height: 3rem; }
 .sidebar.over { position: absolute; inset: 0 auto 0 0; z-index: 25; max-width: 90%; background: var(--bg-pop); box-shadow: 0 0.5rem 2rem var(--shadow); }
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0 2px 0.5rem; min-height: 1.75rem; }
 .side-head > span { padding-right: 0.5rem; }
@@ -220,6 +228,22 @@ select option { background: var(--bg); color: var(--label); }
 .link { min-height: 3.25rem; }
 .link .stack { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .goal-box strong { display: block; margin-top: 0.25rem; }
+/* Settings */
+.set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.set-row > .about { flex: 1 1 12rem; }
+.set-row b { display: block; font-weight: 600; }
+.set-row .set-name { width: 15rem; max-width: 100%; min-height: 2rem; padding: 0 0.625rem; border-radius: 0.5625rem; background: var(--fill); }
+.themes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.themes label { position: relative; display: grid; gap: 0.375rem; justify-items: center; cursor: pointer; font-weight: 500; }
+.themes input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.themes .pic { display: flex; width: 6.5rem; height: 4.25rem; border-radius: 0.625rem; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.themes input:checked + .pic { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.themes input:checked ~ span:last-child { font-weight: 600; }
+.themes input:focus-visible + .pic { outline: 2px solid var(--accent); outline-offset: 5px; }
+.themes .half { flex: 1; min-width: 0; padding: 0.5rem; display: grid; align-content: start; gap: 0.3125rem; background: var(--bg); }
+.themes .half i { height: 0.375rem; border-radius: 0.1875rem; background: var(--fill-strong); }
+.themes .half i:first-child { width: 60%; background: var(--accent); }
+.themes .half i:last-child { width: 75%; }
 .goal-state { margin-inline: -0.5rem; padding: 0.375rem 0.5rem; border-radius: 0.75rem; }
 .goal-state.target { background: var(--fill); }
 .goal-state.full { box-shadow: inset 0 0 0 1px var(--red); }
