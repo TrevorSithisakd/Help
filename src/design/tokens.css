@@ -20,6 +20,10 @@
   --week: #dfecfc;
   --red: #de332a;
   --red-text: #c4281f;
+  /* The Update button: the same red in light and dark, with white text. */
+  --update: #c4281f;
+  --update-hover: #a82018;
+  --on-update: #ffffff;
   --shadow: rgba(0, 0, 0, 0.16);
   --shadow-soft: rgba(0, 0, 0, 0.12);
   --scrim: rgba(0, 0, 0, 0.24);
