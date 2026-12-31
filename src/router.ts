@@ -26,6 +26,7 @@ export const go = (r: Route) => void (location.hash = href(r));
 export let visit = 0;
 export const swap = (r: Route) => {
   visit--;
+  depth--;
   history.replaceState(history.state, "", href(r));
   dispatchEvent(new HashChangeEvent("hashchange"));
 };

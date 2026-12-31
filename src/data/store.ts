@@ -90,6 +90,8 @@ export class Store {
   }
 
   async flush() {
+    // With nothing to write the loop below would finish before "running" is set, and never run again.
+    if (!this.running && !this.queue.length) return;
     this.running ??= (async () => {
       this.saving = true;
       this.emit();

@@ -59,7 +59,7 @@ function FilterMenu() {
   );
   return (
     <div className="anchor">
-      <button type="button" className={`icon-btn${on ? " on" : ""}`} aria-label={on ? "Filter, on" : "Filter"} title="Filter" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}><Icon n="filter" /></button>
+      <button type="button" className={`icon-btn${on ? " on count" : ""}`} aria-label={on ? `Filter, ${on} on` : "Filter"} title="Filter" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}><Icon n="filter" />{on > 0 && <span>{on}</span>}</button>
       {open && (
         <Pop close={() => setOpen(false)} label="Filter">
           <h3>Goal</h3>
@@ -69,7 +69,7 @@ function FilterMenu() {
           {row("energy", "low", "Low")}{row("energy", "medium", "Medium")}{row("energy", "high", "High")}
           <h3>Length</h3>
           {LENGTHS.map(([v, t]) => row("length", v, t))}
-          {on && <button type="button" className="menu-item" onClick={() => setUi({ filter: NO_FILTER })}>Show Everything</button>}
+          {on > 0 && <button type="button" className="menu-item" onClick={() => setUi({ filter: NO_FILTER })}>Show Everything</button>}
         </Pop>
       )}
     </div>

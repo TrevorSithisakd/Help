@@ -10,9 +10,10 @@ import { Check, Extras, goalClass, goalName, Icon, titleOf } from "../components
 import { minutesAt, SNAP, snap, startDrag, useDrag } from "../components/drag";
 import { QuickAdd, TaskRow } from "../components/TaskRow";
 
-/** One hour is 2.5rem tall, so a line of title needs about 27 minutes. */
-const HOUR_PX = 40;
-const TITLE_MINS = 27;
+/** One hour is 2.75rem tall, so half an hour is just tall enough to click and to hold a title. */
+const HOUR = 2.75;
+const HOUR_PX = HOUR * 16;
+const TITLE_MINS = 30;
 const pct = (m: number) => `${(m / 1440) * 100}%`;
 
 const describe = (o: Occ) =>
@@ -168,7 +169,7 @@ export function Grid({ days, single }: { days: string[]; single?: boolean }) {
   useLayoutEffect(() => {
     const el = scroller.current!;
     const fs = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    el.scrollTop = scrolls.get(key) ?? 6 * 2.5 * fs;
+    el.scrollTop = scrolls.get(key) ?? 5.7 * HOUR * fs;
     const measure = () => setSize({ rem: el.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize), bar: el.offsetWidth - el.clientWidth });
     measure();
     const ro = new ResizeObserver(measure);
@@ -219,11 +220,13 @@ export function Day({ date }: { date: string }) {
   const t = dayTasks(date, filter);
   const [allLate, setAllLate] = useState(false);
   const late = allLate ? t.overdue : t.overdue.slice(0, 50);
+  const list = useRef<HTMLElement>(null);
+  useLayoutEffect(() => void (list.current!.scrollTop = scrolls.get("tasks") ?? 0), []);
   const none = !t.overdue.length && !t.open.length && !t.done.length;
   return (
     <div className="body day-body">
       <main className="cal"><Grid days={[date]} single /></main>
-      <aside className="day-list" aria-label={`Tasks for ${longDate(date)}`}>
+      <aside ref={list} onScroll={(e) => scrolls.set("tasks", e.currentTarget.scrollTop)} className="day-list" aria-label={`Tasks for ${longDate(date)}`}>
         <div style={{ display: "grid", gap: "0.75rem" }}><h2 className="t-title2">Tasks</h2><QuickAdd /></div>
         {t.overdue.length > 0 && (
           <section aria-label="Overdue"><h3 className="late"><span>Overdue</span><span>{t.overdue.length}</span></h3>
