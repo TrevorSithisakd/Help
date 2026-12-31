@@ -112,7 +112,7 @@ export function App() {
         {route.page === "goal" && <GoalPage key={route.id} id={route.id} />}
         {route.page === "goals" && <GoalsPage />}
         {ui.toast && (
-          <div className="toast glass" key={ui.toast.id}><span>{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
+          <div role="region" aria-label="Message" className="toast glass" key={ui.toast.id}><span>{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
             <button type="button" className="icon-btn" aria-label="Close message" onClick={() => setUi({ toast: null })}><Icon n="x" size={14} /></button></div>
         )}
       </div>

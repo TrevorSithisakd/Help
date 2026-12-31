@@ -34,7 +34,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --label: #fff;
-    --label-2: #a5a5ad;
+    --label-2: #b0b0b8;
     --bg: #1c1c1e;
     --bg-side: rgba(38, 38, 41, 0.86);
     --bg-bar: rgba(28, 28, 30, 0.86);
@@ -50,7 +50,7 @@
     --accent-text: #6cb4ff;
     --week: #22364f;
     --red: #ff5148;
-    --red-text: #ff8078;
+    --red-text: #ff968f;
     --shadow: rgba(0, 0, 0, 0.5);
     --shadow-soft: rgba(0, 0, 0, 0.3);
     --scrim: rgba(0, 0, 0, 0.5);

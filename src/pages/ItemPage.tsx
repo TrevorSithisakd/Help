@@ -6,7 +6,7 @@ import { addDays, daysBetween, duration, pad, shortDate, today, weekOf } from ".
 import { safeUrl, siteName } from "../planner/links";
 import { NO_GOAL } from "../planner/select";
 import { href, swap } from "../router";
-import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop } from "../components/bits";
+import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
 import { Notes } from "../components/Notes";
 import { openLink } from "../desktop";
 
@@ -42,7 +42,7 @@ function GoalBox({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
       {goal && w && (
         <div className="two" style={{ marginTop: "0.75rem", gap: "0.75rem 2rem" }}>
           <div><div className="t-callout">This week’s milestone</div><strong>{now ? now.title || "Untitled milestone" : "None set"}</strong></div>
-          <div><div className="t-callout row"><span className="grow">Tasks this week</span><span>{w.done} of {w.total} done</span></div><div style={{ marginTop: "0.5rem" }}><Bar {...w} /></div></div>
+          <div><div className="t-callout row"><span className="grow">Tasks this week</span><span>{w.total ? `${w.done} of ${w.total} done` : "No tasks"}</span></div><div style={{ marginTop: "0.5rem" }}><Bar {...w} /></div></div>
         </div>
       )}
     </section>
@@ -95,7 +95,7 @@ function Links({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
           <li key={l.id} className="line link">
             <span className="stack">
               <DraftInput label="Link title" value={l.title} placeholder={siteName(l.url)} save={(title) => save({ links: (store.items.get(i.id) ?? i).links.map((x) => (x.id === l.id ? { ...x, title } : x)) })} />
-              <a href={l.url} target="_blank" rel="noopener noreferrer" className="t-callout" onClick={(e) => openLink(e, l.url)} aria-label={`Open ${l.title || siteName(l.url)}`}>{siteName(l.url)} <Icon n="open" size={11} /></a>
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="t-callout" onClick={(e) => openLink(e, l.url)}><span className="sr">Open {l.title}, </span>{siteName(l.url)} <Icon n="open" size={11} /></a>
             </span>
             <button type="button" className="icon-btn" aria-label={`Remove ${l.title || "link"}`} onClick={() => save({ links: i.links.filter((x) => x.id !== l.id) })}><Icon n="x" size={13} /></button>
           </li>
@@ -164,6 +164,7 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
   return (
     <main className="page">
       <article>
+        <h1 className="sr t-large">{titleOf(i)}</h1>
         <div>
           <DraftArea className={`title t-large${i.done ? " is-done" : ""}`} label="Title" placeholder={task ? "New task" : "New event"} focus={!i.title} value={i.title} save={(title) => save({ title }, "title")} />
           <GoalBox i={i} save={save} />

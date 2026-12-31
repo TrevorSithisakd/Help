@@ -16,19 +16,39 @@ const HOUR_PX = HOUR * 16;
 const TITLE_MINS = 30;
 const pct = (m: number) => `${(m / 1440) * 100}%`;
 
-const describe = (o: Occ) =>
-  `${titleOf(o.item)}, ${longDate(o.day)}, ${o.start === null ? "all day" : timeRange(o.start, o.mins)}, ${goalName(o.item.goal)}${o.item.kind === "task" ? (o.item.done ? ", done" : ", task") : ""}`;
+/** What a screen reader hears after the title. The short text on the block itself is hidden from it. */
+export const Spoken = ({ o }: { o: Occ }) => (
+  <span className="sr">{`, ${longDate(o.day)}, ${o.start === null ? "all day" : timeRange(o.start, o.mins)}, ${goalName(o.item.goal)}${o.item.kind === "task" ? (o.item.done ? ", done" : ", task") : ""}`}</span>
+);
 
-/** How many lines a title needs in a block of the given width. */
-function lines(title: string, chars: number) {
+/** Width of some title text in rem, measured with the real font. */
+const pen = document.createElement("canvas").getContext("2d")!;
+const widths = new Map<string, number>();
+document.fonts.addEventListener("loadingdone", () => widths.clear());
+function width(text: string, wide: boolean) {
+  const key = (wide ? "w" : "n") + text;
+  let w = widths.get(key);
+  if (w === undefined) {
+    pen.font = `600 100px "Inter Variable", "Segoe UI", system-ui, sans-serif`;
+    if (widths.size > 5000) widths.clear();
+    widths.set(key, (w = (pen.measureText(text).width / 100) * (wide ? 0.8125 : 0.75)));
+  }
+  return w;
+}
+/** How many lines a title needs in the space it has, which is also in rem. */
+function lines(title: string, space: number, wide: boolean) {
+  const gap = width(" ", wide);
   let n = 1, used = 0;
-  for (const w of title.split(/\s+/)) {
-    if (used && used + 1 + w.length > chars) (n++, (used = 0));
-    used += (used ? 1 : 0) + w.length;
-    while (used > chars) (n++, (used -= chars));
+  for (const word of title.split(/\s+/)) {
+    const w = width(word, wide);
+    if (used && used + gap + w > space) (n++, (used = 0));
+    used += (used ? gap : 0) + w;
+    while (used > space) (n++, (used -= space));
   }
   return n;
 }
+/** Room for a title inside a block: the column less the block's margins, its padding and any tick circle. */
+const titleRoom = (task: boolean, colRem: number, share: number, inset: number) => Math.max(1.5, colRem * share - (inset * 10 + 6) / 16 - 0.75 - (task ? 1.25 : 0));
 
 function Block({ p, colRem, wide }: { p: Placed; colRem: number; wide: boolean }) {
   const drag = useDrag();
@@ -38,8 +58,7 @@ function Block({ p, colRem, wide }: { p: Placed; colRem: number; wide: boolean }
   const roomy = px >= 26;
   const lineH = wide ? 16 : 15;
   const room = Math.max(1, Math.floor((px - (roomy ? 5 : 1)) / lineH));
-  const chars = Math.max(3, Math.floor((colRem * 16 * p.width - p.inset * 10 - 17 - (task ? 18 : 0)) / (wide ? 7.2 : 6.7)));
-  const need = Math.min(room, lines(titleOf(i), chars));
+  const need = Math.min(room, lines(titleOf(i), titleRoom(task, colRem, p.width, p.inset), wide));
   const left = px - (roomy ? 5 : 1) - need * lineH;
   const style: CSSProperties = {
     top: `calc(${pct(p.top)} + 1px)`, height: `calc(${pct(p.height)} - 2px)`,
@@ -52,11 +71,12 @@ function Block({ p, colRem, wide }: { p: Placed; colRem: number; wide: boolean }
         startDrag(e, i, p.on, "move", minutesAt(e.currentTarget.parentElement!, e.clientY) - p.start!);
       }}>
       {task && <Check i={i} onToggle={() => toggleDone(i.id)} />}
-      <a href={href({ page: "item", id: i.id, on: i.repeat && i.kind === "event" ? p.on : null })} draggable={false} aria-label={describe(p)} title={titleOf(i)}>
+      <a href={href({ page: "item", id: i.id, on: i.repeat && i.kind === "event" ? p.on : null })} draggable={false} title={titleOf(i)}>
         <span className={`ttl${need === 1 ? " one" : ""}`} style={need > 1 ? { WebkitLineClamp: need } : undefined}>{titleOf(i)}</span>
-        {left >= 14 && <span className="t-sub">{wide ? timeRange(p.start!, p.mins) : time(p.start!)}</span>}
-        {wide && left >= 28 && <span className="t-sub more"><Extras i={i} /></span>}
-        {!wide && left >= 28 && (i.subtasks.length > 0 || i.links.length > 0 || !!i.notes) && <span className="t-sub more"><Extras i={i} goal={false} /></span>}
+        <Spoken o={p} />
+        {left >= 14 && <span aria-hidden className="t-sub">{wide ? timeRange(p.start!, p.mins) : time(p.start!)}</span>}
+        {wide && left >= 28 && <span aria-hidden className="t-sub more"><Extras i={i} /></span>}
+        {!wide && left >= 28 && (i.subtasks.length > 0 || i.links.length > 0 || !!i.notes) && <span aria-hidden className="t-sub more"><Extras i={i} goal={false} /></span>}
       </a>
       {!p.continued && p.start! + p.mins <= 1440 && (
         <span className="grip" onPointerDown={(e) => (e.stopPropagation(), startDrag(e, i, p.on, "resize"))} />
@@ -109,7 +129,10 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
       {wide && isToday && freeTime(timed, now).map((f) => (
         <div key={f.start} className="free t-callout" style={{ top: pct(f.start), height: pct(f.mins) }}><span>{duration(f.mins)} free</span></div>
       ))}
-      {place(timed, wide, TITLE_MINS).map((p) => <Block key={p.key} p={p} colRem={colRem} wide={wide} />)}
+      {place(timed, wide, TITLE_MINS, (o, inset, share) => {
+        const n = Math.min(2, lines(titleOf(o.item), titleRoom(o.item.kind === "task", colRem, share, inset), wide));
+        return n === 1 ? TITLE_MINS : ((n * (wide ? 16 : 15) + 8) / HOUR_PX) * 60;
+      }).map((p) => <Block key={p.key} p={p} colRem={colRem} wide={wide} />)}
       {drag && drop && (
         <div className={`block ghost roomy ${goalClass(drag.item.goal)}`} style={{ top: pct(drop.start), height: pct(Math.max(drop.mins, SNAP)), left: 2, right: 3 }}>
           <a><span className="ttl one">{titleOf(drag.item)}</span><span className="t-sub">{timeRange(drop.start, drop.mins)}</span></a>
@@ -140,7 +163,7 @@ function AllDay({ day, occs }: { day: string; occs: Occ[] }) {
       {occs.filter((o) => o.start === null).map((o) => (
         <div key={o.key} data-block={o.item.id} className={`chip t-callout ${goalClass(o.item.goal)}${o.item.kind === "task" ? " task-block" : ""}${o.item.done ? " is-done" : ""}${drag?.item.id === o.item.id ? " lifted" : ""}`} onPointerDown={(e) => startDrag(e, o.item, o.on, "move")}>
           {o.item.kind === "task" && <Check i={o.item} onToggle={() => toggleDone(o.item.id)} />}
-          <a href={href({ page: "item", id: o.item.id, on: o.item.repeat && o.item.kind === "event" ? o.on : null })} draggable={false} aria-label={describe(o)}>{titleOf(o.item)}</a>
+          <a href={href({ page: "item", id: o.item.id, on: o.item.repeat && o.item.kind === "event" ? o.on : null })} draggable={false}>{titleOf(o.item)}<Spoken o={o} /></a>
         </div>
       ))}
     </div>
@@ -152,6 +175,7 @@ function useMinute() {
   const [, set] = useState(0);
   useEffect(() => {
     const t = setInterval(() => set((n) => n + 1), 30_000);
+    void document.fonts.ready.then(() => set((n) => n + 1));
     return () => clearInterval(t);
   }, []);
 }
@@ -176,7 +200,9 @@ export function Grid({ days, single }: { days: string[]; single?: boolean }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [key]);
-  const weights = days.map((d) => (single ? 1 : d === now && days.length > 3 ? 2.3 : 1));
+  // Today gets less extra room in a small window, so the other days can still hold a word.
+  const big = size.rem < 60 ? 1.6 : 2.3;
+  const weights = days.map((d) => (single ? 1 : d === now && days.length > 3 ? big : 1));
   const cols = `3.125rem ${weights.map((w) => `minmax(0, ${w}fr)`).join(" ")}`;
   const unit = (size.rem - 3.125) / weights.reduce((a, b) => a + b, 0);
   const mins = nowMins();
@@ -188,8 +214,8 @@ export function Grid({ days, single }: { days: string[]; single?: boolean }) {
         <div className="cal-row" style={{ gridTemplateColumns: cols }}>
           <span />
           {days.map((d) => (
-            <a key={d} className={`day-head${d === now ? " today t-title2" : ""}`} href={href({ page: "day", date: d })} aria-label={longDate(d)} aria-current={d === now ? "date" : undefined}>
-              {d === now && weights.includes(2.3) ? dayName(d) : dayName(d).slice(0, 3)}&ensp;{dayNum(d)}
+            <a key={d} className={`day-head${d === now ? " today t-title2" : ""}`} href={href({ page: "day", date: d })} aria-current={d === now ? "date" : undefined}>
+              <span className="sr">{longDate(d)}</span><span aria-hidden>              {d === now && weights.includes(big) ? dayName(d) : dayName(d).slice(0, 3)}&ensp;{dayNum(d)}</span>
             </a>
           ))}
         </div>

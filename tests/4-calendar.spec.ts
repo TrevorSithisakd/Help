@@ -38,7 +38,7 @@ test("C1 Three views agree", async ({ context }) => {
   for (const i of all) {
     const cell = page.locator(`[data-day="${i.date}"] .month-item`, { hasText: i.title! });
     await expect(cell).toBeVisible();
-    await expect(cell).toHaveText(i.title! + (i.start === null ? "" : at(i.start!).replace(" ", "")));
+    await expect(cell.locator(".say")).toHaveText(i.title! + (i.start === null ? "" : at(i.start!).replace(" ", "")));
   }
 });
 
@@ -127,7 +127,8 @@ test("C5 Overlaps", async ({ context }) => {
       const ok = await title.evaluate((t) => {
         const range = document.createRange();
         range.selectNodeContents(t);
-        return t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1 && [...range.getClientRects()].every((r) => [[r.left + 2, r.top + 3], [r.right - 2, r.top + 3], [r.left + 2, r.bottom - 3], [r.right - 2, r.bottom - 3]].every(([x, y]) => t.contains(document.elementFromPoint(x, y))));
+        const whole = t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1;
+        return whole && [...range.getClientRects()].every((r) => [[r.left + 2, r.top + 3], [r.right - 2, r.top + 3], [r.left + 2, r.bottom - 3], [r.right - 2, r.bottom - 3]].every(([x, y]) => t.closest(".block")!.contains(document.elementFromPoint(x, y))));
       });
       expect(ok, `${page.url()} ${i.title}`).toBe(true);
     }
@@ -143,7 +144,7 @@ test("C6 Repeating events", async ({ context }) => {
   /** Every event in January and early February, as the month view shows it. */
   const shown = async (page: Page) => {
     await goTo(page, "#/month/2027-01-06");
-    return page.locator(".month-item").evaluateAll((all) => all.map((a) => `${(a.closest("[data-day]") as HTMLElement).dataset.day!.slice(5)} ${a.textContent}`));
+    return page.locator(".month-item").evaluateAll((all) => all.map((a) => `${(a.closest("[data-day]") as HTMLElement).dataset.day!.slice(5)} ${a.querySelector(".say")!.textContent}`));
   };
   const y = (t: string, ...d: string[]) => d.map((x) => `${x.slice(5)} ${t}`);
   const open = async (page: Page, on: string, scope: string) => {

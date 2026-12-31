@@ -1,12 +1,12 @@
 import { execSync } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Item } from "../src/data/types";
 import { block, dragTo, expect, goTo, item, middle, records, restart, row, sample, spot, start, test } from "./helpers";
+import { files } from "./files";
 
 const root = join(import.meta.dirname, "..");
-export const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)]));
 
 test("F1 Builds cleanly", () => {
   test.setTimeout(240_000);
