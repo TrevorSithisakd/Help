@@ -438,3 +438,4 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
   .sheet { animation: sheet 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
   @keyframes sheet { from { translate: 0 100%; } }
 }
+.phone .offer { justify-items: start; }
