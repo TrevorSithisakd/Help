@@ -47,8 +47,38 @@ input:is([type="date"], [type="time"]):focus-within { outline: 2px solid var(--a
 .search input::-webkit-search-cancel-button { display: none; }
 .field { min-height: 1.75rem; padding: 0 0.5rem; margin-left: -0.5rem; border-radius: 0.4375rem; font-weight: 500; }
 .field:hover { background: var(--fill); }
-select.field { appearance: none; cursor: pointer; }
-select option { background: var(--bg); color: var(--label); }
+/* The list is drawn by the browser but looks like the app's other menus. */
+select.field, select.field::picker(select) { appearance: base-select; }
+select.field { display: inline-flex; align-items: center; gap: 0.375rem; cursor: pointer; }
+select.field::picker-icon { content: ""; width: 0.375rem; height: 0.375rem; margin: -0.1875rem 0.125rem 0; border: solid var(--label-2); border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+select.field:open { background: var(--fill); }
+select.field::picker(select) { margin-block: 0.375rem; min-width: 11rem; max-height: 20rem; padding: 0.375rem; border: 0; border-radius: 0.75rem; background: linear-gradient(var(--bg-pop), var(--bg-pop)), var(--bg); color: var(--label); box-shadow: 0 0.5rem 2rem var(--shadow), 0 0 0 1px var(--line); }
+select.field option { display: flex; align-items: center; gap: 0.5rem; min-height: 1.875rem; padding: 0.3125rem 0.5rem; border-radius: 0.4375rem; font-weight: 400; }
+select.field option:is(:hover, :focus) { background: var(--fill); outline: none; }
+select.field option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+select.field option:checked { font-weight: 600; }
+select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; height: 0.5625rem; margin: -0.125rem 0.25rem 0; border: solid var(--accent-text); border-width: 0 2px 2px 0; rotate: 45deg; }
+/* Date and time fields, with pop-ups in place of the system's */
+.pick { display: flex; align-items: center; flex: 1; min-width: 0; }
+.pick .pop { margin-left: -0.5rem; }
+.pick .field { flex: 1; cursor: pointer; }
+.pick ::-webkit-calendar-picker-indicator { display: none; }
+.pick .icon-btn { width: 1.75rem; height: 1.75rem; }
+.pick-date { display: grid; gap: 0.5rem; padding: 0.375rem; width: 16.5rem; max-width: 100%; }
+.pick-date strong { padding-left: 0.375rem; font-size: 0.8125rem; line-height: 1rem; }
+.pick-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; align-items: center; row-gap: 2px; font-variant-numeric: tabular-nums; }
+.pick-days > span { padding-block: 0.25rem; }
+.pick-days button { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; }
+.pick-days button:hover { background: var(--fill); }
+.pick-days button.now { color: var(--accent-text); font-weight: 700; }
+.pick-days button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pick-days button:disabled { opacity: 0.35; cursor: default; background: none; }
+.pick-quick { display: flex; gap: 0.375rem; }
+.pick-quick .btn { flex: 1; padding: 0 0.375rem; }
+.pop:has(> .pick-times) { min-width: 9rem; padding: 0; overflow: hidden; }
+.pick-times { position: relative; max-height: 16.5rem; overflow-y: auto; padding: 0.375rem; scrollbar-width: thin; font-variant-numeric: tabular-nums; }
+.pick-times [aria-pressed="true"] { font-weight: 600; }
+.pick-times .tick { width: 0.875rem; flex: none; color: var(--accent-text); display: grid; }
 .quick { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; padding: 0 0.625rem; border-radius: 0.5625rem; background: var(--fill); color: var(--label-2); }
 .quick input { flex: 1; min-width: 0; min-height: 1.75rem; color: var(--label); outline: none; }
 .quick:focus-within { outline: 2px solid var(--accent); }

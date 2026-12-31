@@ -285,3 +285,88 @@ test("A7 Profile picture", async ({ context }) => {
   await page.getByLabel("Profile picture file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
   await expect(page.locator("main .avatar img")).toBeVisible();
 });
+
+test("A8 Date, time and choice menus match the app", async ({ context }) => {
+  const page = await sample(context, "#/item/tutor");
+  const get = async () => (await items(page)).find((i) => i.id === "tutor")!;
+  const pop = page.getByRole("dialog");
+  // Date: a click opens the app's own calendar, and a day or a shortcut sets it.
+  await page.getByLabel("Date", { exact: true }).click();
+  await expect(pop.getByRole("button", { name: "Wednesday 6 January" })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: "test-results/pick-date.png" });
+  await pop.getByRole("button", { name: "Next month" }).click();
+  await pop.getByRole("button", { name: "Friday 12 February" }).click();
+  await expect(pop).toHaveCount(0);
+  expect((await get()).date).toBe("2027-02-12");
+  await page.getByRole("button", { name: "Open Calendar" }).click();
+  await pop.getByRole("button", { name: "Tomorrow" }).click();
+  expect((await get()).date).toBe("2027-01-07");
+  // The keyboard works the whole way, and Escape changes nothing.
+  await page.getByLabel("Date", { exact: true }).focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await expect(pop.getByRole("button", { name: "Friday 15 January" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect((await get()).date).toBe("2027-01-15");
+  await page.keyboard.press("Alt+ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(pop).toHaveCount(0);
+  // Time: opens at the time that is set.
+  await page.getByLabel("Time", { exact: true }).click();
+  await expect(pop.getByRole("button", { name: "4 pm", exact: true })).toBeInViewport();
+  await page.screenshot({ path: "test-results/pick-time.png" });
+  await pop.getByRole("button", { name: "5:30 pm" }).click();
+  expect((await get()).start).toBe(1050);
+  // Typing still works.
+  await page.getByLabel("Time", { exact: true }).fill("09:10");
+  expect((await get()).start).toBe(550);
+  // Length, repeat and energy: the lists are the app's, not the system's.
+  for (const [name, choice, field, want] of [["Length", "45 min", "mins", 45], ["Energy", "High", "energy", "high"]] as const) {
+    const box = page.getByLabel(name, { exact: true });
+    expect(await box.evaluate((e) => getComputedStyle(e).appearance)).toBe("base-select");
+    await box.click();
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: `test-results/pick-${field}.png` });
+    await box.getByRole("option", { name: choice, exact: true }).click();
+    expect((await get())[field]).toBe(want);
+  }
+  // Nothing fails the accessibility rules with a pop-up open, in light or dark.
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const name of ["Open Calendar", "Open Times"]) {
+      await page.getByRole("button", { name }).click();
+      await page.waitForTimeout(250); // until it has faded in
+      expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+      await page.screenshot({ path: `test-results/${name.replace(" ", "-")}-${colorScheme}.png` });
+      await page.keyboard.press("Escape");
+    }
+  }
+  // An event can't end before it starts.
+  await goTo(page, "#/item/due");
+  await page.getByRole("button", { name: "Open Calendar" }).last().click();
+  await expect(pop.getByRole("button", { name: "Thursday 7 January" })).toBeDisabled();
+});
+
+test("A9 A new version is noticed while the app is open", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  await page.clock.install({ time: new Date("2027-01-06T12:40:00+11:00") });
+  await page.evaluate(() => {
+    Object.assign(window, { looks: 0, found: null });
+    window.help.watchForUpdates(async () => ((window as never as { looks: number }).looks++, (window as never as { found: string | null }).found));
+  });
+  const looks = () => page.evaluate(() => (window as never as { looks: number }).looks);
+  const update = page.getByRole("button", { name: "Update", exact: true });
+  expect(await looks()).toBe(1);
+  // Coming straight back doesn't look again, but coming back after a while does.
+  await page.evaluate(() => void dispatchEvent(new Event("focus")));
+  expect(await looks()).toBe(1);
+  await page.clock.runFor(3 * 60_000);
+  await page.evaluate(() => void dispatchEvent(new Event("focus")));
+  expect(await looks()).toBe(2);
+  await expect(update).toHaveCount(0);
+  // Left open, it notices within 15 minutes.
+  await page.evaluate(() => Object.assign(window, { found: "9.9.9" }));
+  await page.clock.runFor(15 * 60_000);
+  await expect(update).toBeVisible();
+});

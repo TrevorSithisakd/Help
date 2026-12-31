@@ -4,6 +4,7 @@ import { newId, useStore } from "../data/store";
 import type { GoalStatus, Milestone } from "../data/types";
 import { addDays, daysBetween, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
 import { href } from "../router";
+import { DateField } from "../components/pickers";
 import { Bar, Check, Choice, DraftArea, DraftInput, goalName, Icon, titleOf } from "../components/bits";
 
 const left = (d: string) => {
@@ -42,7 +43,7 @@ export function GoalPage({ id }: { id: string }) {
           <section className="goal-box" aria-label="Progress">
             <div className="three">
               <div><div className="t-callout">Success looks like</div><DraftInput label="Success looks like" className="field" style={{ width: "100%", fontWeight: 600 }} placeholder="A result you can check" value={g.measure} save={(measure) => editGoal(id, { measure }, `${id}.measure`)} /></div>
-              <div><label className="t-callout" style={{ display: "block" }} htmlFor={due}>Due{g.due && `, ${left(g.due)}`}</label><input id={due} type="date" className="field" value={g.due ?? ""} onChange={(e) => editGoal(id, { due: e.target.value || null })} /></div>
+              <div><label className="t-callout" style={{ display: "block" }} htmlFor={due}>Due{g.due && `, ${left(g.due)}`}</label><DateField id={due} value={g.due ?? ""} onChange={(d) => editGoal(id, { due: d || null })} /></div>
               <div><div className="t-callout row"><span className="grow">This week</span><span>{w.total ? `${w.done} of ${w.total} done` : "No tasks"}</span></div><div style={{ marginTop: "0.625rem" }}><Bar {...w} /></div></div>
             </div>
           </section>

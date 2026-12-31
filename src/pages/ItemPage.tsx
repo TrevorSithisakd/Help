@@ -2,11 +2,12 @@ import { useId, useRef, useState } from "react";
 import { edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
 import type { Energy, Freq, Item } from "../data/types";
-import { addDays, daysBetween, duration, pad, shortDate, today, weekOf } from "../planner/dates";
+import { addDays, daysBetween, duration, shortDate, today, weekOf } from "../planner/dates";
 import { safeUrl, siteName } from "../planner/links";
 import { NO_GOAL } from "../planner/select";
 import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
+import { DateField, TimeField } from "../components/pickers";
 import { Notes } from "../components/Notes";
 import { openLink } from "../desktop";
 
@@ -179,11 +180,10 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
             </div>
           )}
           <div className="fields">
-            <div><label htmlFor={ids.date}>Date</label><input id={ids.date} type="date" className="field" value={date ?? ""} onChange={(e) => setDate(e.target.value)} />{task && i.date && <button type="button" className="icon-btn" aria-label="Clear date" title="Move to Unscheduled" onClick={() => setDate("")}><Icon n="x" size={13} /></button>}</div>
-            <div><label htmlFor={ids.time}>Time</label><input id={ids.time} type="time" className="field" value={i.start === null ? "" : `${pad(Math.floor(i.start / 60))}:${pad(i.start % 60)}`}
-              onChange={(e) => { const [h, m] = e.target.value.split(":").map(Number); save(e.target.value ? { start: h * 60 + m, end: null, ...(i.date ? {} : { date: today() }) } : { start: null }); }} />{i.start !== null && <button type="button" className="icon-btn" aria-label="Clear time" title="All day" onClick={() => save({ start: null })}><Icon n="x" size={13} /></button>}</div>
+            <div><label htmlFor={ids.date}>Date</label><DateField id={ids.date} value={date ?? ""} onChange={setDate} />{task && i.date && <button type="button" className="icon-btn" aria-label="Clear date" title="Move to Unscheduled" onClick={() => setDate("")}><Icon n="x" size={13} /></button>}</div>
+            <div><label htmlFor={ids.time}>Time</label><TimeField id={ids.time} value={i.start} onChange={(start) => save(start === null ? { start } : { start, end: null, ...(i.date ? {} : { date: today() }) })} />{i.start !== null && <button type="button" className="icon-btn" aria-label="Clear time" title="All day" onClick={() => save({ start: null })}><Icon n="x" size={13} /></button>}</div>
             {i.start === null && !task ? (
-              <div><label htmlFor={ids.end}>Last day</label><input id={ids.end} type="date" className="field" min={date ?? undefined} value={(i.end && i.date && date ? addDays(date, daysBetween(i.date, i.end)) : date) ?? ""} onChange={(e) => e.target.value && date && e.target.value >= date && save({ end: e.target.value })} /></div>
+              <div><label htmlFor={ids.end}>Last day</label><DateField id={ids.end} min={date ?? undefined} value={(i.end && i.date && date ? addDays(date, daysBetween(i.date, i.end)) : date) ?? ""} onChange={(d) => d && date && d >= date && save({ end: d })} /></div>
             ) : (
               <Choice label="Length" value={String(i.mins)} onChange={(v) => save({ mins: Number(v) })} options={[...new Set([...LENGTHS, i.mins])].sort((a, b) => a - b).map((m) => [String(m), duration(m)])} />
             )}
