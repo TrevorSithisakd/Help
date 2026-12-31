@@ -1,0 +1,28 @@
+# Working on this app
+
+A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI, no sync and no network requests.
+
+## Before you start
+
+- Run `scripts/get-apple-design-skill.sh` to fetch the Apple design skill. It isn't stored here because it contains Apple's guideline text.
+- Read `docs/checks.md` (what done means) and `docs/design/README.md` (what it looks like).
+
+## Rules
+
+- `docs/checks.md` is locked once the owner approves it. Never change, loosen or skip a check without the owner's yes.
+- Work on a branch. `main` only gets app code that passes every check.
+- Take the first failing check, fix the app, and re-run only that check. When a group passes, re-run the earlier groups.
+- After five failed fixes on one check, stop and ask the owner.
+- This repository is public. Never commit a personal database, real tasks, names, documents or keys. Sample data only.
+
+## Product decisions
+
+- There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
+- There are no tags. Work belongs to a goal, or shows as "No goal" in grey.
+- Up to three active goals show at the top of the sidebar on every page.
+- Every card opens as a full page, and its goal section links to the goal page.
+- Every change goes through one save path that also writes a change log, so sync can be added later.
+
+## Proposed stack (waiting for the owner's OK)
+
+Tauri 2, React, TypeScript and SQLite, for Windows first.
