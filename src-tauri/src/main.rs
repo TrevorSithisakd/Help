@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod db;
+mod update;
 
 use serde_json::{Map, Value};
 use tauri::{Manager, State};
@@ -29,9 +30,10 @@ fn main() {
             let folder = app.path().app_data_dir()?;
             std::fs::create_dir_all(&folder)?;
             app.manage(db::open(&folder.join("planner.db"))?);
+            app.manage(update::Ready::default());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![db_batch, db_select])
+        .invoke_handler(tauri::generate_handler![db_batch, db_select, update::update_find, update::update_install])
         .run(tauri::generate_context!())
         .expect("the app could not start");
 }

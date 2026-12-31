@@ -6,6 +6,7 @@ import { addDays, addMonths, longDate, monthName, relativeDay, time, today } fro
 import { filterOn, LENGTHS, NO_FILTER, NO_GOAL, search, type Filter } from "../planner/select";
 import { back, go, href, lastView, type Route, type View } from "../router";
 import { setUi, toast, useUi } from "../ui";
+import { askToUpdate } from "../update";
 import { goalClass, goalName, Icon, Pop, titleOf } from "./bits";
 import { withScope } from "./drag";
 import { QuickAdd } from "./TaskRow";
@@ -137,6 +138,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
         </div>
       )}
       <span className="grow" data-tauri-drag-region style={{ alignSelf: "stretch" }} />
+      {ui.update && <button type="button" className="btn" title={`Version ${ui.update} is ready to install`} onClick={askToUpdate}>Update</button>}
       {cal ? (
         <>
           <nav className="segment" aria-label="Calendar view">

@@ -5,6 +5,7 @@ import { SCHEMA } from "./data/schema";
 import { replay, store, type Edit } from "./data/store";
 import type { Change, Goal, Item } from "./data/types";
 
+export { setUi } from "./ui";
 export { store } from "./data/store";
 export { parseQuick } from "./planner/quickadd";
 export { search } from "./planner/select";

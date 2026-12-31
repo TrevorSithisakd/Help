@@ -97,3 +97,19 @@ test("A2 Hour lines cross today's column", async ({ context }) => {
     expect(await lineShows(page, "2027-01-06", 18), `day, ${scheme}`).toBe(true);
   }
 });
+
+// Downloading and installing are tested on Windows by tests/update-on-windows.mjs.
+test("A3 A waiting update is offered, never forced", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  const update = page.getByRole("button", { name: "Update", exact: true });
+  await expect(update).toHaveCount(0);
+  await page.evaluate(() => window.help.setUi({ update: "9.9.9" }));
+  await update.click();
+  await expect(page.getByRole("dialog")).toContainText("Update to version 9.9.9?");
+  await page.screenshot({ path: "test-results/update.png" });
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(update).toBeVisible();
+  await goTo(page, "#/item/work");
+  await expect(update).toBeVisible();
+});
