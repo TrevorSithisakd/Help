@@ -2,11 +2,22 @@ import { invoke } from "@tauri-apps/api/core";
 import { store } from "./data/store";
 import { getUi, setUi, toast } from "./ui";
 
-/** Looks for a new version now and every few hours. Being offline is fine: it tries again later. */
-export function watchForUpdates() {
-  const look = () => invoke<string | null>("update_find").then((update) => setUi({ update }), () => {});
+const MINUTE = 60_000;
+
+/** Looks for a new version now, every 15 minutes, and when the person comes back to the app. Being offline is fine: it tries again later. */
+export function watchForUpdates(find = () => invoke<string | null>("update_find")) {
+  let last = 0, busy = false;
+  const look = async () => {
+    if (busy) return;
+    busy = true;
+    last = Date.now();
+    // A failed look keeps an update that was already offered.
+    await find().then((update) => setUi({ update }), () => {});
+    busy = false;
+  };
   void look();
-  setInterval(look, 4 * 3_600_000);
+  setInterval(look, 15 * MINUTE);
+  addEventListener("focus", () => void (Date.now() - last > 2 * MINUTE && look()));
 }
 
 export function askToUpdate() {
