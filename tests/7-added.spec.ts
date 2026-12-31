@@ -241,7 +241,8 @@ test("A6 Settings for the person and the look", async ({ context }) => {
 test("A7 Profile picture", async ({ context }) => {
   let page = await sample(context, "#/settings");
   const shown = page.locator("main .avatar img");
-  const choose = page.getByLabel("Picture file");
+  const choose = page.getByLabel("Profile picture file");
+  await expect(page.getByText("Profile picture", { exact: true })).toBeVisible();
   // A wide picture: red on both sides and green in the middle.
   const png = Buffer.from(await page.evaluate(() => {
     const c = Object.assign(document.createElement("canvas"), { width: 900, height: 300 });
@@ -281,6 +282,6 @@ test("A7 Profile picture", async ({ context }) => {
   });
   page = await restart(page, "#/settings");
   await expect(page.locator(".side-foot")).toContainText("Sam Lee");
-  await page.getByLabel("Picture file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
+  await page.getByLabel("Profile picture file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
   await expect(page.locator("main .avatar img")).toBeVisible();
 });

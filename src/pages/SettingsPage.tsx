@@ -23,9 +23,9 @@ export function SettingsPage() {
         <div className="sect-head"><h2 className="t-title3">User</h2></div>
         <div className="set-row">
           <Avatar name={s.name} photo={s.photo} big />
-          <div className="about"><b>Picture</b><span className="t-callout dim">The middle of the picture is used.</span></div>
+          <div className="about"><b>Profile picture</b><span className="t-callout dim">The middle of the picture is used.</span></div>
           <div className="row">
-            <input ref={file} type="file" accept="image/*" hidden aria-label="Picture file" onChange={(e) => (void choose(e.target.files?.[0]), (e.target.value = ""))} />
+            <input ref={file} type="file" accept="image/*" hidden aria-label="Profile picture file" onChange={(e) => (void choose(e.target.files?.[0]), (e.target.value = ""))} />
             {s.photo && <button type="button" className="btn" onClick={() => setSettings({ photo: null })}>Remove</button>}
             <button type="button" className="btn" onClick={() => file.current!.click()}>{s.photo ? "Change Picture" : "Choose Picture"}</button>
           </div>
