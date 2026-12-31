@@ -98,7 +98,7 @@ test("A2 Hour lines cross today's column", async ({ context }) => {
   }
 });
 
-// Downloading and installing are tested on Windows by tests/update-on-windows.mjs.
+// Downloading and installing are tested on Windows by tests/update-on-windows.ps1.
 test("A3 A waiting update is offered, never forced", async ({ context }) => {
   const page = await sample(context, "#/week/2027-01-06");
   const update = page.getByRole("button", { name: "Update", exact: true });

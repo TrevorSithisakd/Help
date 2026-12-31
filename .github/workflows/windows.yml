@@ -57,14 +57,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.build.outputs.version }}
       PREVIOUS: ${{ needs.build.outputs.previous }}
-    defaults:
-      run: { shell: bash }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: gh release download "$PREVIOUS" --pattern '*-setup.exe' --output old-setup.exe
-      - run: node tests/update-on-windows.mjs old-setup.exe "$VERSION"
+      - shell: bash
+        run: gh release download "$PREVIOUS" --pattern '*-setup.exe' --output old-setup.exe
+      - shell: powershell
+        run: ./tests/update-on-windows.ps1 .\old-setup.exe $env:VERSION
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: update-screens, path: "update-*.png", if-no-files-found: ignore }
       - if: failure()
+        shell: bash
         run: gh release edit "v$VERSION" --prerelease

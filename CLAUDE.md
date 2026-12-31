@@ -22,6 +22,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Up to three active goals show at the top of the sidebar on every page.
 - Every card opens as a full page, and its goal section links to the goal page.
 - Every change goes through one save path that also writes a change log, so sync can be added later.
+- Order set by the owner: 1. the desktop app, finished and working without AI. 2. A mobile app with the same features, working on its own. 3. Syncing between them.
 
 ## Stack
 
