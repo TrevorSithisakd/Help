@@ -390,13 +390,13 @@ mod tests {
         if addresses().is_empty() {
             return println!("no network, so not tested");
         }
-        let (h, ..) = host(47903);
-        assert_eq!(look(47903, None), [], "it only answers while it shows a code");
+        let (h, ..) = host(47909);
+        assert_eq!(look(47909, None), [], "it only answers while it shows a code");
         let code = h.offer();
-        let found = look(47903, None);
+        let found = look(47909, None);
         let key = pair(*found.first().expect("found"), &code).unwrap();
-        assert!(look(47903, Some(&random())).is_empty());
-        assert_eq!(ask(look(47903, Some(&key))[0], &key, "hi").unwrap(), "got hi");
+        assert!(look(47909, Some(&random())).is_empty());
+        assert_eq!(ask(look(47909, Some(&key))[0], &key, "hi").unwrap(), "got hi");
         println!("found on the network");
     }
     #[test]
