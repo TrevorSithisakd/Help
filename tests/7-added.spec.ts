@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { block, expect, goTo, items, sample, spot, test } from "./helpers";
 
 // Things the owner asked for after the 46 checks were locked. Numbered A1, A2 and so on.
@@ -68,4 +69,31 @@ test("A1 Click the calendar to add a task", async ({ context }) => {
   expect(await last()).toMatchObject({ title: "Month task", date: "2027-01-21", start: null });
   await expect(page.locator('[data-day="2027-01-21"]')).toContainText("Month task");
   expect(await items(page)).toHaveLength(n + 7);
+});
+
+/** Whether an hour line can be seen in a day's column: its pixels differ from the ones just above it. */
+async function lineShows(page: Page, day: string, hour: number) {
+  const p = await spot(page, day, hour * 60);
+  const shot = (await page.screenshot({ clip: { x: Math.round(p.x), y: Math.round(p.y) - 6, width: 4, height: 12 } })).toString("base64");
+  return page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${src}`;
+    await img.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d")!;
+    c.drawImage(img, 0, 0);
+    const d = c.getImageData(1, 0, 1, img.height).data;
+    return new Set(Array.from({ length: img.height }, (_, y) => `${d[y * 4]},${d[y * 4 + 1]},${d[y * 4 + 2]}`)).size > 1;
+  }, shot);
+}
+test("A2 Hour lines cross today's column", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06", [], []);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await goTo(page, "#/week/2027-01-06");
+    expect(await lineShows(page, "2027-01-06", 18), `week, ${scheme}`).toBe(true);
+    expect(await lineShows(page, "2027-01-08", 18), `another day, ${scheme}`).toBe(true);
+    await page.screenshot({ path: `test-results/lines-${scheme}.png` });
+    await goTo(page, "#/day/2027-01-06");
+    expect(await lineShows(page, "2027-01-06", 18), `day, ${scheme}`).toBe(true);
+  }
 });
