@@ -2,9 +2,9 @@ import { useSyncExternalStore } from "react";
 import { NO_FILTER, type Filter } from "./planner/select";
 
 /** Short-lived screen state that isn't part of the saved data. */
-type Ui = { filter: Filter; toast: { text: string; undo: boolean; id: number } | null; sidebar: boolean | null; adding: boolean; ask: Ask | null; update: string | null };
+type Ui = { filter: Filter; toast: { text: string; undo: boolean; id: number } | null; sidebar: boolean | null; adding: boolean; ask: Ask | null; update: string | null; /** The paired phone or PC */ link: { state: "ok" | "away" | "old"; at: string | null } | null; /** The code the phone is showing */ offer: { code: string; address: string | null } | null };
 export type Ask = { title: string; text: string; choices: { label: string; danger?: boolean; pick: () => void }[] };
-let ui: Ui = { filter: NO_FILTER, toast: null, sidebar: null, adding: false, ask: null, update: null };
+let ui: Ui = { filter: NO_FILTER, toast: null, sidebar: null, adding: false, ask: null, update: null, link: null, offer: null };
 const listeners = new Set<() => void>();
 export const setUi = (p: Partial<Ui>) => {
   ui = { ...ui, ...p };

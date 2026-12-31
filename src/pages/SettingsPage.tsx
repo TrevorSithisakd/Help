@@ -1,11 +1,14 @@
+import { SyncSection } from "../components/SyncSection";
 import { useRef } from "react";
 import { setPhoto, settings, setSettings } from "../data/settings";
 import { useStore } from "../data/store";
 import type { TextSize, Theme } from "../data/types";
+import { phone } from "../desktop";
+import { canLink } from "../link";
 import { toast } from "../ui";
 import { Avatar, DraftInput } from "../components/bits";
 
-const THEMES: [Theme, string][] = [["system", "Match Windows"], ["light", "Light"], ["dark", "Dark"]];
+const THEMES: [Theme, string][] = [["system", phone ? "Match Phone" : "Match Windows"], ["light", "Light"], ["dark", "Dark"]];
 const SIZES: [TextSize, string][] = [["default", "Default"], ["large", "Large"], ["larger", "Larger"]];
 const Half = ({ theme }: { theme: "light" | "dark" }) => <span className="half" data-theme={theme}><i /><i /><i /></span>;
 
@@ -31,14 +34,15 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="set-row">
-          <div className="about"><b>Name</b><span className="t-callout dim">Your name and picture show in the sidebar and stay on this computer.</span></div>
+          <div className="about"><b>Name</b><span className="t-callout dim">Your name and picture show in the sidebar{canLink() ? " and travel to your other device when you sync." : " and stay on this computer."}</span></div>
           <DraftInput label="Name" className="set-name" placeholder="Your name" maxLength={60} autoComplete="off" value={s.name} save={(name) => setSettings({ name })} />
         </div>
       </section>
+      <SyncSection />
       <section aria-label="Appearance">
         <div className="sect-head"><h2 className="t-title3">Appearance</h2></div>
         <div className="set-row">
-          <div className="about"><b>Theme</b><span className="t-callout dim">Match Windows changes when Windows does.</span></div>
+          <div className="about"><b>Theme</b><span className="t-callout dim">{phone ? "Match Phone changes when your phone does." : "Match Windows changes when Windows does."}</span></div>
           <div className="themes" role="radiogroup" aria-label="Theme">
             {THEMES.map(([v, label]) => (
               <label key={v}>

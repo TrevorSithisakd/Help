@@ -1,0 +1,94 @@
+/** Runs on an Android emulator in GitHub Actions: the released app opens, then the test copy pairs with a PC and syncs both ways. */
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { _android, chromium } from "playwright";
+import { GOALS, ITEMS } from "./sample.ts";
+
+const APP = "planner.help.phone", WIRE = "src-tauri/target/debug/examples/wire", AT = "127.0.0.1:47950";
+const adb = (...a) => execFileSync("adb", a, { maxBuffer: 1e8 });
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+mkdirSync("android-screens", { recursive: true });
+let failed = 0;
+const check = (name, ok, more = "") => { console.log(`${ok ? "ok" : "FAILED"}: ${name}${ok ? "" : ` ${more}`}`); if (!ok) failed++; };
+const until = async (fn, ms = 20_000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(300)) { try { const v = await fn(); if (v) return v; } catch {} } return null; };
+const shot = (name) => {
+  adb("shell", "screencap", "-p", "/sdcard/s.png");
+  adb("pull", "/sdcard/s.png", `android-screens/${name}.png`);
+};
+const running = () => spawnSync("adb", ["shell", "pidof", APP], { encoding: "utf8" }).stdout.trim();
+
+try {
+  // The copy people install opens and stays open.
+  adb("install", "Help_android.apk");
+  adb("logcat", "-c");
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  await wait(8000);
+  check("the released app opens", running());
+  shot("release");
+  adb("uninstall", APP);
+
+  adb("install", "test.apk");
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  const [device] = await _android.devices();
+  device.setDefaultTimeout(20_000);
+  const open = async () => { const p = await (await device.webView({ pkg: APP }, { timeout: 60_000 })).page(); await p.waitForFunction(() => window.help?.store, null, { timeout: 30_000 }); return p; };
+  let phone = await open();
+  check("the planner opens on the phone", true);
+  await phone.evaluate(() => void (location.hash = "#/settings"));
+  await phone.getByRole("button", { name: "Show Code" }).click();
+  const code = (await phone.getByLabel("Code", { exact: true }).innerText()).replace(/\D/g, "");
+  check("the phone shows a code", code.length === 6, code);
+  console.log("address shown:", await phone.locator(".offer .t-callout").innerText().catch(() => "none"));
+  shot("code");
+
+  // The PC's half: the same screen in a browser, joined by the real link.
+  adb("forward", "tcp:47950", "tcp:47823");
+  const server = spawn("npx", ["vite", "preview", "--outDir", "dist-checks", "--port", "5198", "--strictPort"], { stdio: "ignore", detached: true });
+  const pc = await (await chromium.launch()).newPage();
+  await until(() => pc.goto("http://localhost:5198/"));
+  await pc.waitForFunction(() => window.help?.store);
+  await pc.evaluate(([g, i]) => window.help.seed(g, i), [GOALS, ITEMS]);
+  await pc.exposeFunction("wire", (args, body) => { const r = spawnSync(WIRE, args, { input: body ?? "", encoding: "utf8", maxBuffer: 1e8 }); return r.status ? { bad: r.stderr.trim() } : { out: r.stdout.slice(0, -1) }; });
+  await pc.evaluate(async (at) => {
+    const go = async (args, body) => { const r = await window.wire(args, body); if (r.bad !== undefined) throw new Error(r.bad); return r.out; };
+    const no = async () => { throw 0; };
+    await window.help.startLink({ wait: no, offer: no, stopOffer: no, on: no, pair: async (c) => ({ address: "here", key: await go(["pair", at, c]) }), ask: async (_, k, b) => ({ address: "here", body: await go(["ask", at, k], b) }) });
+  }, AT);
+  await pc.evaluate((c) => window.help.connect(c, null), code);
+  const count = (p) => p.evaluate(() => [...window.help.store.items.values()].filter((i) => !i.deleted).length);
+  check("the PC's planner arrives on the phone", await until(async () => (await count(phone)) === (await count(pc))), `${await count(phone)} of ${await count(pc)}`);
+  shot("paired");
+  const title = (p, id) => p.evaluate((id) => window.help.store.items.get(id)?.title, id);
+  const save = (p, id, set) => p.evaluate(([id, set]) => window.help.store.save([{ tbl: "items", id, set }]), [id, set]);
+  await save(phone, "tutor", { title: "Changed on the phone" });
+  check("a phone change reaches the PC", await until(async () => (await title(pc, "tutor")) === "Changed on the phone"));
+  await save(pc, "readme", { title: "Changed on the PC" });
+  check("a PC change reaches the phone", await until(async () => (await title(phone, "readme")) === "Changed on the PC"));
+
+  // Closed by Android, changed on the PC meanwhile, then opened again.
+  await phone.evaluate(() => window.help.store.flush());
+  adb("shell", "am", "force-stop", APP);
+  await save(pc, "readme", { title: "Changed while the phone was off" });
+  await wait(3000);
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  phone = await open();
+  check("the phone kept its planner", (await count(phone)) === (await count(pc)));
+  check("it catches up after opening again", await until(async () => (await title(phone, "readme")) === "Changed while the phone was off", 40_000));
+  for (const [name, hash] of [["today", "#/today"], ["calendar", "#/day"], ["month", "#/month"], ["task", "#/item/readme"], ["goals", "#/goals"], ["goal", "#/goal/app"], ["settings", "#/settings"]]) {
+    await phone.evaluate((h) => void (location.hash = h), hash);
+    await wait(900);
+    shot(name);
+  }
+  process.kill(-server.pid);
+} catch (e) {
+  check("the test ran to the end", false, String(e));
+  try { shot("failed"); } catch {}
+  console.log(adb("logcat", "-d", "-t", "400").toString().split("\n").filter((l) => /planner|tauri|rust|AndroidRuntime|chromium|FATAL/i.test(l)).slice(-60).join("\n"));
+}
+for (const f of ["release", "code", "today", "failed"]) try {
+  // Small copies go into the log, where they can be read without downloading anything.
+  spawnSync("convert", [`android-screens/${f}.png`, "-resize", "412x", "-quality", "60", `/tmp/${f}.jpg`]);
+  console.log(`PICTURE ${f} ${readFileSync(`/tmp/${f}.jpg`).toString("base64")}`);
+} catch {}
+console.log(failed ? `${failed} failed` : "all passed");
+process.exit(failed ? 1 : 0);

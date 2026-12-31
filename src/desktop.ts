@@ -1,10 +1,13 @@
 import { isTauri } from "@tauri-apps/api/core";
 
-export const desktop = isTauri();
+/** Inside the installed app, rather than a browser used for development and the checks. */
+export const native = isTauri();
+export const phone = /Android/.test(navigator.userAgent);
+export const desktop = native && !phone;
 
 /** Links open in the person's own browser, never inside the app. */
 export async function openLink(e: React.MouseEvent, url: string) {
-  if (!desktop) return;
+  if (!native) return;
   e.preventDefault();
   (await import("@tauri-apps/plugin-opener")).openUrl(url);
 }

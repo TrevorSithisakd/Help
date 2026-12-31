@@ -1,6 +1,6 @@
 # Working on this app
 
-A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI and no sync. Its only network request is the Windows app looking for updates on this repository's releases page.
+A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI. A phone app for Android is built from the same code. The app uses the network for two things only: looking for updates on this repository's releases page, and syncing with the paired phone on the same Wi-Fi.
 
 ## Before you start
 
@@ -29,6 +29,12 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Every change goes through one save path that also writes a change log, so sync can be added later.
 - Order set by the owner: 1. the desktop app, finished and working without AI. 2. A mobile app with the same features, working on its own. 3. Syncing between them.
 
+## Sync
+
+- `src-tauri/src/link.rs` is the encrypted link. The phone waits and the PC connects, because Windows blocks incoming connections. `src/link.ts` decides what is sent. `Store.receive` merges: for each field, the later change wins.
+- Things the app makes by itself are saved with `byApp`, so they never beat a person's change, and are named the same on every device (`nextId`).
+- `tests/8-sync.spec.ts` needs `cargo build --example wire` in `src-tauri` first.
+
 ## Stack
 
-Tauri 2, React, TypeScript and SQLite, for Windows first.
+Tauri 2, React, TypeScript and SQLite, for Windows and Android. The Android project is made fresh in GitHub Actions by `scripts/android.mjs`, not stored here.

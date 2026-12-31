@@ -151,6 +151,10 @@ test("F6 No AI", () => {
   const updater = join(root, "src-tauri/src/update.rs");
   const calls = code.filter((f) => f !== updater).flatMap((f) => (/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|reqwest|ureq/.test(readFileSync(f, "utf8")) ? [f] : []));
   expect(calls).toEqual([]);
+  // Only the link to the person's own phone may open a connection, and it refuses any address outside the local network.
+  const link = join(root, "src-tauri/src/link.rs");
+  expect(code.filter((f) => f !== link).filter((f) => /TcpStream|TcpListener|UdpSocket|ToSocketAddrs/.test(readFileSync(f, "utf8")))).toEqual([]);
+  expect(readFileSync(link, "utf8").match(/if !is_local\(to\.ip\(\)\)/g)).toHaveLength(1);
   // The updater only knows this repository's releases page.
   expect(readFileSync(updater, "utf8").match(/https?:\/\/[^"\s]+/g)).toEqual(["https://github.com/TrevorSithisakd/Help/releases"]);
 });

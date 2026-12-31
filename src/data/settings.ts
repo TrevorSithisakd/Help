@@ -7,7 +7,7 @@ const SIZE = { default: "", large: "112.5%", larger: "125%" };
 
 export const settings = (): Settings => store.settings.get(ME) ?? DEFAULTS;
 /** Settings show their effect at once and are easy to set back, so Ctrl+Z leaves them alone. */
-export const setSettings = (set: Partial<Settings>) => store.save([{ tbl: "settings", id: ME, set: store.settings.has(ME) ? set : { ...DEFAULTS, ...set } }], { undo: false });
+export const setSettings = (set: Partial<Settings>) => store.save([...(store.settings.has(ME) ? [] : [{ tbl: "settings" as const, id: ME, set: DEFAULTS, byApp: true }]), { tbl: "settings", id: ME, set }], { undo: false });
 
 const SIDE = 256;
 /** Cuts the middle square out of a picture and shrinks it. Only the pixels are kept, so where a photo was taken is dropped. */

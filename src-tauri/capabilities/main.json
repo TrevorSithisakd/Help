@@ -1,6 +1,7 @@
 {
   "identifier": "main",
   "description": "What the planner window may do: manage itself, and open web and email links in other apps.",
+  "platforms": ["windows", "linux", "macOS"],
   "windows": ["main"],
   "permissions": [
     "core:event:default",

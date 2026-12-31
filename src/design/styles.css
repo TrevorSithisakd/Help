@@ -270,6 +270,10 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
 .set-row > .about { flex: 1 1 12rem; }
 .set-row b { display: block; font-weight: 600; }
+.pair .code { width: 8rem; font-variant-numeric: tabular-nums; }
+.pair .err { flex-basis: 100%; padding: 0; }
+.offer { display: grid; justify-items: end; gap: 0.25rem; font-variant-numeric: tabular-nums; }
+.btn:disabled { opacity: 0.45; cursor: default; }
 .set-row .set-name { width: 15rem; max-width: 100%; min-height: 2rem; padding: 0 0.625rem; border-radius: 0.5625rem; background: var(--fill); }
 .themes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .themes label { position: relative; display: grid; gap: 0.375rem; justify-items: center; cursor: pointer; font-weight: 500; }
