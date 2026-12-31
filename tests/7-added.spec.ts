@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { block, expect, goTo, items, sample, spot, test } from "./helpers";
+import { block, dragTo, expect, goTo, GOALS, items, middle, restart, sample, spot, test } from "./helpers";
 
 // Things the owner asked for after the 46 checks were locked. Numbered A1, A2 and so on.
 test("A1 Click the calendar to add a task", async ({ context }) => {
@@ -112,4 +112,74 @@ test("A3 A waiting update is offered, never forced", async ({ context }) => {
   await expect(update).toBeVisible();
   await goTo(page, "#/item/work");
   await expect(update).toBeVisible();
+});
+
+test("A4 Drag goals between states, with three active at most", async ({ context }) => {
+  let page = await sample(context, "#/goals", [...GOALS, { id: "cello", name: "Learn the cello", colour: "teal", status: "later" }, { id: "run", name: "Run 10 km", colour: "orange", status: "later" }]);
+  const list = async () => Object.fromEntries(await Promise.all(["active", "later", "done"].map(async (s) => [s, await page.locator(`[data-goals="${s}"] [data-goal]`).evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.goal))])));
+  const goal = (id: string) => page.locator(`[data-goal="${id}"]`);
+  const drag = async (id: string, to: import("@playwright/test").Locator, below = false) => {
+    const b = await middle(to);
+    await dragTo(page, await middle(goal(id)), { x: b.x, y: below ? b.top + b.h - 3 : b.top + 3 });
+  };
+  const start = { active: ["app", "stats", "climb"], later: ["cello", "run"], done: [] };
+  expect(await list()).toEqual(start);
+  // A fourth active goal is refused and says why.
+  await drag("cello", goal("stats"));
+  expect(await list()).toEqual(start);
+  await expect(page.getByRole("region", { name: "Message" })).toContainText("You already have 3 active goals");
+  // An empty state takes a goal, which makes room for another. Letting go never opens the goal.
+  await drag("climb", page.locator('[data-goals="done"] li'));
+  expect(await list()).toEqual({ active: ["app", "stats"], later: ["cello", "run"], done: ["climb"] });
+  await drag("run", goal("stats"));
+  expect(await list()).toEqual({ active: ["app", "run", "stats"], later: ["cello"], done: ["climb"] });
+  await expect(page).toHaveURL(/#\/goals$/);
+  await expect(page.locator(".sidebar .goal-link strong")).toHaveText(["Launch portfolio app", "Run 10 km", "Pass statistics"]);
+  // The order can change within a state, even a full one.
+  await drag("app", goal("stats"), true);
+  expect((await list()).active).toEqual(["run", "stats", "app"]);
+  // Escape and letting go outside leave it where it was, and Undo puts it back.
+  const from = await middle(goal("cello"));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y + 60, { steps: 5 });
+  await page.screenshot({ path: "test-results/goal-drag.png" });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  expect((await list()).later).toEqual(["cello"]);
+  await drag("run", goal("cello"));
+  expect(await list()).toEqual({ active: ["stats", "app"], later: ["run", "cello"], done: ["climb"] });
+  await page.keyboard.press("Control+z");
+  expect((await list()).active).toEqual(["run", "stats", "app"]);
+  // The keyboard does the same, and it all survives a restart.
+  await goal("app").getByRole("link").focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  expect(await list()).toEqual({ active: ["run", "stats"], later: ["app", "cello"], done: ["climb"] });
+  await expect(goal("app").getByRole("link")).toBeFocused();
+  page = await restart(page, "#/goals");
+  expect(await list()).toEqual({ active: ["run", "stats"], later: ["app", "cello"], done: ["climb"] });
+  await goal("run").getByRole("link").click();
+  await expect(page).toHaveURL(/goal\/run/);
+});
+
+test("A5 Add sits with the unscheduled tasks", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  await expect(add).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Unscheduled" }).getByRole("button", { name: "Add", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/add-closed.png" });
+  await add.click();
+  await page.keyboard.type("Buy a new rope #climb");
+  await page.screenshot({ path: "test-results/add-open.png" });
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-list="unscheduled"]')).toContainText("Buy a new rope");
+  // With the sidebar hidden, a stand-in in the toolbar and the N key both open the same box.
+  for (const open of [() => add.click(), () => page.keyboard.press("n")]) {
+    await page.getByRole("button", { name: "Hide Sidebar" }).click();
+    await expect(add).toHaveCount(1);
+    await open();
+    await expect(page.locator(".sidebar").getByRole("textbox", { name: "Add a task" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
 });

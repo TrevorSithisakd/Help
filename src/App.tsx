@@ -4,7 +4,8 @@ import { Icon } from "./components/bits";
 import { Sidebar } from "./components/Sidebar";
 import { move, Toolbar } from "./components/Toolbar";
 import { Carry, Day, Grid } from "./pages/Calendar";
-import { GoalPage, GoalsPage } from "./pages/GoalPage";
+import { GoalPage } from "./pages/GoalPage";
+import { GoalsPage } from "./pages/GoalsPage";
 import { ItemPage } from "./pages/ItemPage";
 import { Month } from "./pages/Month";
 import { addDays, monthName, today, weekday, weekOf } from "./planner/dates";
@@ -88,7 +89,7 @@ export function App() {
       const at = "date" in r ? r : null;
       if (k === "escape" && !at) back();
       else if (k === "t") go({ page: at?.page ?? "week", date: today() });
-      else if (k === "n") (e.preventDefault(), at ? 0 : go({ page: "week", date: today() }), setUi({ adding: true }));
+      else if (k === "n") (e.preventDefault(), at ? 0 : go({ page: "week", date: today() }), setUi({ sidebar: true, adding: true }));
       else if (at && k === "arrowleft") move(at, -1);
       else if (at && k === "arrowright") move(at, 1);
       else if (at && (k === "d" || k === "w" || k === "m")) go({ page: ({ d: "day", w: "week", m: "month" } as Record<string, View>)[k], date: at.date });
