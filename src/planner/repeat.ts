@@ -1,4 +1,4 @@
-import type { Repeat } from "../data/types";
+import type { Item, Repeat } from "../data/types";
 import { addDays, addMonths, daysBetween } from "./dates";
 
 const step = (r: Repeat) => (r.freq === "week" ? 7 : 1) * r.every;
@@ -21,6 +21,16 @@ export function datesBetween(first: string, r: Repeat, from: string, to: string,
     if (d > last) return out;
     if (d >= from && d >= first && !skip.includes(d)) out.push(d);
   }
+}
+
+/** Repeating tasks are made on their day. These are the ones still to come, by day, so they can be announced ahead. */
+export function comingTasks(all: Iterable<Item>, from: string, to: string) {
+  const out: { item: Item; on: string }[] = [];
+  for (const i of all) {
+    if (i.kind !== "task" || !i.repeat || i.next || !i.date || (i.deleted && !i.skip.length)) continue;
+    for (let d = nextDate(i.date, i.repeat); d <= to; d = nextDate(d, i.repeat)) if (d >= from) out.push({ item: i, on: d });
+  }
+  return out;
 }
 
 export const repeatLabel = (r: Repeat | null) =>

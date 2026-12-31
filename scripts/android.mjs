@@ -1,6 +1,6 @@
 /** Makes the Android project in src-tauri/gen/android, then adds what the app needs. Needs the Android SDK and NDK. */
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const run = (c) => execSync(c, { stdio: "inherit" });
 run("npx tauri android init --ci");
@@ -16,4 +16,18 @@ const edit = (file, from, to) => {
 // The planner stays on the phone: Android must not copy it to a Google account.
 edit(`${main}/AndroidManifest.xml`, "<application", '<application\n        android:allowBackup="false"\n        android:fullBackupContent="false"');
 edit(`${main}/AndroidManifest.xml`, "<application", '<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />\n    <application');
+const uses = (name, more = "") => `<uses-permission android:name="android.permission.${name}"${more} />\n    `;
+edit(`${main}/AndroidManifest.xml`, "<application", `${uses("POST_NOTIFICATIONS")}${uses("USE_EXACT_ALARM")}${uses("SCHEDULE_EXACT_ALARM", ' android:maxSdkVersion="32"')}${uses("RECEIVE_BOOT_COMPLETED")}<application`);
+edit(`${main}/AndroidManifest.xml`, "</application>", `    <receiver android:name=".ReminderAlarm" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+    </application>`);
+mkdirSync(`${main}/res/drawable`, { recursive: true });
+writeFileSync(`${main}/res/drawable/ic_reminder.xml`, readFileSync("scripts/ic_reminder.xml", "utf8"));
+writeFileSync(`${main}/java/planner/help/phone/Reminders.kt`, readFileSync("scripts/Reminders.kt", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/MainActivity.kt`, readFileSync("scripts/MainActivity.kt", "utf8"));

@@ -1,7 +1,5 @@
 name: Android app
 on:
-  push:
-    branches: [phone]
   # The release (windows.yml) builds the phone app through here.
   workflow_call:
     outputs:

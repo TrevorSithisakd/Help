@@ -1,12 +1,15 @@
 import { useId, useRef, useState } from "react";
 import { edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
-import type { Energy, Freq, Item } from "../data/types";
+import type { Energy, Freq, Importance, Item } from "../data/types";
 import { addDays, daysBetween, shortDate, today, weekOf } from "../planner/dates";
 import { safeUrl, siteName } from "../planner/links";
 import { NO_GOAL } from "../planner/select";
 import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
+import { AlertsField } from "../components/AlertsField";
+import { IMPORTANCE, usualFor } from "../planner/alerts";
+import { settings } from "../data/settings";
 import { DateField, EndField, LengthField, TimeField } from "../components/pickers";
 import { Notes } from "../components/Notes";
 import { openLink, phone } from "../desktop";
@@ -117,7 +120,7 @@ function Links({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
 
 export function ItemPage({ id, on }: { id: string; on: string | null }) {
   useStore();
-  const ids = { date: useId(), time: useId(), end: useId(), mins: useId(), until: useId(), when: useId(), scope: useId() };
+  const ids = { date: useId(), time: useId(), end: useId(), mins: useId(), until: useId(), when: useId(), scope: useId(), alerts: useId() };
   const [scope, setScope] = useState<Scope>("one");
   /** Set once an edit has split this event from its series, until the address catches up. */
   const split = useRef<string | null>(null);
@@ -190,6 +193,8 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
               </>
             )}
             <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />
+            <Choice label="Importance" value={i.importance ?? "normal"} onChange={(v) => save({ importance: v as Importance })} options={IMPORTANCE} />
+            <div><label htmlFor={ids.alerts}>Reminders</label><AlertsField id={ids.alerts} value={i.alerts} usual={usualFor(i, settings().alerts)} allDay={i.start === null} onChange={(alerts) => save({ alerts })} /></div>
             {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}
             {task && <div><label htmlFor={ids.when}>Done when</label><DraftInput id={ids.when} label="Done when" className="field" placeholder="What finished looks like" value={i.doneWhen} save={(doneWhen) => save({ doneWhen }, "when")} /></div>}
           </div>

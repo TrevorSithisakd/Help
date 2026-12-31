@@ -1,11 +1,15 @@
 package planner.help.phone
 
+import android.content.Intent
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -14,6 +18,9 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : TauriActivity() {
   @Volatile private var top = 0
   @Volatile private var bottom = 0
+  /** The page of the notification that was pressed, until the screen has asked for it. */
+  @Volatile private var page = ""
+  private var web: WebView? = null
 
   /** Many phones ignore messages sent to the whole network unless an app asks for them. The PC finds the phone that way. */
   private val ears by lazy {
@@ -23,6 +30,7 @@ class MainActivity : TauriActivity() {
   override fun onResume() {
     super.onResume()
     runCatching { ears.acquire() }
+    tell("phone-notify")
   }
 
   override fun onPause() {
@@ -33,13 +41,41 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    if (savedInstanceState == null) page = intent?.getStringExtra("go") ?: ""
+  }
+
+  private fun tell(event: String) { web?.evaluateJavascript("dispatchEvent(new Event('$event'))", null) }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    intent.getStringExtra("go")?.let { page = it; tell("phone-open") }
+  }
+
+  override fun onRequestPermissionsResult(code: Int, names: Array<out String>, results: IntArray) {
+    super.onRequestPermissionsResult(code, names, results)
+    tell("phone-notify")
+  }
+
+  /** Android shows its own question twice at most. After that, only its settings page can turn notifications on. */
+  private fun askToNotify() {
+    val name = "android.permission.POST_NOTIFICATIONS"
+    val saved = getSharedPreferences("reminders", MODE_PRIVATE)
+    if (Build.VERSION.SDK_INT >= 33 && (!saved.getBoolean("asked", false) || shouldShowRequestPermissionRationale(name))) {
+      saved.edit().putBoolean("asked", true).apply()
+      requestPermissions(arrayOf(name), 7)
+    } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
   }
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    web = webView
     webView.addJavascriptInterface(object {
       @JavascriptInterface fun top() = top
       @JavascriptInterface fun bottom() = bottom
+      @JavascriptInterface fun remind(list: String) = Reminders.set(applicationContext, list)
+      @JavascriptInterface fun canNotify() = NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
+      @JavascriptInterface fun askNotify() = runOnUiThread { askToNotify() }
+      @JavascriptInterface fun opened(): String = page.also { page = "" }
       /** Dark text on a light page, and the other way round, also when the app's theme differs from the phone's. */
       @JavascriptInterface fun light(on: Boolean) = runOnUiThread {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on }
