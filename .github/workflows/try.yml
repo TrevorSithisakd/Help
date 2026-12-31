@@ -7,28 +7,18 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 6
     steps:
+      - uses: actions/checkout@v4
+      - run: cd try; cargo build -q
       - shell: powershell
         run: |
           $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
           $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
-          (Get-CimInstance Win32_OperatingSystem).Caption
-          Get-Service *wpn* | Format-Table Name, Status | Out-String
-          Get-Process explorer -ErrorAction SilentlyContinue | Out-String
-          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications -ErrorAction SilentlyContinue | Out-String
           $M = [Windows.UI.Notifications.ToastNotificationManager]
           function Doc($t) { $d = New-Object Windows.Data.Xml.Dom.XmlDocument; $d.LoadXml("<toast activationType=`"protocol`" launch=`"help-planner:settings`"><visual><binding template=`"ToastGeneric`"><text>$t</text><text>b</text></binding></visual></toast>"); $d }
           function Seen($id) { try { @($M::History.GetHistory($id)).Count } catch { "$_" } }
-          foreach ($id in 'planner.try.one', 'planner.try.two') {
-            $null = New-Item "HKCU:\Software\Classes\AppUserModelId\$id" -Force
-            $null = New-ItemProperty "HKCU:\Software\Classes\AppUserModelId\$id" DisplayName -Value Help -Force
-          }
-          $ps = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
-          $null = New-ItemProperty "HKCU:\Software\Classes\AppUserModelId\planner.try.two" CustomActivator -Value '{5F6A2B7C-1D3E-4F50-8A9B-0C1D2E3F4A5B}' -Force
-          $k = "HKCU:\Software\Classes\AppUserModelId\"
-          foreach ($id in 'planner.try.quiet', 'planner.try.kept', 'planner.try.none') { $null = New-Item "$k$id" -Force; $null = New-ItemProperty "$k$id" DisplayName -Value 'Try' -Force
-            $n = $M::CreateToastNotifier($id)
-            if ($id -ne 'planner.try.none') { $q = [Windows.UI.Notifications.ToastNotification]::new((Doc 'first')); $q.SuppressPopup = $true; $q.Tag = 'first'; $q.Group = 'first'; $n.Show($q) }
-            if ($id -eq 'planner.try.quiet') { $M::History.Remove('first', 'first', $id) }
-            $n.AddToSchedule([Windows.UI.Notifications.ScheduledToastNotification]::new((Doc 'planned'), [DateTimeOffset]::Now.AddSeconds(8))) }
-          Start-Sleep 14
-          foreach ($id in 'planner.try.quiet', 'planner.try.kept', 'planner.try.none') { "RESULT $id : " + (($M::History.GetHistory($id) | ForEach-Object { $_.Content.InnerText }) -join ',') }
+          function Kid($code) { Start-Process powershell -NoNewWindow -ArgumentList '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))) }
+          Start-Process -NoNewWindow try\target\debug\wchk.exe 'rust.stays 15000'
+          Start-Process -NoNewWindow try\target\debug\wchk.exe 'rust.leaves 500'
+          Start-Sleep 13
+          foreach ($id in 'rust.stays', 'rust.leaves') { "RESULT $id : left $(@($M::CreateToastNotifier($id).GetScheduledToastNotifications()).Count) seen " + (($M::History.GetHistory($id) | ForEach-Object { $_.Content.InnerText }) -join ',') }
+          Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 80 | Where-Object { $_.Id -notin 1267,1268,1223,1225,1257 -and $_.Message -match 'rust|ndpoint|oast|submitted|local' } | ForEach-Object { "EV $($_.TimeCreated.ToString('ss.fff')) $($_.Id) $($_.Message)" -replace "`r?`n", ' ' }
