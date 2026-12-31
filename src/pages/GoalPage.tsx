@@ -4,6 +4,7 @@ import { newId, useStore } from "../data/store";
 import type { GoalStatus, Milestone } from "../data/types";
 import { addDays, daysBetween, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
 import { href } from "../router";
+import { phone } from "../desktop";
 import { DateField } from "../components/pickers";
 import { Bar, Check, Choice, DraftArea, DraftInput, goalName, Icon, titleOf } from "../components/bits";
 
@@ -20,7 +21,7 @@ export function GoalPage({ id }: { id: string }) {
   const [newTask, setNewTask] = useState(false);
   const g = s.goals.get(id);
   const tasks = useMemo(() => [...s.items.values()].filter((i) => i.goal === id && !i.deleted && i.kind === "task").sort((a, b) => Number(a.done) - Number(b.done) || (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.rank - b.rank), [s.version, id]);
-  if (!g || g.deleted) return <main className="page"><article><p className="dim">This goal was deleted. Press Ctrl+Z to bring it back.</p></article></main>;
+  if (!g || g.deleted) return <main className="page"><article><p className="dim">This goal was deleted.{phone ? "" : " Press Ctrl+Z to bring it back."}</p></article></main>;
   const w = goalWeek(id);
   const wk = weekOf(today());
   const full = g.status !== "active" && activeGoals().length >= MAX_ACTIVE;

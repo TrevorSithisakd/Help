@@ -7,7 +7,7 @@ import { dayTasks, occurrences, type Occ } from "../planner/select";
 import { href, scrolls } from "../router";
 import { useUi } from "../ui";
 import { Check, Extras, goalClass, goalName, Icon, titleOf } from "../components/bits";
-import { minutesAt, SNAP, snap, startDrag, useDrag } from "../components/drag";
+import { minutesAt, SNAP, snap, startDrag, useDrag, whenHeld } from "../components/drag";
 import { addAt, DraftName, pressIsFree } from "../components/Draft";
 import { QuickAdd, TaskRow } from "../components/TaskRow";
 
@@ -105,8 +105,10 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
     const y0 = e.clientY;
     const free = pressIsFree();
     const start = snap(minutesAt(col, y0));
+    let held = false;
+    whenHeld(e, () => (held = true));
     const move = (ev: PointerEvent) => {
-      if (Math.abs(ev.clientY - y0) < 4 && b === a) return;
+      if (!held || (Math.abs(ev.clientY - y0) < 4 && b === a)) return;
       ev.preventDefault();
       b = Math.max(0, Math.min(1440, snap(minutesAt(col, ev.clientY))));
       setMake({ a: start, b, naming: false });
@@ -114,6 +116,7 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
     const stop = () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", stop);
     };
     const up = () => {
       stop();
@@ -122,6 +125,7 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
+    addEventListener("pointercancel", stop);
   };
   const finish = (title: string | null) => {
     if (make && title !== null) addItem({ kind: "event", title: title.trim(), date: day, start: from!, mins: to! - from! });

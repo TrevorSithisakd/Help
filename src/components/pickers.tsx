@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { addDays, addMonths, dayNum, duration, isDate, longDate, monthName, monthOf, nowMins, time, today, weekOf } from "../planner/dates";
+import { addDays, addMonths, dayNum, duration, isDate, longDate, monthName, monthOf, nowMins, shortDate, time, today, weekOf } from "../planner/dates";
+import { phone } from "../desktop";
 import { typedLength, typedTime } from "../planner/typed";
 import { Icon, Pop } from "./bits";
 
@@ -10,11 +11,11 @@ export function DateField({ id, value, min, onChange }: { id: string; value: str
   const picked = () => (setOpen(false), input.current?.focus());
   return (
     <div className="anchor pick">
-      <input ref={input} id={id} type="date" className="field" value={value} min={min} onChange={(e) => onChange(e.target.value)} onClick={() => setOpen("mouse")}
+      {phone ? <input ref={input} id={id} type="text" inputMode="none" readOnly className="field" placeholder="None" value={isDate(value) ? shortDate(value) + (value.slice(0, 4) === today().slice(0, 4) ? "" : ` ${value.slice(0, 4)}`) : ""} onClick={() => setOpen("mouse")} /> : <input ref={input} id={id} type="date" className="field" value={value} min={min} onChange={(e) => onChange(e.target.value)} onClick={() => setOpen("mouse")}
         onKeyDown={(e) => {
           if (e.key === " " || e.key === "F4" || (e.altKey && e.key === "ArrowDown")) (e.preventDefault(), setOpen("keys"));
           if (e.key === "Enter" || e.key === "Tab") setOpen(false);
-        }} />
+        }} />}
       <button type="button" className="icon-btn dim" aria-label="Open Calendar" title="Open Calendar" aria-haspopup="dialog" aria-expanded={!!open} onClick={() => setOpen(open ? false : "keys")}><Icon n="calendar" size={15} /></button>
       {open && <Pop close={() => setOpen(false)} label="Calendar" left><Month value={value} min={min} enter={open === "keys"} pick={(d) => (onChange(d), picked())} /></Pop>}
     </div>

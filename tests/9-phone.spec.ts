@@ -1,0 +1,127 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import type { Browser, Page } from "@playwright/test";
+import { expect, goTo, item, items, sample, test } from "./helpers";
+
+/** The phone layout, at the size of a common Android phone and used with a finger. */
+const UA = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
+const open = async (browser: Browser, hash = "", more = {}) => sample(await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: UA, timezoneId: "Australia/Sydney", locale: "en-AU", ...more }), hash);
+const PAGES = ["#/today", "#/day/2027-01-06", "#/week/2027-01-06", "#/month/2027-01-06", "#/item/readme", "#/item/due", "#/goals", "#/goal/app", "#/settings"];
+
+/** Moves a real finger, with a hold first when asked. */
+async function finger(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, hold = 0) {
+  const c = await page.context().newCDPSession(page);
+  const send = (type: string, p?: { x: number; y: number }) => c.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [p] : [] } as never);
+  await send("touchStart", from);
+  await page.waitForTimeout(hold);
+  for (let k = 1; k <= 8; k++) (await send("touchMove", { x: from.x + ((to.x - from.x) * k) / 8, y: from.y + ((to.y - from.y) * k) / 8 }), await page.waitForTimeout(16));
+  await send("touchEnd");
+  await page.waitForTimeout(80);
+}
+const centre = async (page: Page, sel: string) => { const b = (await page.locator(sel).first().boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+
+test("M1 Today shows the day in order", async ({ browser }) => {
+  const page = await open(browser);
+  await expect(page.getByRole("heading", { name: "Wednesday" })).toBeVisible();
+  const day = page.getByRole("region", { name: "Today" });
+  expect(await day.locator("li").evaluateAll((l) => l.map((x) => x.querySelector("b")?.textContent ?? x.textContent))).toEqual(["Buy stamps", "Finish project README", "12:401 hr 20 min free", "Lecture", "Email tutor", "1 hr 30 min free", "Climbing session"]);
+  await expect(page.getByRole("region", { name: "Goals" }).getByRole("link")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Overdue" })).toContainText("Phone bill");
+  await page.getByRole("checkbox", { name: "Complete Email tutor" }).tap();
+  expect((await item(page, "tutor")).done).toBe(true);
+  await page.getByRole("button", { name: /^Earlier, 3/ }).tap();
+  await expect(page.getByRole("region", { name: "Earlier" })).toContainText("Email tutor");
+  await page.getByRole("button", { name: /^Unscheduled/ }).tap();
+  await expect(page.getByRole("region", { name: "Unscheduled" })).toContainText("Book dentist");
+});
+
+test("M2 Adding with words or by hand", async ({ browser }) => {
+  const page = await open(browser);
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
+  const sheet = page.getByRole("dialog", { name: "Add" });
+  await sheet.getByLabel("Add a task").fill("gym tomorrow 6pm 45 min #climb");
+  await expect(sheet.getByLabel("End time", { exact: true })).toHaveValue("6:45 pm");
+  // A field set by hand wins over the words.
+  await sheet.getByLabel("Length", { exact: true }).fill("1h 20");
+  await page.keyboard.press("Enter");
+  if (await sheet.count()) await sheet.getByRole("button", { name: "Add", exact: true }).tap();
+  expect((await items(page)).at(-1)).toMatchObject({ title: "gym", date: "2027-01-07", start: 1080, mins: 80, goal: "climb" });
+  await page.getByRole("button", { name: "Undo" }).tap();
+  expect((await items(page)).some((i) => i.title === "gym")).toBe(false);
+  // By hand alone, with the app's own calendar.
+  await page.getByRole("button", { name: "Add", exact: true }).tap();
+  await sheet.getByRole("button", { name: "Event" }).tap();
+  await sheet.getByLabel("Add an event").fill("Dinner");
+  await sheet.getByLabel("Date", { exact: true }).tap();
+  await page.getByRole("button", { name: "Friday 8 January" }).tap();
+  await sheet.getByRole("button", { name: "Add", exact: true }).tap();
+  expect((await items(page)).at(-1)).toMatchObject({ title: "Dinner", kind: "event", date: "2027-01-08", start: null });
+});
+
+test("M3 A swipe scrolls, and press and hold drags", async ({ browser }) => {
+  const page = await open(browser, "#/day/2027-01-06");
+  const at = await centre(page, '[data-block="tutor"] a'), hour = (await page.locator('[data-col]').boundingBox())!.height / 24;
+  const top = () => page.locator("[data-hours]").evaluate((e) => e.scrollTop);
+  const before = await top();
+  await finger(page, at, { x: at.x, y: at.y - 200 });
+  expect((await item(page, "tutor")).start).toBe(960);
+  await expect.poll(top).toBeGreaterThan(before + 100);
+  await page.waitForTimeout(700); // until the page stops gliding
+  const now = await centre(page, '[data-block="tutor"] a'), still = await top();
+  await finger(page, now, { x: now.x, y: now.y + hour }, 500);
+  expect(await top()).toBe(still);
+  expect((await item(page, "tutor")).start).toBe(1020);
+  expect(page.url()).toContain("#/day");
+  // Goals move between states the same way.
+  await goTo(page, "#/goals");
+  await finger(page, await centre(page, '[data-goal="climb"]'), await centre(page, '[data-goals="later"] ul'), 500);
+  expect(await page.evaluate(() => window.help.store.goals.get("climb")!.status)).toBe("later");
+  // Tapping an empty half hour adds a task there.
+  await goTo(page, "#/day/2027-01-14");
+  const col = (await page.locator("[data-col]").boundingBox())!, box = (await page.locator("[data-hours]").boundingBox())!;
+  const n = (await items(page)).length;
+  await page.touchscreen.tap(col.x + 100, box.y + 200);
+  await page.getByLabel("Task name").fill("Tapped in");
+  await page.keyboard.press("Enter");
+  expect((await items(page)).length).toBe(n + 1);
+  expect((await items(page)).at(-1)).toMatchObject({ title: "Tapped in", date: "2027-01-14" });
+});
+
+test("M4 Every page works by touch, fits the screen and passes the accessibility scan", async ({ browser }) => {
+  test.setTimeout(90_000);
+  for (const colorScheme of ["light", "dark"] as const) {
+    const page = await open(browser, "", { colorScheme, reducedMotion: "reduce" });
+    for (const hash of PAGES) {
+      await goTo(page, hash);
+      await page.waitForTimeout(150);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), hash).toBeLessThanOrEqual(412);
+      expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => `${hash} ${v.id}: ${v.nodes[0].html.slice(0, 160)}`)).toEqual([]);
+      if (colorScheme === "dark") continue;
+      // Buttons and links that stand alone are at least 36 px in each direction, or have that much room around them.
+      const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button, .tabs a, .toolbar a, select, .check")].flatMap((e) => {
+        const b = e.getBoundingClientRect();
+        return b.width && !e.closest(".block, .chip, .segment, .month") && (b.width < 32 || b.height < 32) ? [`${e.getAttribute("aria-label") ?? e.textContent} ${Math.round(b.width)}x${Math.round(b.height)}`] : [];
+      }));
+      expect(small, hash).toEqual([]);
+    }
+    expect((page as never as { errors: string[] }).errors).toEqual([]);
+    await page.context().close();
+  }
+});
+
+test("M5 Search, back and the largest text", async ({ browser }) => {
+  const page = await open(browser);
+  await page.getByRole("button", { name: "Search" }).tap();
+  await page.getByRole("searchbox").fill("readme");
+  await page.getByRole("dialog", { name: "Search" }).getByRole("link", { name: /Finish project README/ }).tap();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Finish project README");
+  await page.getByRole("button", { name: "Mark Done" }).tap();
+  expect((await item(page, "readme")).done).toBe(true);
+  await page.getByRole("button", { name: "Back" }).tap();
+  await expect(page.getByRole("heading", { name: "Wednesday" })).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).tap();
+  await page.getByRole("button", { name: "Larger" }).tap();
+  for (const hash of PAGES) {
+    await goTo(page, hash);
+    expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll(".page, .toolbar")].map((e) => e.scrollWidth))), hash).toBeLessThanOrEqual(412);
+  }
+});

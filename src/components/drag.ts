@@ -40,9 +40,39 @@ export function withScope(i: Item, on: string | null, verb: string, run: (s: Sco
   });
 }
 
+/** True while something is held on a touch screen, so the page under it must not scroll. */
+let holding = false;
+document.addEventListener("touchmove", (e) => holding && e.preventDefault(), { passive: false });
+document.addEventListener("contextmenu", (e) => holding && e.preventDefault());
+/**
+ * A mouse can drag straight away. A finger has to press and hold first, because a quick swipe scrolls.
+ * Runs `begin` at once for a mouse, and after a short hold for a finger that stays still.
+ */
+export function whenHeld(e: React.PointerEvent, begin: () => void) {
+  if (e.pointerType !== "touch") return begin();
+  const { clientX: x, clientY: y } = e;
+  const timer = setTimeout(() => {
+    holding = true;
+    navigator.vibrate?.(12);
+    begin();
+  }, 380);
+  const stray = (ev: PointerEvent) => !holding && Math.hypot(ev.clientX - x, ev.clientY - y) > 8 && end();
+  const end = () => {
+    clearTimeout(timer);
+    holding = false;
+    for (const t of ["pointerup", "pointercancel"]) removeEventListener(t, end);
+    removeEventListener("pointermove", stray);
+  };
+  for (const t of ["pointerup", "pointercancel"]) addEventListener(t, end);
+  addEventListener("pointermove", stray);
+}
+
 export function startDrag(e: React.PointerEvent, item: Item, on: string | null, mode: "move" | "resize", grab = 0) {
   if (e.button !== 0) return;
   const { clientX: x0, clientY: y0 } = e;
+  whenHeld(e, () => beginDrag(x0, y0, item, on, mode, grab));
+}
+function beginDrag(x0: number, y0: number, item: Item, on: string | null, mode: "move" | "resize", grab: number) {
   let live = false;
   let scroller: HTMLElement | null = null;
   let last = { x: x0, y: y0 };

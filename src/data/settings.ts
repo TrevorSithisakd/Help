@@ -1,9 +1,11 @@
+import { phone } from "../desktop";
 import { store } from "./store";
 import type { Settings } from "./types";
 
 const ME = "me";
 const DEFAULTS: Settings = { id: ME, name: "", photo: null, theme: "system", textSize: "default", deleted: false };
-const SIZE = { default: "", large: "112.5%", larger: "125%" };
+/** The text styles are Apple's Mac sizes. At 131% they match its phone sizes. */
+const SIZE = phone ? { default: "131.25%", large: "146%", larger: "160%" } : { default: "", large: "112.5%", larger: "125%" };
 
 export const settings = (): Settings => store.settings.get(ME) ?? DEFAULTS;
 /** Settings show their effect at once and are easy to set back, so Ctrl+Z leaves them alone. */
@@ -26,6 +28,7 @@ export async function setPhoto(file: Blob) {
 export function showAppearance() {
   const { theme, textSize } = settings();
   const root = document.documentElement;
+  root.classList.toggle("phone", phone);
   if (theme === "system") delete root.dataset.theme;
   else root.dataset.theme = theme;
   if (root.dataset.size !== textSize) {

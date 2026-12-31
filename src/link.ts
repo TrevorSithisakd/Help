@@ -122,6 +122,7 @@ export async function startLink(w = wire) {
       await keep({ key, address: "", device: null, at: null });
       await wire!.wait([key]);
       setUi({ offer: null });
+      paired!.at = new Date().toISOString();
       show("ok");
       toast("Your PC is connected");
     });

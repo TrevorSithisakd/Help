@@ -9,7 +9,7 @@ import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
 import { DateField, EndField, LengthField, TimeField } from "../components/pickers";
 import { Notes } from "../components/Notes";
-import { openLink } from "../desktop";
+import { openLink, phone } from "../desktop";
 
 const REPEATS: [string, string][] = [["", "Never"], ["day1", "Every day"], ["week1", "Every week"], ["week2", "Every 2 weeks"], ["month1", "Every month"], ["year1", "Every year"]];
 
@@ -122,7 +122,7 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
   /** Set once an edit has split this event from its series, until the address catches up. */
   const split = useRef<string | null>(null);
   const i = store.items.get(id);
-  if (!i || i.deleted) return <main className="page"><article><p className="dim">This card was deleted. Press Ctrl+Z to bring it back.</p></article></main>;
+  if (!i || i.deleted) return <main className="page"><article><p className="dim">This card was deleted.{phone ? "" : " Press Ctrl+Z to bring it back."}</p></article></main>;
   const series = !!i.repeat && i.kind === "event" && !!on;
   const date = series ? on : i.date;
   const task = i.kind === "task";

@@ -10,6 +10,8 @@ import { ItemPage } from "./pages/ItemPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { Month } from "./pages/Month";
 import { addDays, monthName, today, weekday, weekOf } from "./planner/dates";
+import { phone } from "./desktop";
+import { PhoneApp } from "./phone/PhoneApp";
 import { back, go, parse, setLastView, useHash, visit, type View } from "./router";
 import { getUi, setUi, toast, useUi } from "./ui";
 
@@ -32,7 +34,7 @@ export function undo() {
   toast(what ? `Undid: ${what}` : "Nothing to undo");
 }
 
-function Dialog() {
+export function Dialog() {
   const { ask } = useUi();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -63,7 +65,7 @@ function Dialog() {
   );
 }
 
-export function App() {
+function DesktopApp() {
   const route = parse(useHash());
   const ui = useUi();
   const room = useRoom();
@@ -125,3 +127,5 @@ export function App() {
     </div>
   );
 }
+
+export const App = phone ? PhoneApp : DesktopApp;

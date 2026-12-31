@@ -6,11 +6,13 @@ import { shortDate } from "../planner/dates";
 import { href } from "../router";
 import { toast } from "../ui";
 import { goalName } from "../components/bits";
+import { whenHeld } from "../components/drag";
+import { phone } from "../desktop";
 import { LABEL } from "./GoalPage";
 
 type Held = { id: string; x: number; y: number; over: GoalStatus | null; before: string | null };
 const STATES: GoalStatus[] = ["active", "later", "done"];
-const HINT: Record<GoalStatus, string> = { active: "Drag a goal here to work on it now", later: "Drag a goal here to save it for later", done: "Drag a goal here when you’ve reached it" };
+const HINT: Record<GoalStatus, string> = { active: phone ? "Hold and drag a goal here to work on it now" : "Drag a goal here to work on it now", later: phone ? "Hold and drag a goal here to save it for later" : "Drag a goal here to save it for later", done: phone ? "Hold and drag a goal here when you’ve reached it" : "Drag a goal here when you’ve reached it" };
 
 export function GoalsPage() {
   useStore();
@@ -30,6 +32,9 @@ export function GoalsPage() {
   const lift = (e: React.PointerEvent, g: Goal) => {
     if (e.button !== 0) return;
     const { clientX: x0, clientY: y0 } = e;
+    whenHeld(e, () => begin(g, x0, y0));
+  };
+  const begin = (g: Goal, x0: number, y0: number) => {
     let now: Held | null = null;
     const move = (ev: PointerEvent) => {
       const { clientX: x, clientY: y } = ev;
@@ -82,8 +87,8 @@ export function GoalsPage() {
 
   return (
     <main className="page"><article>
-      <h1 className="t-large">All Goals</h1>
-      {!all.length && <p className="dim">No goals yet. Add one from the sidebar.</p>}
+      {!phone && <h1 className="t-large">All Goals</h1>}
+      {!all.length && <p className="dim">No goals yet. {phone ? "Tap + to add one." : "Add one from the sidebar."}</p>}
       {all.length > 0 && STATES.map((st) => {
         const list = all.filter((g) => g.status === st);
         const over = held?.over === st;

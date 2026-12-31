@@ -34,7 +34,7 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="set-row">
-          <div className="about"><b>Name</b><span className="t-callout dim">Your name and picture show in the sidebar{canLink() ? " and travel to your other device when you sync." : " and stay on this computer."}</span></div>
+          <div className="about"><b>Name</b><span className="t-callout dim">{phone ? "Your name and picture show at the top of Today" : "Your name and picture show in the sidebar"}{canLink() ? " and go to your other device when you sync." : " and stay on this device."}</span></div>
           <DraftInput label="Name" className="set-name" placeholder="Your name" maxLength={60} autoComplete="off" value={s.name} save={(name) => setSettings({ name })} />
         </div>
       </section>
