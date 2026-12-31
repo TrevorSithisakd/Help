@@ -1,0 +1,21 @@
+import { useSyncExternalStore } from "react";
+import { NO_FILTER, type Filter } from "./planner/select";
+
+/** Short-lived screen state that isn't part of the saved data. */
+type Ui = { filter: Filter; toast: { text: string; undo: boolean; id: number } | null; sidebar: boolean | null; adding: boolean; ask: Ask | null };
+export type Ask = { title: string; text: string; choices: { label: string; danger?: boolean; pick: () => void }[] };
+let ui: Ui = { filter: NO_FILTER, toast: null, sidebar: null, adding: false, ask: null };
+const listeners = new Set<() => void>();
+export const setUi = (p: Partial<Ui>) => {
+  ui = { ...ui, ...p };
+  listeners.forEach((l) => l());
+};
+export const getUi = () => ui;
+export const useUi = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), () => ui);
+
+let n = 0;
+export function toast(text: string, undo = false) {
+  const id = ++n;
+  setUi({ toast: { text, undo, id } });
+  setTimeout(() => ui.toast?.id === id && setUi({ toast: null }), 7000);
+}

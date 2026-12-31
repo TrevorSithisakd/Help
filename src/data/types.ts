@@ -1,0 +1,58 @@
+export type Freq = "day" | "week" | "month" | "year";
+export type Repeat = { freq: Freq; every: number; /** Day of month the series started on, so 31 Jan goes to 28 Feb then 31 Mar. */ day?: number };
+export type Energy = "low" | "medium" | "high";
+export type Subtask = { id: string; title: string; done: boolean };
+export type Link = { id: string; url: string; title: string };
+export type Milestone = { id: string; title: string; /** Monday of its week */ week: string | null; done: boolean };
+
+/** A task or an event. Dates are local "YYYY-MM-DD" and times are minutes after midnight, so 9 am stays 9 am across clock changes. */
+export type Item = {
+  id: string;
+  kind: "task" | "event";
+  title: string;
+  goal: string | null;
+  date: string | null;
+  /** Last day of an all-day item that covers several days */
+  end: string | null;
+  start: number | null;
+  mins: number;
+  done: boolean;
+  doneAt: string | null;
+  energy: Energy | null;
+  doneWhen: string;
+  notes: string;
+  rank: number;
+  repeat: Repeat | null;
+  /** Last day a repeating event may fall on */
+  until: string | null;
+  /** Days removed from a repeating event */
+  skip: string[];
+  /** The next copy made when a repeating task was completed */
+  next: string | null;
+  subtasks: Subtask[];
+  links: Link[];
+  created: string;
+  deleted: boolean;
+};
+
+export type GoalStatus = "active" | "later" | "done";
+export type Colour = "blue" | "purple" | "green" | "orange" | "pink" | "teal";
+export type Goal = {
+  id: string;
+  name: string;
+  colour: Colour;
+  measure: string;
+  due: string | null;
+  why: string;
+  status: GoalStatus;
+  milestones: Milestone[];
+  rank: number;
+  created: string;
+  deleted: boolean;
+};
+
+export type Tables = { items: Item; goals: Goal };
+export type Table = keyof Tables;
+
+/** One field of one record changing. Replaying these in order rebuilds the database. */
+export type Change = { seq: number; at: string; device: string; tbl: Table; row: string; field: string; value: string };

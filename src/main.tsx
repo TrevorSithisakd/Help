@@ -1,0 +1,26 @@
+import "@fontsource-variable/inter";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { setStore, Store, store } from "./data/store";
+import { beforeClose, desktop } from "./desktop";
+import "./design/tokens.css";
+import "./design/styles.css";
+
+const root = createRoot(document.getElementById("root")!);
+try {
+  const driver = desktop ? await (await import("./data/desktop")).desktopDriver() : await (await import("./data/browser")).browserDriver();
+  setStore(new Store(driver));
+  await store.load();
+  const finish = () => {
+    store.settle();
+    return store.flush();
+  };
+  addEventListener("pagehide", () => void finish());
+  addEventListener("visibilitychange", () => document.hidden && void finish());
+  if (desktop) await beforeClose(finish);
+  // The automated checks fill the database through the same store the app uses. Left out of normal builds.
+  if (import.meta.env.VITE_CHECKS) (window as never as Record<string, unknown>).help = await import("./checks");
+  root.render(<App />);
+} catch (e) {
+  root.render(<div role="alert" style={{ padding: "2rem" }}><h1 className="t-title2">Help couldn’t open your planner</h1><p>Your data hasn’t been changed. Close the app and open it again. If this keeps happening, send this message to whoever looks after the app:</p><p>{String(e)}</p></div>);
+}

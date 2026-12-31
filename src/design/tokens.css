@@ -1,0 +1,72 @@
+/* Every colour in the app lives here. Nothing else may hold a colour value (check D4). */
+:root {
+  color-scheme: light dark;
+  --label: #000;
+  --label-2: #626268;
+  --bg: #fff;
+  --bg-side: rgba(246, 246, 249, 0.86);
+  --bg-bar: rgba(255, 255, 255, 0.86);
+  --bg-pop: rgba(252, 252, 253, 0.94);
+  --bg-today: #f4f9fe;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-strong: rgba(118, 118, 128, 0.2);
+  --segment: #fff;
+  --line: rgba(60, 60, 67, 0.16);
+  --line-soft: rgba(60, 60, 67, 0.09);
+  --control-line: #85858b;
+  --accent: #0071ec;
+  --accent-text: #005fc7;
+  --on-accent: #fff;
+  --week: #dfecfc;
+  --red: #de332a;
+  --red-text: #c4281f;
+  --shadow: rgba(0, 0, 0, 0.16);
+  --shadow-soft: rgba(0, 0, 0, 0.12);
+  --scrim: rgba(0, 0, 0, 0.24);
+  --blue: #0071ec;   --blue-tint: #dcebff;   --blue-text: #003a75;
+  --purple: #6155f5; --purple-tint: #e9e6ff; --purple-text: #372c96;
+  --green: #248a3d;  --green-tint: #d9f5e0;  --green-text: #0b4f22;
+  --orange: #c25e00; --orange-tint: #ffe8d1; --orange-text: #743800;
+  --pink: #d6245a;   --pink-tint: #ffe1e9;   --pink-text: #7d0f30;
+  --teal: #00808c;   --teal-tint: #d3f3f6;   --teal-text: #00474e;
+  --none: #6e6e73;   --none-tint: #ececf0;   --none-text: #3a3a3f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: #fff;
+    --label-2: #a5a5ad;
+    --bg: #1c1c1e;
+    --bg-side: rgba(38, 38, 41, 0.86);
+    --bg-bar: rgba(28, 28, 30, 0.86);
+    --bg-pop: rgba(44, 44, 47, 0.96);
+    --bg-today: #1f2632;
+    --fill: rgba(120, 120, 128, 0.26);
+    --fill-strong: rgba(120, 120, 128, 0.4);
+    --segment: #636366;
+    --line: rgba(120, 120, 128, 0.36);
+    --line-soft: rgba(120, 120, 128, 0.2);
+    --control-line: #8e8e93;
+    --accent: #0974df;
+    --accent-text: #6cb4ff;
+    --week: #22364f;
+    --red: #ff5148;
+    --red-text: #ff8078;
+    --shadow: rgba(0, 0, 0, 0.5);
+    --shadow-soft: rgba(0, 0, 0, 0.3);
+    --scrim: rgba(0, 0, 0, 0.5);
+    --blue: #3f9eff;   --blue-tint: #14365f;   --blue-text: #d3e7ff;
+    --purple: #9d95ff; --purple-tint: #332d68; --purple-text: #e4e1ff;
+    --green: #30c552;  --green-tint: #15421f;  --green-text: #c9f3d3;
+    --orange: #ff9f45; --orange-tint: #542f0c; --orange-text: #ffe3c7;
+    --pink: #ff6f95;   --pink-tint: #5a1c30;   --pink-text: #ffd9e3;
+    --teal: #2fc4d2;   --teal-tint: #0d4047;   --teal-text: #c8f1f5;
+    --none: #98989f;   --none-tint: #38383c;   --none-text: #e2e2e6;
+  }
+}
+.g-blue { --g: var(--blue); --g-tint: var(--blue-tint); --g-text: var(--blue-text); }
+.g-purple { --g: var(--purple); --g-tint: var(--purple-tint); --g-text: var(--purple-text); }
+.g-green { --g: var(--green); --g-tint: var(--green-tint); --g-text: var(--green-text); }
+.g-orange { --g: var(--orange); --g-tint: var(--orange-tint); --g-text: var(--orange-text); }
+.g-pink { --g: var(--pink); --g-tint: var(--pink-tint); --g-text: var(--pink-text); }
+.g-teal { --g: var(--teal); --g-tint: var(--teal-tint); --g-text: var(--teal-text); }
+.g-none { --g: var(--none); --g-tint: var(--none-tint); --g-text: var(--none-text); }

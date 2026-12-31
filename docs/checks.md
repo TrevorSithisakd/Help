@@ -1,6 +1,6 @@
 # Build 1 checks
 
-**Status: waiting for the owner's approval.** Once approved, these are locked.
+**Status: approved by the owner on 31 December 2026 and locked.** Changing, loosening or skipping a check needs the owner's yes.
 
 Build 1 is done when `npm run check` reports 46 passed, 0 failed and 0 skipped, twice in a row on an empty database, and the owner's 5 Windows checks pass.
 
