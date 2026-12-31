@@ -19,8 +19,13 @@ const sqlType: Record<Kind, string> = { text: "TEXT", int: "REAL", bool: "INTEGE
 export const SCHEMA = [
   ...TABLES.map((t) => `CREATE TABLE IF NOT EXISTS ${t} (id TEXT PRIMARY KEY, ${Object.entries(COLUMNS[t]).map(([c, k]) => `"${c}" ${sqlType[k]}`).join(", ")})`),
   `CREATE TABLE IF NOT EXISTS changes (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, device TEXT NOT NULL, tbl TEXT NOT NULL, row TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS changes_field ON changes (row, tbl, field, seq)`,
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 ];
+
+/** Fields that suit one screen, so they never leave the device. */
+const OWN: Partial<Record<Table, string[]>> = { settings: ["theme", "textSize"] };
+export const travels = (tbl: string, field: string) => Object.hasOwn(COLUMNS, tbl) && Object.hasOwn(COLUMNS[tbl as Table], field) && !OWN[tbl as Table]?.includes(field);
 
 /** Adds the columns that a planner saved by an older version doesn't have yet. */
 export async function upgrade(db: Driver) {

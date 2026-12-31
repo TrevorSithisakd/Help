@@ -1,0 +1,10 @@
+{
+  "identifier": "phone",
+  "description": "What the planner may do on a phone: open web and email links in other apps.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "http://*" }, { "url": "https://*" }, { "url": "mailto:*" }] }
+  ]
+}

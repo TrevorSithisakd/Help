@@ -4,14 +4,15 @@ import { App } from "./App";
 import { addDueRepeats } from "./data/actions";
 import { showAppearance } from "./data/settings";
 import { setStore, Store, store } from "./data/store";
-import { beforeClose, desktop } from "./desktop";
+import { beforeClose, desktop, native } from "./desktop";
+import { startLink } from "./link";
 import { watchForUpdates } from "./update";
 import "./design/tokens.css";
 import "./design/styles.css";
 
 const root = createRoot(document.getElementById("root")!);
 try {
-  const driver = desktop ? await (await import("./data/desktop")).desktopDriver() : await (await import("./data/browser")).browserDriver();
+  const driver = native ? await (await import("./data/desktop")).desktopDriver() : await (await import("./data/browser")).browserDriver();
   setStore(new Store(driver));
   await store.load();
   showAppearance();
@@ -26,9 +27,10 @@ try {
   };
   addEventListener("pagehide", () => void finish());
   addEventListener("visibilitychange", () => document.hidden && void finish());
-  if (desktop) {
-    await beforeClose(finish);
+  if (desktop) await beforeClose(finish);
+  if (native) {
     watchForUpdates();
+    void startLink();
   }
   // The automated checks fill the database through the same store the app uses. Left out of normal builds.
   if (import.meta.env.VITE_CHECKS) (window as never as Record<string, unknown>).help = await import("./checks");

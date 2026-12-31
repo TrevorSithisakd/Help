@@ -6,6 +6,7 @@ import { replay, store, type Edit } from "./data/store";
 import type { Change, Goal, Item } from "./data/types";
 
 export { setUi } from "./ui";
+export { connect, disconnect, startLink, syncNow } from "./link";
 export { watchForUpdates } from "./update";
 export { store } from "./data/store";
 export { parseQuick } from "./planner/quickadd";

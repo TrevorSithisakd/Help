@@ -28,6 +28,12 @@ export function toggleDone(id: string) {
   store.save([edit(id, { done: !done, doneAt: done ? null : new Date().toISOString() })], { undo: done ? "Marked not done" : "Marked done" });
 }
 
+/** Copies are numbered from the first one, so two devices that each make the same copy give it the same name, and it never doubles up. */
+const nextId = (id: string) => {
+  const m = id.match(/^(.*)~(\d+)$/);
+  return m ? `${m[1]}~${Number(m[2]) + 1}` : `${id}~1`;
+};
+
 /**
  * Adds each repeating task on the day it is due, whether or not the one before was finished. Days that passed
  * while the app was closed are filled in too. Each copy is made from the latest one, which then points to it.
@@ -39,11 +45,19 @@ export function addDueRepeats(day = today()) {
     if (i.kind !== "task" || !i.repeat || i.next || !i.date || (i.deleted && !i.skip.length)) continue;
     let last = i;
     for (let date = nextDate(i.date, i.repeat); date <= day; date = nextDate(date, i.repeat)) {
+      // A copy that another device already made, and sent here, is used as it is.
+      let id = nextId(last.id);
+      for (let c = store.items.get(id); c?.deleted && !c.skip.length; c = store.items.get(id)) id = nextId(id);
+      const there = store.items.get(id);
+      if (there) {
+        edits.push(edit(last.id, { next: id }));
+        break;
+      }
       const copy = blankItem({
-        ...last, id: newId(), date, end: last.end && addDays(date, daysBetween(last.date!, last.end)), done: false, doneAt: null, deleted: false, skip: [],
+        ...last, id, date, next: null, end: last.end && addDays(date, daysBetween(last.date!, last.end)), done: false, doneAt: null, deleted: false, skip: [],
         subtasks: last.subtasks.map((s) => ({ ...s, done: false })), created: new Date().toISOString(),
       });
-      edits.push(edit(last.id, { next: copy.id }), put(copy));
+      edits.push(edit(last.id, { next: copy.id }), { ...put(copy), byApp: true });
       last = copy;
     }
   }
@@ -114,6 +128,12 @@ export function addGoal(p: Partial<Goal> = {}) {
   };
   store.save([{ tbl: "goals", id: g.id, set: g }], { undo: "Added" });
   return g;
+}
+/** Two devices can each make a goal active while apart. The lowest ones then move to Later, and every device picks the same ones. */
+export function keepToMaxActive() {
+  const extra = activeGoals().sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : 1)).slice(MAX_ACTIVE);
+  if (extra.length) store.save(extra.map((g) => ({ tbl: "goals", id: g.id, set: { status: "later" } })), { undo: false });
+  return extra;
 }
 export const editGoal = (id: string, set: Partial<Goal>, merge?: string) => store.save([{ tbl: "goals", id, set }], { merge });
 
