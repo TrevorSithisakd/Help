@@ -2,12 +2,25 @@ import { store } from "./store";
 import type { Settings } from "./types";
 
 const ME = "me";
-const DEFAULTS: Settings = { id: ME, name: "", theme: "system", textSize: "default", deleted: false };
+const DEFAULTS: Settings = { id: ME, name: "", photo: null, theme: "system", textSize: "default", deleted: false };
 const SIZE = { default: "", large: "112.5%", larger: "125%" };
 
 export const settings = (): Settings => store.settings.get(ME) ?? DEFAULTS;
 /** Settings show their effect at once and are easy to set back, so Ctrl+Z leaves them alone. */
 export const setSettings = (set: Partial<Settings>) => store.save([{ tbl: "settings", id: ME, set: store.settings.has(ME) ? set : { ...DEFAULTS, ...set } }], { undo: false });
+
+const SIDE = 256;
+/** Cuts the middle square out of a picture and shrinks it. Only the pixels are kept, so where a photo was taken is dropped. */
+export async function setPhoto(file: Blob) {
+  const img = await createImageBitmap(file);
+  const c = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE });
+  const cut = Math.min(img.width, img.height);
+  const pen = c.getContext("2d")!;
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(img, (img.width - cut) / 2, (img.height - cut) / 2, cut, cut, 0, 0, SIDE, SIDE);
+  img.close();
+  setSettings({ photo: c.toDataURL("image/webp", 0.88) });
+}
 
 /** Puts the chosen theme and text size on the page. */
 export function showAppearance() {

@@ -237,3 +237,50 @@ test("A6 Settings for the person and the look", async ({ context }) => {
   expect(await bg()).toBe(LIGHT);
   await page.screenshot({ path: "test-results/settings-light.png" });
 });
+
+test("A7 Profile picture", async ({ context }) => {
+  let page = await sample(context, "#/settings");
+  const shown = page.locator("main .avatar img");
+  const choose = page.getByLabel("Picture file");
+  // A wide picture: red on both sides and green in the middle.
+  const png = Buffer.from(await page.evaluate(() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 900, height: 300 });
+    const pen = c.getContext("2d")!;
+    for (const [colour, x] of [["#f00", 0], ["#0f0", 300], ["#f00", 600]] as const) (pen.fillStyle = colour, pen.fillRect(x, 0, 300, 300));
+    return c.toDataURL("image/png").split(",")[1];
+  }), "base64");
+  const picker = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Choose Picture" }).click();
+  await (await picker).setFiles({ name: "me.png", mimeType: "image/png", buffer: png });
+  await expect(shown).toBeVisible();
+  await expect(page.locator(".side-foot img")).toBeVisible();
+  // It is kept as a small square cut from the middle.
+  const look = () => shown.evaluate((e) => {
+    const img = e as HTMLImageElement, c = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight }), pen = c.getContext("2d")!;
+    pen.drawImage(img, 0, 0);
+    return { w: img.naturalWidth, h: img.naturalHeight, green: [10, 128, 246].every((x) => { const [r, g] = pen.getImageData(x, 128, 1, 1).data; return g > 200 && r < 60; }), size: img.src.length };
+  });
+  expect(await look()).toMatchObject({ w: 256, h: 256, green: true });
+  expect((await look()).size).toBeLessThan(100_000);
+  await page.getByRole("textbox", { name: "Name" }).fill("Sam Lee");
+  await page.keyboard.press("Tab");
+  expect((await new AxeBuilder({ page: page as never }).analyze()).violations).toEqual([]);
+  // A file that isn't a picture changes nothing and says so.
+  await choose.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+  await expect(page.getByRole("region", { name: "Message" })).toContainText("couldn’t be opened as a picture");
+  expect(await look()).toMatchObject({ green: true });
+  page = await restart(page, "#/settings");
+  await expect(page.locator("main .avatar img")).toBeVisible();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator(".avatar img")).toHaveCount(0);
+  await expect(page.locator("main .avatar")).toHaveText("S");
+  // A planner saved before pictures existed opens, keeps its settings and can take one.
+  await page.evaluate(async () => {
+    await window.help.store.flush();
+    await (window.help.store as unknown as { driver: { batch(s: unknown[]): Promise<void> } }).driver.batch([{ sql: "ALTER TABLE settings DROP COLUMN photo", args: [] }]);
+  });
+  page = await restart(page, "#/settings");
+  await expect(page.locator(".side-foot")).toContainText("Sam Lee");
+  await page.getByLabel("Picture file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
+  await expect(page.locator("main .avatar img")).toBeVisible();
+});

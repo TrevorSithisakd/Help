@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { applySql, fromSql, TABLES, type Driver, type Statement } from "./schema";
+import { applySql, fromSql, TABLES, upgrade, type Driver, type Statement } from "./schema";
 import type { Change, Goal, Item, Settings, Table, Tables } from "./types";
 
 export type Edit = { [T in Table]: { tbl: T; id: string; set: Partial<Tables[T]> } }[Table];
@@ -26,6 +26,7 @@ export class Store {
   constructor(private driver: Driver) {}
 
   async load() {
+    await upgrade(this.driver);
     for (const t of TABLES) {
       const rows = (await this.driver.select(`SELECT * FROM ${t}`)).map((r) => fromSql(t, r));
       (this[t] as Map<string, unknown>) = new Map(rows.map((r) => [r.id as string, r]));

@@ -11,7 +11,7 @@ export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: R
     name: "text", colour: "text", measure: "text", due: "text", why: "text", status: "text", milestones: "json", rank: "int",
     created: "text", deleted: "bool",
   },
-  settings: { name: "text", theme: "text", textSize: "text", deleted: "bool" },
+  settings: { name: "text", photo: "text", theme: "text", textSize: "text", deleted: "bool" },
 };
 export const TABLES = Object.keys(COLUMNS) as Table[];
 const sqlType: Record<Kind, string> = { text: "TEXT", int: "REAL", bool: "INTEGER", json: "TEXT" };
@@ -21,6 +21,15 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS changes (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, device TEXT NOT NULL, tbl TEXT NOT NULL, row TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 ];
+
+/** Adds the columns that a planner saved by an older version doesn't have yet. */
+export async function upgrade(db: Driver) {
+  for (const t of TABLES) {
+    const has = new Set((await db.select(`SELECT name FROM pragma_table_info('${t}')`)).map((r) => r.name));
+    const missing = Object.entries(COLUMNS[t]).filter(([c]) => !has.has(c));
+    if (missing.length) await db.batch(missing.map(([c, k]) => ({ sql: `ALTER TABLE ${t} ADD COLUMN "${c}" ${sqlType[k]}`, args: [] })));
+  }
+}
 
 export type Sql = string | number | null;
 const kindOf = (t: Table, f: string) => (COLUMNS[t] as Record<string, Kind>)[f];
