@@ -85,10 +85,11 @@ try {
   try { shot("failed"); } catch {}
   console.log(adb("logcat", "-d", "-t", "400").toString().split("\n").filter((l) => /planner|tauri|rust|AndroidRuntime|chromium|FATAL/i.test(l)).slice(-60).join("\n"));
 }
-for (const f of ["release", "code", "today", "failed"]) try {
-  // Small copies go into the log, where they can be read without downloading anything.
-  spawnSync("convert", [`android-screens/${f}.png`, "-resize", "412x", "-quality", "60", `/tmp/${f}.jpg`]);
-  console.log(`PICTURE ${f} ${readFileSync(`/tmp/${f}.jpg`).toString("base64")}`);
+// Small copies go into the log, where they can be read without downloading anything.
+const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
+for (const f of ["release", "code", "today", "calendar", "settings", "failed"]) try {
+  await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
+  console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);
