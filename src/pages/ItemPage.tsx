@@ -1,0 +1,204 @@
+import { useId, useRef, useState } from "react";
+import { edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
+import { newId, store, useStore } from "../data/store";
+import type { Energy, Freq, Item } from "../data/types";
+import { addDays, daysBetween, duration, pad, shortDate, today, weekOf } from "../planner/dates";
+import { safeUrl, siteName } from "../planner/links";
+import { NO_GOAL } from "../planner/select";
+import { href, swap } from "../router";
+import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
+import { Notes } from "../components/Notes";
+import { openLink } from "../desktop";
+
+const LENGTHS = [5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 480];
+const REPEATS: [string, string][] = [["", "Never"], ["day1", "Every day"], ["week1", "Every week"], ["week2", "Every 2 weeks"], ["month1", "Every month"], ["year1", "Every year"]];
+
+function GoalBox({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
+  const [open, setOpen] = useState(false);
+  const goal = i.goal ? store.goals.get(i.goal) : null;
+  const w = goal ? goalWeek(goal.id) : null;
+  const wk = weekOf(today());
+  const now = goal?.milestones.find((m) => m.week === wk && !m.done) ?? goal?.milestones.find((m) => m.week === wk);
+  const pick = (g: string | null) => (save({ goal: g }), setOpen(false));
+  return (
+    <section className={`goal-box ${goalClass(i.goal)}`} aria-label="Goal">
+      <div className="row">
+        <div className="grow">
+          <span className="t-callout" style={{ display: "block" }}>Goal</span>
+          {goal ? <a className="open t-title2" href={href({ page: "goal", id: goal.id })}>{goalName(goal.id)}<Icon n="right" /></a> : <span className="t-title2">No goal</span>}
+        </div>
+        <div className="anchor">
+          <button type="button" className="btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>{goal ? "Change Goal" : "Choose Goal"}</button>
+          {open && (
+            <Pop close={() => setOpen(false)} label="Choose a goal">
+              {[...liveGoals().map((g) => [g.id, goalName(g.id)] as const), [NO_GOAL, "No goal"] as const].map(([id, name]) => {
+                const g = id === NO_GOAL ? null : id;
+                return <button key={id} type="button" className={`menu-item ${goalClass(g)}`} aria-pressed={i.goal === g} onClick={() => pick(g)}><span className="dot" /><span className="grow">{name}</span>{i.goal === g && <Icon n="check" size={14} />}</button>;
+              })}
+            </Pop>
+          )}
+        </div>
+      </div>
+      {goal && w && (
+        <div className="two" style={{ marginTop: "0.75rem", gap: "0.75rem 2rem" }}>
+          <div><div className="t-callout">This week’s milestone</div><strong>{now ? now.title || "Untitled milestone" : "None set"}</strong></div>
+          <div><div className="t-callout row"><span className="grow">Tasks this week</span><span>{w.total ? `${w.done} of ${w.total} done` : "No tasks"}</span></div><div style={{ marginTop: "0.5rem" }}><Bar {...w} /></div></div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Subtasks({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
+  const [focus, setFocus] = useState<string | null>(null);
+  const list = i.subtasks;
+  const set = (id: string, p: object) => save({ subtasks: (store.items.get(i.id) ?? i).subtasks.map((s) => (s.id === id ? { ...s, ...p } : s)) });
+  const add = () => {
+    const id = newId();
+    save({ subtasks: [...(store.items.get(i.id) ?? i).subtasks, { id, title: "", done: false }] });
+    setFocus(id);
+  };
+  return (
+    <section aria-label="Subtasks">
+      <div className="sect-head"><h2 className="t-title3">Subtasks</h2>{list.length > 0 && <span className="t-callout dim">{list.filter((s) => s.done).length} of {list.length}</span>}</div>
+      <ul>
+        {list.map((s) => (
+          <li key={s.id} className={`line ${goalClass(i.goal)}${s.done ? " is-done" : ""}`}>
+            <input type="checkbox" className="check" checked={s.done} aria-label={`Complete ${s.title || "subtask"}`} onChange={() => set(s.id, { done: !s.done })} />
+            <DraftInput label="Subtask" value={s.title} placeholder="Subtask" autoFocus={focus === s.id} save={(title) => set(s.id, { title })} onEnter={add} onRemove={() => save({ subtasks: list.filter((x) => x.id !== s.id) })} />
+            <button type="button" className="icon-btn" aria-label={`Remove ${s.title || "subtask"}`} onClick={() => save({ subtasks: list.filter((x) => x.id !== s.id) })}><Icon n="x" size={13} /></button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="plain" onClick={add}><Icon n="plus" size={14} />Add Subtask</button>
+    </section>
+  );
+}
+
+function Links({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
+  const [adding, setAdding] = useState(false);
+  const [url, setUrl] = useState("");
+  const [bad, setBad] = useState(false);
+  const add = (raw = url) => {
+    const safe = safeUrl(raw);
+    if (!safe) return setBad(true);
+    save({ links: [...i.links, { id: newId(), url: safe, title: siteName(safe) }] });
+    setUrl("");
+    setBad(false);
+    setAdding(false);
+  };
+  return (
+    <section aria-label="Links">
+      <div className="sect-head"><h2 className="t-title3">Links</h2>{i.links.length > 0 && <span className="t-callout dim">{i.links.length}</span>}</div>
+      <ul>
+        {i.links.map((l) => (
+          <li key={l.id} className="line link">
+            <span className="stack">
+              <DraftInput label="Link title" value={l.title} placeholder={siteName(l.url)} save={(title) => save({ links: (store.items.get(i.id) ?? i).links.map((x) => (x.id === l.id ? { ...x, title } : x)) })} />
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="t-callout" onClick={(e) => openLink(e, l.url)}><span className="sr">Open {l.title}, </span>{siteName(l.url)} <Icon n="open" size={11} /></a>
+            </span>
+            <button type="button" className="icon-btn" aria-label={`Remove ${l.title || "link"}`} onClick={() => save({ links: i.links.filter((x) => x.id !== l.id) })}><Icon n="x" size={13} /></button>
+          </li>
+        ))}
+      </ul>
+      {adding ? (
+        <form onSubmit={(e) => (e.preventDefault(), add())} style={{ paddingTop: "0.5rem" }}>
+          <label className="quick"><Icon n="link" size={14} /><span className="sr">Address</span>
+            <input type="text" autoFocus value={url} placeholder="Paste an address" onChange={(e) => (setUrl(e.target.value), setBad(false))}
+              onPaste={(e) => { const t = e.clipboardData.getData("text"); if (!url && t) (e.preventDefault(), setUrl(t.trim()), add(t)); }}
+              onKeyDown={(e) => e.key === "Escape" && setAdding(false)} />
+          </label>
+          {bad && <p className="err t-callout" role="alert">Only web and email addresses can be added.</p>}
+        </form>
+      ) : <button type="button" className="plain" onClick={() => setAdding(true)}><Icon n="plus" size={14} />Add Link</button>}
+    </section>
+  );
+}
+
+export function ItemPage({ id, on }: { id: string; on: string | null }) {
+  useStore();
+  const ids = { date: useId(), time: useId(), end: useId(), when: useId(), scope: useId() };
+  const [scope, setScope] = useState<Scope>("one");
+  /** Set once an edit has split this event from its series, until the address catches up. */
+  const split = useRef<string | null>(null);
+  const i = store.items.get(id);
+  if (!i || i.deleted) return <main className="page"><article><p className="dim">This card was deleted. Press Ctrl+Z to bring it back.</p></article></main>;
+  const series = !!i.repeat && i.kind === "event" && !!on;
+  const date = series ? on : i.date;
+  const task = i.kind === "task";
+
+  /** Every edit on this page lands here. A repeating event is split first, so only the chosen days change. */
+  const save = (p: Partial<Item>, merge?: string, which = scope) => {
+    if (split.current && split.current !== id) return store.save([edit(split.current, p)]);
+    if (!series) return store.save([edit(id, p)], { merge: merge && `${id}.${merge}` });
+    const t = scoped(id, on, which);
+    if (which !== "one" && p.date) {
+      const by = daysBetween(on, p.date);
+      const until = p.until === undefined ? i.until : p.until;
+      p = { ...p, skip: i.skip.filter((d) => which === "all" || d >= on).map((d) => addDays(d, by)), until: until && addDays(until, by) };
+    }
+    if (t.id === id) {
+      // Dates on the page are for the day shown. The record holds the first day of the series.
+      const by = daysBetween(on, i.date!);
+      if (p.date) p = { ...p, date: addDays(p.date, by) };
+      if (p.end) p = { ...p, end: addDays(p.end, by) };
+    }
+    split.current = t.id;
+    store.save([...t.edits, edit(t.id, p)], { undo: "Changed", merge: t.id === id && merge ? `${id}.${merge}` : undefined });
+    if (t.id !== id) swap({ page: "item", id: t.id, on: which === "one" ? null : (p.date ?? on) });
+  };
+  const setDate = (d: string) => {
+    const end = i.end && i.date && d ? addDays(d, daysBetween(i.date, i.end)) : null;
+    if (!d) {
+      if (task) save({ date: null, start: null, end: null });
+      return;
+    }
+    save({ date: d, end, ...(i.repeat?.freq === "month" ? { repeat: { ...i.repeat, day: Number(d.slice(8)) } } : {}) });
+  };
+  const setRepeat = (v: string) => {
+    const m = v.match(/^([a-z]+)(\d+)$/);
+    const from = date ?? today();
+    const set: Partial<Item> = { date: from, until: null, repeat: m ? { freq: m[1] as Freq, every: Number(m[2]), ...(m[1] === "month" ? { day: Number(from.slice(8)) } : {}) } : null };
+    if (task) repeatTask(i, set);
+    else save(set, undefined, scope === "one" ? "later" : scope);
+  };
+  const rep = i.repeat ? `${i.repeat.freq}${i.repeat.every}` : "";
+  return (
+    <main className="page">
+      <article>
+        <h1 className="sr t-large">{titleOf(i)}</h1>
+        <div>
+          <DraftArea className={`title t-large${i.done ? " is-done" : ""}`} label="Title" placeholder={task ? "New task" : "New event"} focus={!i.title} value={i.title} save={(title) => save({ title }, "title")} />
+          <GoalBox i={i} save={save} />
+          {series && (
+            <div className="row" style={{ minHeight: "2.25rem", flexWrap: "wrap" }}>
+              <span className="dim" id={ids.scope}>Changes apply to</span>
+              <div className="segment" role="group" aria-labelledby={ids.scope}>
+                {([["one", "This Event"], ["later", "This and Later"], ["all", "All Events"]] as [Scope, string][]).map(([s, t]) => <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}>{t}</button>)}
+              </div>
+            </div>
+          )}
+          <div className="fields">
+            <div><label htmlFor={ids.date}>Date</label><input id={ids.date} type="date" className="field" value={date ?? ""} onChange={(e) => setDate(e.target.value)} />{task && i.date && <button type="button" className="icon-btn" aria-label="Clear date" title="Move to Unscheduled" onClick={() => setDate("")}><Icon n="x" size={13} /></button>}</div>
+            <div><label htmlFor={ids.time}>Time</label><input id={ids.time} type="time" className="field" value={i.start === null ? "" : `${pad(Math.floor(i.start / 60))}:${pad(i.start % 60)}`}
+              onChange={(e) => { const [h, m] = e.target.value.split(":").map(Number); save(e.target.value ? { start: h * 60 + m, end: null, ...(i.date ? {} : { date: today() }) } : { start: null }); }} />{i.start !== null && <button type="button" className="icon-btn" aria-label="Clear time" title="All day" onClick={() => save({ start: null })}><Icon n="x" size={13} /></button>}</div>
+            {i.start === null && !task ? (
+              <div><label htmlFor={ids.end}>Last day</label><input id={ids.end} type="date" className="field" min={date ?? undefined} value={(i.end && i.date && date ? addDays(date, daysBetween(i.date, i.end)) : date) ?? ""} onChange={(e) => e.target.value && date && e.target.value >= date && save({ end: e.target.value })} /></div>
+            ) : (
+              <Choice label="Length" value={String(i.mins)} onChange={(v) => save({ mins: Number(v) })} options={[...new Set([...LENGTHS, i.mins])].sort((a, b) => a - b).map((m) => [String(m), duration(m)])} />
+            )}
+            <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />
+            {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}
+            {task && <div><label htmlFor={ids.when}>Done when</label><DraftInput id={ids.when} label="Done when" className="field" placeholder="What finished looks like" value={i.doneWhen} save={(doneWhen) => save({ doneWhen }, "when")} /></div>}
+          </div>
+          {i.until && series && <p className="t-callout dim" style={{ paddingTop: "0.5rem" }}>Repeats until {shortDate(i.until)}</p>}
+        </div>
+        <Notes value={i.notes} save={(notes) => save({ notes }, "notes")} />
+        <div className="two">
+          {task && <Subtasks i={i} save={save} />}
+          <Links i={i} save={save} />
+        </div>
+      </article>
+    </main>
+  );
+}

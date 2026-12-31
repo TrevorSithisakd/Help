@@ -9,7 +9,9 @@ Everything shown is sample data. These are pictures of the design, not the app.
 | [Card page](card.png) | Goal section first, then fields, notes, subtasks and links |
 | [Goal page](goal.png) | Success measure, due date, why it matters, milestones and tasks |
 
-Week and Day are approved by the owner. The goals sidebar, card page and goal page are drafts. The month view, dark mode and empty screens aren't designed yet.
+The owner approved these on 31 December 2026. The month view, dark mode and empty screens were designed during the build. Pictures of the built screens, with the score each was given for check D10, are in [tests/screens](../../tests/screens).
+
+The build differs from these pictures in one way: an hour is 44 px tall instead of 40, so that a half-hour block is big enough to click (check D2).
 
 ## Values
 
