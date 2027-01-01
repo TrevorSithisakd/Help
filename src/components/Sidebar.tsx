@@ -3,10 +3,11 @@ import { activeGoals, addGoal, goalWeek, liveGoals } from "../data/actions";
 import { settings } from "../data/settings";
 import { useStore } from "../data/store";
 import { addDays, addMonths, dayNum, duration, longDate, monthName, monthOf, today, weekOf } from "../planner/dates";
+import { goalSignal } from "../planner/signal";
 import { unscheduled } from "../planner/select";
 import { go, href, lastView, type Route } from "../router";
 import { setUi, useUi } from "../ui";
-import { Avatar, Bar, goalName, Icon, Pop } from "./bits";
+import { Avatar, Bar, goalName, Icon, Pop, Signal } from "./bits";
 import { QuickAdd, TaskRow } from "./TaskRow";
 
 export function Goals({ route }: { route: Route }) {
@@ -23,8 +24,9 @@ export function Goals({ route }: { route: Route }) {
         const w = goalWeek(g.id);
         return (
           <a key={g.id} className={`goal-link g-${g.colour}`} href={href({ page: "goal", id: g.id })} aria-current={route.page === "goal" && route.id === g.id ? "page" : undefined}>
-            <span className="row"><span className="dot" /><strong>{goalName(g.id)}</strong><span className="t-callout dim">{w.total ? `${w.done} of ${w.total}` : "No tasks"}</span></span>
+            <span className="row"><span className="dot" /><strong>{goalName(g.id)}</strong><span className="t-callout dim">{w.total ? `${w.done} of ${w.total}` : goalSignal(g).word === "Nothing planned" ? "" : "No tasks"}</span></span>
             <Bar {...w} />
+            <Signal g={g} />
           </a>
         );
       })}

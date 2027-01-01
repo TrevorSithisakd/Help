@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Bar, Extras, goalClass, goalName, Icon, titleOf } from "../components/bits";
+import { Bar, Extras, goalClass, goalName, Icon, Signal, titleOf } from "../components/bits";
 import { TaskRow } from "../components/TaskRow";
 import { activeGoals, goalWeek } from "../data/actions";
 import { useStore } from "../data/store";
@@ -71,7 +71,7 @@ export function TodayPage() {
     <main ref={page} className="page today-page" onScroll={(e) => scrolls.set("today", e.currentTarget.scrollTop)}><article>
       {goals.length > 0 ? (
         <section aria-label="Goals" className="goal-strip">
-          {goals.map((g) => <a key={g.id} className={`g-${g.colour}`} href={href({ page: "goal", id: g.id })}><strong className="t-callout">{goalName(g.id)}</strong><Bar {...goalWeek(g.id)} /></a>)}
+          {goals.map((g) => <a key={g.id} className={`g-${g.colour}`} href={href({ page: "goal", id: g.id })}><strong className="t-callout">{goalName(g.id)}</strong><span><Signal g={g} short /><Bar {...goalWeek(g.id)} /></span></a>)}
         </section>
       ) : <a className="goal-strip empty-goals dim" href="#/goals">Add up to three goals. Your tasks can then count towards them.</a>}
       {t.overdue.length > 0 && (

@@ -5,7 +5,7 @@ import type { Goal, GoalStatus } from "../data/types";
 import { shortDate } from "../planner/dates";
 import { href } from "../router";
 import { toast } from "../ui";
-import { goalName } from "../components/bits";
+import { goalName, Signal } from "../components/bits";
 import { whenHeld } from "../components/drag";
 import { phone } from "../desktop";
 import { LABEL } from "./GoalPage";
@@ -103,7 +103,7 @@ export function GoalsPage() {
                   <li key={g.id} data-goal={g.id} className={`line goal-row g-${g.colour}${held?.id === g.id ? " lifted" : ""}${mark}`} onPointerDown={(e) => lift(e, g)}>
                     <span className="dot" />
                     <a className="grow" draggable={false} href={href({ page: "goal", id: g.id })} onKeyDown={(e) => step(e, g, list)}>{goalName(g.id)}</a>
-                    {g.due && <span className="t-callout dim">{shortDate(g.due)}</span>}
+                    {st === "active" && <Signal g={g} short />}{g.due && <span className="t-callout dim">{shortDate(g.due)}</span>}
                   </li>
                 );
               })}
