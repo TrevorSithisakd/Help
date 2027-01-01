@@ -102,7 +102,7 @@ function Anywhere({ state, at, code }: NonNullable<ReturnType<typeof useUi>["rel
   });
   if (state === "off") return (
     <form className="set-row pair" onSubmit={go}>
-      <div className="about"><b>Sync Anywhere</b><span className="t-callout dim">{how === "code" ? "On a device that has it on, open Settings, then Recovery Code." : "Keeps your devices the same on any network. Everything is locked before it leaves, so the server can’t read it."}</span></div>
+      <div className="about"><b>Sync Anywhere</b><span className="t-callout dim">{how === "code" ? "On a device that has it on, open Settings, then Recovery Code." : how === "invite" ? "Only on your first device. On the others, use the recovery code it gives you, or they get a planner of their own." : "Keeps your devices the same on any network. Everything is locked before it leaves, so the server can’t read it."}</span></div>
       {how ? (
         <div className="row">
           <input key={how} autoFocus className={`set-name${how === "code" ? " recovery" : ""}`} aria-label={how === "code" ? "Recovery code" : "Invite code"} placeholder={how === "code" ? "Recovery code" : "Invite code"} autoComplete="off" autoCapitalize="off" spellCheck={false} value={text} onChange={(e) => (setText(e.target.value), setBad(""))} />
