@@ -125,3 +125,28 @@ test("M5 Search, back and the largest text", async ({ browser }) => {
     expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll(".page, .toolbar")].map((e) => e.scrollWidth))), hash).toBeLessThanOrEqual(412);
   }
 });
+
+test("M6 Press and hold opens a card's menu, and a tap can add an event", async ({ browser }) => {
+  const page = await open(browser, "#/day/2027-01-06");
+  const at = await centre(page, '[data-block="tutor"] a');
+  await finger(page, at, at, 500);
+  const menu = page.locator(".card-menu .pop");
+  await expect(menu).toBeVisible();
+  expect(page.url()).toContain("#/day");
+  await page.screenshot({ path: "test-results/phone-menu.png" });
+  await menu.getByRole("button", { name: "Delete" }).tap();
+  expect((await item(page, "tutor")).deleted).toBe(true);
+  for (const [hash, name] of [["#/week/2027-01-14", "week"], ["#/month/2027-01-06", "month"]] as const) {
+    await goTo(page, hash);
+    const to = (await page.locator(name === "week" ? '[data-col="2027-01-16"]' : '[data-day="2027-01-24"]').boundingBox())!, box = (await page.locator(name === "week" ? "[data-hours]" : ".month").boundingBox())!;
+    await page.touchscreen.tap(to.x + to.width / 2, name === "week" ? box.y + 200 : to.y + to.height - 12);
+    await page.getByRole("button", { name: "Event", exact: true }).tap();
+    await page.getByLabel("Event name").fill("Tea");
+    await page.screenshot({ path: `test-results/phone-kind-${name}.png` });
+    const card = (await page.locator(".new-task").boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(412);
+    await page.keyboard.press("Enter");
+    expect((await items(page)).at(-1)).toMatchObject({ kind: "event", title: "Tea" });
+  }
+});

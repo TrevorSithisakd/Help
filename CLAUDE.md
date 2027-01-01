@@ -21,6 +21,8 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
 - Settings has User (name), Notifications, Sync and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Clicking the calendar starts a task and dragging starts an event, and the small card (`src/components/Draft.tsx`) switches between the two. Without a name it adds nothing.
+- A card is deleted without opening it by right-click (press and hold on the phone), or with Delete or Backspace while it has the focus (`src/components/CardMenu.tsx`).
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
 - An end time is never stored. It is the start plus the length, and setting an end changes the length.
 - There are no tags. Work belongs to a goal, or shows as "No goal" in grey.

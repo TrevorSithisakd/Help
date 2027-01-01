@@ -4,7 +4,7 @@ import { addDays, addMonths, DAYS, dayNum, longDate, monthName, monthOf, time, t
 import { occurrences, type Occ } from "../planner/select";
 import { href } from "../router";
 import { useUi } from "../ui";
-import { addAt, DraftName, pressIsFree } from "../components/Draft";
+import { DraftCard, pressIsFree } from "../components/Draft";
 import { Spoken } from "./Calendar";
 import { goalClass, titleOf } from "../components/bits";
 
@@ -37,14 +37,14 @@ function Cell({ d, list, other, compact }: { d: string; list: Occ[]; other: bool
     <div ref={box} className={`month-day${isToday ? " today" : ""}${other ? " other" : ""}`} data-day={d} onClick={(e) => !(e.target as Element).closest("a, .new-task") && pressIsFree() && setAdding(true)}>
       <a className="num" href={href({ page: "day", date: d })} aria-label={longDate(d)} aria-current={isToday ? "date" : undefined}>{dayNum(d)}</a>
       {!compact && list.slice(0, MOST).map((o) => (
-        <a key={o.key} className={`month-item t-sub ${goalClass(o.item.goal)}${o.item.kind === "task" ? " task-block" : ""}${o.item.done ? " is-done" : ""}`} title={titleOf(o.item)}
+        <a key={o.key} data-item={o.item.id} className={`month-item t-sub ${goalClass(o.item.goal)}${o.item.kind === "task" ? " task-block" : ""}${o.item.done ? " is-done" : ""}`} title={titleOf(o.item)}
           href={href({ page: "item", id: o.item.id, on: o.item.repeat && o.item.kind === "event" ? o.on : null })}>
           {o.item.kind === "task" && <span className="tick" />}
           <span className="say"><b>{titleOf(o.item)}</b>{o.start !== null && <span aria-hidden>{time(o.start).replace(" ", "")}</span>}</span><Spoken o={o} />
         </a>
       ))}
       {more > 0 && <a className="month-more t-sub" href={href({ page: "day", date: d })} aria-label={`${more} more on ${longDate(d)}`}>{compact ? more : `${more} more`}</a>}
-      {adding && <div className="chip new-task"><DraftName done={(t) => (setAdding(false), t && addAt(d, null, t))} /></div>}
+      {adding && <DraftCard day={d} close={() => setAdding(false)} />}
     </div>
   );
 }

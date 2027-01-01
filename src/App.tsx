@@ -3,6 +3,7 @@ import { store } from "./data/store";
 import { Icon } from "./components/bits";
 import { Sidebar } from "./components/Sidebar";
 import { move, Toolbar } from "./components/Toolbar";
+import { CardMenu, removeFocused } from "./components/CardMenu";
 import { Carry, Day, Grid } from "./pages/Calendar";
 import { GoalPage } from "./pages/GoalPage";
 import { GoalsPage } from "./pages/GoalsPage";
@@ -91,6 +92,7 @@ function DesktopApp() {
       if (typing || e.ctrlKey || e.metaKey || e.altKey || getUi().ask) return;
       const r = parse(location.hash);
       const at = "date" in r ? r : null;
+      if (k === "delete" || k === "backspace") return void (!e.repeat && !getUi().menu && removeFocused() && e.preventDefault());
       if (k === "escape" && !at) back();
       else if (k === "t") go({ page: at?.page ?? "week", date: today() });
       else if (k === "n") (e.preventDefault(), at ? 0 : go({ page: "week", date: today() }), setUi({ sidebar: true, adding: true }));
@@ -123,6 +125,7 @@ function DesktopApp() {
         )}
       </div>
       <Carry />
+      <CardMenu />
       <Dialog />
     </div>
   );

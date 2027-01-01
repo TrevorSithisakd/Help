@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { addItem, toggleDone } from "../data/actions";
+import { toggleDone } from "../data/actions";
 import { useStore } from "../data/store";
 import { dayName, dayNum, duration, longDate, nowMins, relativeDay, time, timeRange, today } from "../planner/dates";
 import { freeTime, place, type Placed } from "../planner/layout";
@@ -8,7 +8,7 @@ import { href, scrolls } from "../router";
 import { useUi } from "../ui";
 import { Check, Extras, goalClass, goalName, Icon, titleOf } from "../components/bits";
 import { minutesAt, SNAP, snap, startDrag, useDrag, whenHeld } from "../components/drag";
-import { addAt, DraftName, pressIsFree } from "../components/Draft";
+import { DraftCard, pressIsFree } from "../components/Draft";
 import { QuickAdd, TaskRow } from "../components/TaskRow";
 
 /** One hour is 2.75rem tall, so half an hour is just tall enough to click and to hold a title. */
@@ -88,15 +88,14 @@ function Block({ p, colRem, wide }: { p: Placed; colRem: number; wide: boolean }
 
 function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: boolean; colRem: number }) {
   const drag = useDrag();
-  const [slot, setSlot] = useState<number | null>(null);
-  const [make, setMake] = useState<{ a: number; b: number; naming: boolean } | null>(null);
+  const [make, setMake] = useState<{ a: number; b: number; naming: boolean; drawn: boolean } | null>(null);
   const isToday = day === today();
   const now = nowMins();
   const drop = drag?.drop?.kind === "time" && drag.drop.day === day ? drag.drop : null;
   const timed = occs.filter((o) => o.start !== null);
   const from = make && Math.min(make.a, make.b), to = make && Math.max(make.a, make.b);
 
-  /** Dragging over empty time draws a new event, and a click adds a task in that half hour. Both then ask for a name. */
+  /** Dragging over empty time draws a new event, and a click adds a task in that half hour. Both then ask for a name and can be switched. */
   const draw = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || (e.target as Element).closest(".block")) return;
     const col = e.currentTarget;
@@ -108,10 +107,10 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
     let held = false;
     whenHeld(e, () => (held = true));
     const move = (ev: PointerEvent) => {
-      if (!held || (Math.abs(ev.clientY - y0) < 4 && b === a)) return;
+      if (!held || (Math.abs(ev.clientY - y0) < 8 && b === a)) return;
       ev.preventDefault();
       b = Math.max(0, Math.min(1440, snap(minutesAt(col, ev.clientY))));
-      setMake({ a: start, b, naming: false });
+      setMake({ a: start, b, naming: false, drawn: true });
     };
     const stop = () => {
       removeEventListener("pointermove", move);
@@ -120,16 +119,13 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
     };
     const up = () => {
       stop();
-      if (b === a && free) setSlot(Math.min(1410, Math.max(0, Math.floor(minutesAt(col, y0) / 30) * 30)));
-      setMake((m) => (m && m.a !== m.b ? { ...m, naming: true } : null));
+      const slot = Math.min(1410, Math.max(0, Math.floor(minutesAt(col, y0) / 30) * 30));
+      // A hand that slips a little while clicking still clicked.
+      setMake((m) => (m && m.a !== m.b ? { ...m, naming: true } : b === a && free ? { a: slot, b: slot, naming: true, drawn: false } : null));
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("pointercancel", stop);
-  };
-  const finish = (title: string | null) => {
-    if (make && title !== null) addItem({ kind: "event", title: title.trim(), date: day, start: from!, mins: to! - from! });
-    setMake(null);
   };
   return (
     <div className={`col${isToday ? " today" : ""}${wide ? " wide" : ""}`} data-col={day} onPointerDown={draw}>
@@ -146,22 +142,10 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
           <a><span className="ttl one">{titleOf(drag.item)}</span><span className="t-sub">{timeRange(drop.start, drop.mins)}</span></a>
         </div>
       )}
-      {slot !== null && (
-        <div className="block ghost new-task g-none" style={{ top: pct(slot), height: pct(TITLE_MINS), left: 2, right: 3 }} onPointerDown={(e) => e.stopPropagation()}>
-          <DraftName done={(t) => (setSlot(null), t && addAt(day, slot, t))} />
-        </div>
-      )}
-      {make && (
-        <div className="block ghost roomy g-none" style={{ top: pct(from!), height: pct(Math.max(to! - from!, SNAP)), left: 2, right: 3, minHeight: "2.5rem", pointerEvents: "auto" }} onPointerDown={(e) => e.stopPropagation()}>
-          <a>
-            {make.naming ? (
-              <input aria-label="Event name" placeholder="New event" autoFocus onBlur={(e) => finish(e.target.value)} onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-                if (e.key === "Escape") (e.stopPropagation(), setMake(null));
-              }} />
-            ) : <span className="ttl one">New event</span>}
-            <span className="t-sub">{timeRange(from!, to! - from!)}</span>
-          </a>
+      {make?.naming && <DraftCard key={`${make.a} ${make.b}`} day={day} start={from} {...(make.drawn ? { drawn: to! - from!, kind: "event" } : {})} close={() => setMake(null)} />}
+      {make && !make.naming && (
+        <div className="block ghost roomy g-none" style={{ top: pct(from!), height: pct(Math.max(to! - from!, SNAP)), left: 2, right: 3, minHeight: "2.5rem" }}>
+          <a><span className="ttl one">New event</span><span className="t-sub">{timeRange(from!, to! - from!)}</span></a>
         </div>
       )}
     </div>
@@ -180,7 +164,7 @@ function AllDay({ day, occs }: { day: string; occs: Occ[] }) {
           <a href={href({ page: "item", id: o.item.id, on: o.item.repeat && o.item.kind === "event" ? o.on : null })} draggable={false}>{titleOf(o.item)}<Spoken o={o} /></a>
         </div>
       ))}
-      {adding && <div className="chip new-task"><DraftName done={(t) => (setAdding(false), t && addAt(day, null, t))} /></div>}
+      {adding && <DraftCard day={day} close={() => setAdding(false)} />}
     </div>
   );
 }
