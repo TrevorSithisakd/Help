@@ -12,7 +12,8 @@ import { INVITE, serve } from "./server.mjs";
 /** Several copies of the app, a real copy of the sync server, and the app's own locking in between. */
 const WIRE = join(import.meta.dirname, "../src-tauri/target/debug/examples/wire");
 const PHONE = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36" };
-let port = 48200 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 20;
+// Below the numbers that the system hands out to ordinary connections, so that none of those can be in the way.
+let port = 22000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 20;
 
 class World {
   folder = mkdtempSync(join(tmpdir(), "help-server-"));
