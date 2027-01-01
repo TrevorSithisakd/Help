@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
@@ -15,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.File
+import org.json.JSONObject
 
 /** The screen fills the whole phone. This tells the page how much the status bar, the bottom bar and the keyboard cover. */
 class MainActivity : TauriActivity() {
@@ -56,7 +58,8 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     open = this
-    if (savedInstanceState == null) page = intent?.getStringExtra("go") ?: ""
+    if (savedInstanceState == null) intent?.let { take(it) }
+    AddFrom.onIcon(this)
   }
 
   override fun onDestroy() {
@@ -68,7 +71,21 @@ class MainActivity : TauriActivity() {
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    intent.getStringExtra("go")?.let { page = it; tell("phone-open") }
+    if (take(intent)) tell("phone-open")
+  }
+
+  /** What another app shared, until the screen has asked for it. */
+  @Volatile private var shared = ""
+
+  /** Finds the page that a notification, a button or a share asks for. */
+  private fun take(i: Intent): Boolean {
+    val add = i.action == Intent.ACTION_SEND || i.action == "add"
+    // Coming back from the list of recent apps repeats the last request, and what was shared has been dealt with by then.
+    if (add && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+    val go = if (add) "#/add" else i.getStringExtra("go") ?: return false
+    if (add) shared = JSONObject().put("outside", true).put("subject", i.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()?.take(500)).put("text", i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(5000)).toString()
+    page = go
+    return true
   }
 
   override fun onRequestPermissionsResult(code: Int, names: Array<out String>, results: IntArray) {
@@ -106,6 +123,14 @@ class MainActivity : TauriActivity() {
       @JavascriptInterface fun checked() = Background.checked()
       @JavascriptInterface fun save(name: String, text: String) = runOnUiThread { saving = text; place.launch(name) }
       @JavascriptInterface fun opened(): String = page.also { page = "" }
+      @JavascriptInterface fun shared(): String = shared.also { shared = "" }
+      /** Goes back to the app that was on the screen before, and says there what happened. */
+      @JavascriptInterface fun leave(said: String) = runOnUiThread {
+        if (said.isNotEmpty()) Toast.makeText(applicationContext, said, Toast.LENGTH_SHORT).show()
+        moveTaskToBack(true)
+      }
+      @JavascriptInterface fun canTile() = AddFrom.canAsk
+      @JavascriptInterface fun addTile() = runOnUiThread { AddFrom.ask(this@MainActivity) }
       /** Dark text on a light page, and the other way round, also when the app's theme differs from the phone's. */
       @JavascriptInterface fun light(on: Boolean) = runOnUiThread {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on }

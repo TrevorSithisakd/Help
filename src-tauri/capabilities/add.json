@@ -1,0 +1,7 @@
+{
+  "identifier": "add",
+  "description": "What the small box for adding a task may do: talk to the planner window.",
+  "platforms": ["windows"],
+  "windows": ["add"],
+  "permissions": ["core:event:default"]
+}

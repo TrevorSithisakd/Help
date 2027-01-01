@@ -29,8 +29,22 @@ edit(`${main}/AndroidManifest.xml`, "</application>", `    <receiver android:nam
         <service android:name=".Background" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <receiver android:name=".ReminderButton" android:exported="false" />
         <receiver android:name=".InstallAnswer" android:exported="false" />
+        <service android:name=".AddTile" android:label="Add a Task" android:icon="@drawable/ic_add" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>`);
+// Text and links can be shared to Help. This goes into the app's only screen, before its own filter.
+edit(`${main}/AndroidManifest.xml`, "<intent-filter>", `<intent-filter android:label="Add a Task">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>`);
 mkdirSync(`${main}/res/drawable`, { recursive: true });
+writeFileSync(`${main}/res/drawable/ic_add.xml`, readFileSync("scripts/ic_add.xml", "utf8"));
+writeFileSync(`${main}/java/planner/help/phone/AddTile.kt`, readFileSync("scripts/AddTile.kt", "utf8"));
 writeFileSync(`${main}/res/drawable/ic_reminder.xml`, readFileSync("scripts/ic_reminder.xml", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/Reminders.kt`, readFileSync("scripts/Reminders.kt", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/Background.kt`, readFileSync("scripts/Background.kt", "utf8"));

@@ -1,5 +1,5 @@
 import type { Goal, Item, Repeat } from "../data/types";
-import { addDays, addMonths, DAYS, daysInMonth, isDate, MONTHS, pad, today, weekday } from "./dates";
+import { addDays, addMonths, DAYS, daysInMonth, duration, isDate, MONTHS, pad, relativeDay, time, today, weekday } from "./dates";
 
 export type Quick = Pick<Item, "title" | "date" | "start" | "goal" | "repeat"> & { mins: number | null };
 const dayAlt = DAYS.map((d) => `${d}|${d.slice(0, 3)}`).join("|") + "|tues|thur|thurs";
@@ -74,3 +74,7 @@ export function parseQuick(input: string, goals: Pick<Goal, "id" | "name">[], fr
   if (start !== null && !date) date = from;
   return { title: s.replace(/\s+/g, " ").replace(/\s,/g, ",").trim().replace(/[,\s]+$/, ""), date, start, mins, goal, repeat };
 }
+
+/** What was understood, such as "Tomorrow, 6 pm, Climb outdoors". Empty when it was only a name. */
+export const inWords = (q: Quick, goals: Pick<Goal, "id" | "name">[]) =>
+  [q.date && relativeDay(q.date), q.start !== null && time(q.start), q.mins && duration(q.mins), q.repeat && "Repeats", goals.find((g) => g.id === q.goal)?.name].filter(Boolean).join(", ");

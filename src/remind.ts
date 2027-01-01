@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { addFromOutside } from "./anywhere";
 import { addDueRepeats, finishOn, itemOn } from "./data/actions";
 import { settings } from "./data/settings";
 import { store } from "./data/store";
@@ -184,7 +185,7 @@ export async function sendTest() {
 export async function startReminders(to: Out) {
   out = to;
   sent = "";
-  await to.opened((hash) => void answer(hash).then((was) => (was ? sendReminders() : void (location.hash = hash))));
+  await to.opened((hash) => hash === "#/add" ? addFromOutside(phone) : void answer(hash).then((was) => (was ? sendReminders() : void (location.hash = hash))));
   const look = () => void takeAnswers(to.answers!);
   if (to.answers) (to.answers.on(look), look());
   let timer = 0;

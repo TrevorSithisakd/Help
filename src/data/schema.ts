@@ -11,7 +11,7 @@ export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: R
     name: "text", colour: "text", measure: "text", due: "text", why: "text", hurdle: "text", plan: "text", status: "text", milestones: "json", rank: "int",
     created: "text", deleted: "bool",
   },
-  settings: { name: "text", photo: "text", theme: "text", textSize: "text", notify: "bool", summary: "bool", morning: "int", alerts: "json", limit: "int", quiet: "bool", quietFrom: "int", quietTo: "int", deleted: "bool" },
+  settings: { name: "text", photo: "text", theme: "text", textSize: "text", notify: "bool", summary: "bool", morning: "int", alerts: "json", limit: "int", quiet: "bool", quietFrom: "int", quietTo: "int", anywhere: "bool", keys: "text", startup: "bool", deleted: "bool" },
 };
 export const TABLES = Object.keys(COLUMNS) as Table[];
 const sqlType: Record<Kind, string> = { text: "TEXT", int: "REAL", bool: "INTEGER", json: "TEXT" };
@@ -24,7 +24,7 @@ export const SCHEMA = [
 ];
 
 /** Fields that suit one screen, so they never leave the device. */
-const OWN: Partial<Record<Table, string[]>> = { settings: ["theme", "textSize", "notify"] };
+const OWN: Partial<Record<Table, string[]>> = { settings: ["theme", "textSize", "notify", "anywhere", "keys", "startup"] };
 export const travels = (tbl: string, field: string) => Object.hasOwn(COLUMNS, tbl) && Object.hasOwn(COLUMNS[tbl as Table], field) && !OWN[tbl as Table]?.includes(field);
 
 /** Adds the columns that a planner saved by an older version doesn't have yet. */

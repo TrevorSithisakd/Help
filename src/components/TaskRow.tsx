@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { addItem, toggleDone } from "../data/actions";
+import { addQuick, liveGoals, toggleDone } from "../data/actions";
 import type { Item } from "../data/types";
 import { duration, relativeDay, time, today } from "../planner/dates";
-import { parseQuick } from "../planner/quickadd";
-import { liveGoals } from "../data/actions";
+import { inWords, parseQuick } from "../planner/quickadd";
 import { href } from "../router";
 import { toast } from "../ui";
 import { Check, Extras, Icon, titleOf } from "./bits";
@@ -44,14 +43,12 @@ export function QuickAdd({ kind = "task", day, focus, onAdded }: { kind?: Item["
   const q = text.trim() ? parseQuick(text, liveGoals()) : null;
   const add = () => {
     if (!q?.title) return;
-    const { mins, ...rest } = q;
-    const i = addItem({ ...rest, kind, ...(mins ? { mins } : {}), date: q.date ?? (kind === "event" ? (day ?? today()) : null) });
+    const { said } = addQuick(q, { kind, date: q.date ?? (kind === "event" ? (day ?? today()) : null) });
     setText("");
-    toast(i.date ? `Added to ${relativeDay(i.date)}` : "Added to Unscheduled", true);
+    toast(said, true);
     onAdded?.();
   };
-  const goal = q?.goal && liveGoals().find((g) => g.id === q.goal)?.name;
-  const read = q && [q.date && relativeDay(q.date), q.start !== null && time(q.start), q.mins && duration(q.mins), q.repeat && "Repeats", goal].filter(Boolean).join(", ");
+  const read = q && inWords(q, liveGoals());
   return (
     <form onSubmit={(e) => (e.preventDefault(), add())}>
       <label className="quick">

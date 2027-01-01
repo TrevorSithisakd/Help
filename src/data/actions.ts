@@ -1,4 +1,5 @@
-import { addDays, daysBetween, nowMins, today, weekOf } from "../planner/dates";
+import { addDays, daysBetween, nowMins, relativeDay, today, weekOf } from "../planner/dates";
+import type { Quick } from "../planner/quickadd";
 import { nextDate } from "../planner/repeat";
 import { bodyOf, partsOf } from "../planner/select";
 import { newId, store, type Edit } from "./store";
@@ -23,6 +24,13 @@ export function addItem(p: Partial<Item>) {
   store.save([put(i)], { undo: "Added" });
   return i;
 }
+
+/** Adds what was typed in one line, and says where it went. */
+export function addQuick({ mins, ...q }: Quick, p: Partial<Item> = {}) {
+  const i = addItem({ ...q, ...(mins ? { mins } : {}), ...p });
+  return { i, said: wentTo(i) };
+}
+export const wentTo = (i: Item) => (i.date ? `Added to ${relativeDay(i.date)}` : "Added to Unscheduled");
 
 export function toggleDone(id: string) {
   const { done } = store.items.get(id)!;

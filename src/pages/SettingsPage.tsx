@@ -1,3 +1,4 @@
+import { AnywhereSection } from "../components/AnywhereSection";
 import { BackupSection } from "../components/BackupSection";
 import { NotifySection, OnOff } from "../components/NotifySection";
 import { SyncSection } from "../components/SyncSection";
@@ -53,6 +54,7 @@ export function SettingsPage() {
         </div>
       </section>
       <NotifySection />
+      <AnywhereSection />
       <SyncSection />
       <BackupSection />
       <section aria-label="Appearance">
