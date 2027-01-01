@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { store } from "../data/store";
-import type { Item } from "../data/types";
+import type { Goal, Item } from "../data/types";
+import { goalSignal } from "../planner/signal";
 
 /** Icon shapes from Lucide (ISC licence). */
 const SHAPES: Record<string, ReactNode> = {
@@ -151,6 +152,11 @@ export const Avatar = ({ name, photo, big }: { name: string; photo: string | nul
 
 export function Check({ i, onToggle, className = "" }: { i: Item; onToggle: () => void; className?: string }) {
   return <input type="checkbox" className={`check ${goalClass(i.goal)} ${className}`} checked={i.done} onChange={onToggle} onPointerDown={(e) => e.stopPropagation()} aria-label={`Complete ${titleOf(i)}`} />;
+}
+/** What a goal needs noticing, such as "Behind, 3 weeks left". Nothing when all is well. */
+export function Signal({ g, short }: { g: Goal; short?: boolean }) {
+  const s = goalSignal(g), text = (short ? [s.word ?? s.left] : [s.word, s.left]).filter(Boolean).join(", ");
+  return text ? <span className={`signal t-sub${s.bad ? " bad" : ""}`}>{text}</span> : null;
 }
 export const Bar = ({ done, total }: { done: number; total: number }) => (
   <span className="bar" role="img" aria-label={`${done} of ${total} tasks done this week`}>

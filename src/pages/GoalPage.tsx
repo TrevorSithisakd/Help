@@ -2,16 +2,13 @@ import { useId, useMemo, useState } from "react";
 import { activeGoals, addItem, COLOURS, editGoal, goalWeek, MAX_ACTIVE, toggleDone } from "../data/actions";
 import { newId, useStore } from "../data/store";
 import type { GoalStatus, Milestone } from "../data/types";
-import { addDays, daysBetween, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
+import { left } from "../planner/signal";
+import { addDays, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
 import { href } from "../router";
 import { phone } from "../desktop";
 import { DateField } from "../components/pickers";
 import { Bar, Check, Choice, DraftArea, DraftInput, goalName, Icon, titleOf } from "../components/bits";
 
-const left = (d: string) => {
-  const n = daysBetween(today(), d);
-  return n < 0 ? "Date has passed" : n < 14 ? `${n} ${n === 1 ? "day" : "days"} left` : `${Math.floor(n / 7)} weeks left`;
-};
 export const LABEL: Record<GoalStatus, string> = { active: "Active", later: "Later", done: "Done" };
 
 export function GoalPage({ id }: { id: string }) {
@@ -66,7 +63,7 @@ export function GoalPage({ id }: { id: string }) {
                   <input type="checkbox" className="check" checked={m.done} aria-label={`Complete ${m.title || "milestone"}`} onChange={() => setM(m.id, { done: !m.done })} />
                   <span className="stack">
                     <DraftInput label="Milestone" value={m.title} placeholder="Milestone" autoFocus={focus === m.id} save={(title) => setM(m.id, { title })} onEnter={addM} onRemove={() => editGoal(id, { milestones: fresh().filter((x) => x.id !== m.id) })} />
-                    <span className={`t-callout ${m.week === wk ? "tag" : "dim"}`} style={{ padding: "0 0.25rem" }}>{m.week ? weekLabel(m.week) : "No week"}</span>
+                    <span className={`t-callout ${m.week === wk ? "tag" : !m.done && m.week && m.week < wk ? "late-week" : "dim"}`} style={{ padding: "0 0.25rem" }}>{!m.week ? "No week" : !m.done && m.week < wk ? `Late, w${weekLabel(m.week).slice(1)}` : weekLabel(m.week)}</span>
                   </span>
                   <button type="button" className="icon-btn" aria-label={`Move ${m.title || "milestone"} a week earlier`} title="A week earlier" onClick={() => setM(m.id, { week: addDays(m.week ?? wk, -7) })}><Icon n="left" size={14} /></button>
                   <button type="button" className="icon-btn" aria-label={`Move ${m.title || "milestone"} a week later`} title="A week later" onClick={() => setM(m.id, { week: addDays(m.week ?? wk, 7) })}><Icon n="right" size={14} /></button>

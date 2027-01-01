@@ -50,6 +50,10 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - `moved` on a task counts new days given after its day had passed (`counted` in `src/data/actions.ts`). From 3, the app asks whether the task still matters.
 - Missed days of a repeating task are one line. Moving one leaves a single copy on the new day, so the series keeps its own days (`settleTo`). `tests/14-settle.spec.ts` covers it.
 
+## Goal signals
+
+- `goalSignal` in `src/planner/signal.ts` decides what an active goal says under its bar: "Behind" when a milestone from an earlier week isn't done, or "Nothing planned" when this week holds no task or event for it. The time left is added to those, and stands alone in the last 30 days. A goal that is fine says nothing. `tests/15-signals.spec.ts` covers it.
+
 ## Updates
 
 - `src-tauri/src/update.rs` finds and checks new versions. Windows downloads early and runs the installer. The phone downloads only after Update is pressed, then `scripts/Updater.kt` hands the file to Android, which closes the app and replaces it.

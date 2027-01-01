@@ -135,6 +135,10 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .goal-link:hover { background: var(--fill); }
 .goal-link[aria-current] { background: var(--fill); }
 .goal-link .bar { margin: 0.375rem 0 0 1.125rem; }
+.signal { display: block; margin: 0.3125rem 0 0 1.125rem; font-weight: 500; color: var(--label-2); }
+.signal.bad, .late-week { color: var(--red-text); font-weight: 600; }
+.goal-row .signal { margin: 0; }
+.goal-strip .signal { margin: 0 0 0.375rem; color: inherit; }
 .goal-link strong { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .mini { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 1px; text-align: center; }
 .mini a { display: grid; place-items: center; min-height: 1.5rem; font-variant-numeric: tabular-nums; }
