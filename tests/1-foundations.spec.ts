@@ -147,14 +147,19 @@ test("F6 No AI", () => {
   const model = /openai|anthropic|\bclaude\b|ollama|llama|langchain|gemini|mistral|cohere|hugging ?face|transformers|onnx|webllm|tensorflow|chatgpt|\bgpt-|candle-core|completions/i;
   const found = [...code, ...more].flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((l, k) => (model.test(l) ? [`${f}:${k + 1} ${l.trim().slice(0, 80)}`] : [])));
   expect(found).toEqual([]);
-  // The app never asks the network for anything itself, apart from the updater the owner allowed.
+  // The app never asks the network for anything itself, apart from the updater and the sync server the owner allowed.
   const updater = join(root, "src-tauri/src/update.rs");
-  const calls = code.filter((f) => f !== updater).flatMap((f) => (/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|reqwest|ureq/.test(readFileSync(f, "utf8")) ? [f] : []));
+  const relay = join(root, "src-tauri/src/relay.rs");
+  const calls = code.filter((f) => f !== updater && f !== relay).flatMap((f) => (/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|reqwest|ureq/.test(readFileSync(f, "utf8")) ? [f] : []));
   expect(calls).toEqual([]);
   // Only the link to the person's own phone may open a connection, and it refuses any address outside the local network.
   const link = join(root, "src-tauri/src/link.rs");
   expect(code.filter((f) => f !== link).filter((f) => /TcpStream|TcpListener|UdpSocket|ToSocketAddrs/.test(readFileSync(f, "utf8")))).toEqual([]);
   expect(readFileSync(link, "utf8").match(/if !is_local\(to\.ip\(\)\)/g)).toHaveLength(1);
+  // The sync server has one address, over an encrypted connection. The others stand for this machine and for refused ones, in tests.
+  const server = readFileSync(relay, "utf8");
+  expect(server.match(/pub const SERVER: &str = "(https:\/\/[a-z0-9.-]+)?";/g)).toHaveLength(1);
+  expect(server.split("#[cfg(test)]")[0].replace(/pub const SERVER.*/, "").match(/https?:\/\/[^"\s]*/g)).toEqual(["http://127.0.0.1:", "https://"]);
   // The updater only knows this repository's releases page.
   expect(readFileSync(updater, "utf8").match(/https?:\/\/[^"\s]+/g)).toEqual(["https://github.com/TrevorSithisakd/Help/releases"]);
 });

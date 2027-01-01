@@ -1,6 +1,7 @@
 //! Test helper: the real link, driven by lines of text, so the checks can join two copies of the screen with it.
+//! `wire relay WHAT SERVER CODE ...` talks to a sync server.
 //! `wire host PORT` acts as the phone. `wire pair|ask ADDRESS:PORT ...` acts as the PC.
-use help_lib::link::{ask, hex, pair, unhex, Host, Key, Phone};
+use help_lib::{link::{ask, hex, pair, unhex, Host, Key, Phone}, relay::{self, Secret}};
 use std::{
     io::{stdin, stdout, BufRead, Read, Write},
     sync::{mpsc::{channel, Receiver}, Mutex},
@@ -48,6 +49,24 @@ fn main() {
             }
         }
         "pair" => finish(pair(a[1].parse().unwrap(), &a[2]).map(|k| hex(&k))),
+        "relay" => {
+            let server = &a[2];
+            let secret = match a.get(3) { Some(c) => Secret::read(c), None => Some(Secret::new()) };
+            let Some(secret) = secret else { return finish(Err("code".into())) };
+            let n = |k: usize| a.get(k).and_then(|n| n.parse().ok());
+            match a[1].as_str() {
+                "code" => finish(Ok(secret.code())),
+                "make" => finish(relay::make(server, &secret, &a[4]).map(|_| String::new())),
+                "pull" => finish(relay::pull(server, &secret, n(4).unwrap()).map(|p| serde_json::to_string(&p).unwrap())),
+                "push" => {
+                    let mut body = String::new();
+                    stdin().read_to_string(&mut body).unwrap();
+                    finish(relay::push(server, &secret, &body, n(4)).map(|n| n.to_string()))
+                }
+                "erase" => finish(relay::erase(server, &secret).map(|_| String::new())),
+                _ => relay::live(server, &secret, || false, |n| out(&n.map_or("down".into(), |n| n.to_string()))),
+            }
+        }
         _ => {
             let mut body = String::new();
             stdin().read_to_string(&mut body).unwrap();

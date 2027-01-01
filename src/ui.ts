@@ -2,9 +2,9 @@ import { useSyncExternalStore } from "react";
 import { NO_FILTER, type Filter } from "./planner/select";
 
 /** Short-lived screen state that isn't part of the saved data. */
-type Ui = { filter: Filter; toast: { text: string; undo: boolean; id: number } | null; sidebar: boolean | null; adding: boolean; ask: Ask | null; /** The open menu of a card, and where it opens */ menu: { id: string; on: string | null; x: number; y: number } | null; update: string | null; /** The phone is downloading or installing an update */ updating: boolean; /** The paired phone or PC */ link: { state: "ok" | "away" | "old"; at: string | null } | null; /** The code the phone is showing */ offer: { code: string; address: string | null } | null };
+type Ui = { filter: Filter; toast: { text: string; undo: boolean; id: number } | null; sidebar: boolean | null; adding: boolean; ask: Ask | null; /** The open menu of a card, and where it opens */ menu: { id: string; on: string | null; x: number; y: number } | null; update: string | null; /** The phone is downloading or installing an update */ updating: boolean; /** The paired phone or PC */ link: { state: "ok" | "away" | "old"; at: string | null } | null; /** Sync through the server. Missing when this copy of the app has no server */ relay: { state: "off" | "ok" | "away" | "old"; at: string | null; code: string | null } | null; /** The code the phone is showing */ offer: { code: string; address: string | null } | null };
 export type Ask = { title: string; text: string; choices: { label: string; danger?: boolean; pick: () => void }[] };
-let ui: Ui = { filter: NO_FILTER, toast: null, sidebar: null, adding: false, ask: null, menu: null, update: null, updating: false, link: null, offer: null };
+let ui: Ui = { filter: NO_FILTER, toast: null, sidebar: null, adding: false, ask: null, menu: null, update: null, updating: false, link: null, relay: null, offer: null };
 const listeners = new Set<() => void>();
 export const setUi = (p: Partial<Ui>) => {
   ui = { ...ui, ...p };

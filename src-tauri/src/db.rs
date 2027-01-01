@@ -57,6 +57,19 @@ pub fn select(db: &Db, sql: &str, args: &[Json]) -> rusqlite::Result<Vec<Map<Str
     rows.collect()
 }
 
+/// The copy is written under another name first, so a crash never leaves half of one in place of a good one.
+pub fn copy(db: &Db, folder: &Path, name: &str) -> Result<(), String> {
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return Err("a copy can't have that name".into());
+    }
+    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    let (half, file) = (folder.join(format!("{name}.half")), folder.join(format!("{name}.db")));
+    let _ = std::fs::remove_file(&half);
+    let c = db.0.lock().unwrap_or_else(|e| e.into_inner());
+    c.execute("VACUUM INTO ?", [half.to_str().ok_or("a strange folder name")?]).map_err(|e| e.to_string())?;
+    std::fs::rename(&half, &file).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,6 +89,24 @@ mod tests {
         batch(&db, &[one("ALTER TABLE settings ADD COLUMN \"photo\" TEXT", json!([]))]).unwrap();
         assert_eq!(columns(), 3);
         assert_eq!(select(&db, "SELECT name, photo FROM settings", &[]).unwrap()[0], json!({ "name": "Sam", "photo": null }).as_object().unwrap().clone());
+    }
+
+    #[test]
+    fn a_copy_is_whole_and_replaces_the_last_one() {
+        let folder = std::env::temp_dir().join(format!("help-copies-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let db = open(&folder.join("planner.db")).unwrap();
+        batch(&db, &[one("CREATE TABLE t (n REAL)", json!([])), one("INSERT INTO t VALUES (1)", json!([]))]).unwrap();
+        copy(&db, &folder.join("copies"), "before-sync").unwrap();
+        batch(&db, &[one("INSERT INTO t VALUES (2)", json!([]))]).unwrap();
+        let count = || select(&open(&folder.join("copies/before-sync.db")).unwrap(), "SELECT * FROM t", &[]).unwrap().len();
+        assert_eq!(count(), 1);
+        copy(&db, &folder.join("copies"), "before-sync").unwrap();
+        assert_eq!(count(), 2);
+        assert!(copy(&db, &folder, "../x").is_err());
+        drop(db);
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

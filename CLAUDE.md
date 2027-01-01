@@ -1,6 +1,6 @@
 # Working on this app
 
-A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI. A phone app for Android is built from the same code. The app uses the network for two things only: looking for updates on this repository's releases page, and syncing with the paired phone on the same Wi-Fi.
+A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI. A phone app for Android is built from the same code. The app uses the network for three things only: looking for updates on this repository's releases page, syncing with the paired phone on the same Wi-Fi, and, once the person turns it on, syncing locked changes through the app's own server.
 
 ## Before you start
 
@@ -30,7 +30,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Every card opens as a full page, and its goal section links to the goal page.
 - Every change goes through one save path that also writes a change log, so sync can be added later.
 - The "Goals" heading in the sidebar opens All Goals, like the link under the goals.
-- Order set by the owner: the desktop planner, the Android app and same-Wi-Fi sync come first, without AI. AI comes later. How to sync away from home isn't decided.
+- Order set by the owner: the desktop planner, the Android app and same-Wi-Fi sync come first, without AI. AI comes later. Syncing away from home goes through a server on Cloudflare that can't read anything.
 
 ## Phone layout
 
@@ -53,6 +53,9 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - `src-tauri/src/link.rs` is the encrypted link. The phone waits and the PC connects, because Windows blocks incoming connections. `src/link.ts` decides what is sent. `Store.receive` merges: for each field, the later change wins.
 - Things the app makes by itself are saved with `byApp`, so they never beat a person's change, and are named the same on every device (`nextId`).
 - `tests/8-sync.spec.ts` joins two copies of the screen with the real link. `npm run check` builds the helper it needs.
+- Away from home ("Sync Anywhere"): `src-tauri/src/relay.rs` locks each parcel, `server/worker.js` keeps a numbered list of them, and `src/relay.ts` decides what goes. The recovery code is the key. Wi-Fi sync passes it on, so a paired device joins by itself. With `SERVER` empty in `relay.rs`, Settings doesn't mention it.
+- After 300 parcels a device replaces them with one that holds everything. An app that knows fewer fields than it has seen never does, because it would lose some.
+- `tests/11-anywhere.spec.ts` runs several copies of the screen against a real copy of the server. `.github/workflows/server.yml` puts the server online and tries it there.
 
 ## Stack
 
