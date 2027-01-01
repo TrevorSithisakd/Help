@@ -25,6 +25,31 @@ function Locked {
   try { $b = New-Object byte[] 15; $n = $f.Read($b, 0, 15) } finally { $f.Dispose() }
   $n -eq 15 -and [System.Text.Encoding]::ASCII.GetString($b) -ne 'SQLite format 3' -and (Test-Path "$env:APPDATA\planner.help.desktop\planner.key")
 }
+# Windows counts some helper windows with no size as visible, so only what a person could see counts here.
+Add-Type @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public static class Windows1 {
+  delegate bool Each(IntPtr w, IntPtr x);
+  [StructLayout(LayoutKind.Sequential)] struct Box { public int L, T, R, B; }
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr x);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Box b);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
+  public static string[] Of(int process) {
+    var all = new List<string>();
+    EnumWindows((w, x) => {
+      uint p; Box b; GetWindowThreadProcessId(w, out p);
+      if (p == process && IsWindowVisible(w) && GetWindowRect(w, out b) && b.R - b.L > 1 && b.B - b.T > 1) {
+        var s = new StringBuilder(200); GetClassName(w, s, 200); all.Add(s + " " + (b.R - b.L) + "x" + (b.B - b.T));
+      }
+      return true;
+    }, IntPtr.Zero);
+    return all.ToArray();
+  }
+}
+'@
+function OnScreen { @(Get-Process help -ErrorAction SilentlyContinue | ForEach-Object { [Windows1]::Of($_.Id) }) }
 function Version { (Get-Item $app).VersionInfo.ProductVersion }
 function All {
   $p = Get-Process help | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
