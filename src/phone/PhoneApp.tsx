@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, undo } from "../App";
+import { CardMenu } from "../components/CardMenu";
 import { Avatar, Icon, titleOf } from "../components/bits";
 import { FilterMenu, removeOpen, Saved, searchRows } from "../components/Toolbar";
 import { addGoal, toggleDone } from "../data/actions";
@@ -164,6 +165,7 @@ export function PhoneApp() {
       {ui.adding && <AddSheet day={cal?.date ?? today()} />}
       {searching && <Search close={() => setSearching(false)} />}
       <Carry />
+      <CardMenu />
       <Dialog />
     </div>
   );

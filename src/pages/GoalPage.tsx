@@ -79,7 +79,7 @@ export function GoalPage({ id }: { id: string }) {
             <div className="sect-head"><h2 className="t-title3">Tasks</h2>{tasks.length > 0 && <span className="t-callout dim">{tasks.filter((t) => t.done).length} of {tasks.length}</span>}</div>
             <ul>
               {shown.map((t) => (
-                <li key={t.id} className={`line${t.done ? " is-done" : ""}`}>
+                <li key={t.id} data-card className={`line${t.done ? " is-done" : ""}`}>
                   <Check i={t} onToggle={() => toggleDone(t.id)} />
                   <a className="grow" href={href({ page: "item", id: t.id, on: null })} style={{ fontWeight: 500, padding: "0.375rem 0.25rem", overflowWrap: "anywhere", ...(t.done ? { textDecoration: "line-through", color: "var(--label-2)" } : {}) }}>{titleOf(t)}</a>
                   <span className="t-callout dim">{t.date ? `${relativeDay(t.date)}${t.start === null ? "" : `, ${time(t.start)}`}` : "Unscheduled"}</span>

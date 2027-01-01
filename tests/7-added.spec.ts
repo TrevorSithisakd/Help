@@ -467,3 +467,132 @@ test("A13 Tasks and events share a soft shape: a circle marks a task, a bar mark
   expect(event).toMatchObject({ bar: true, circle: false, outline: false });
   await expect(page.getByText("All day", { exact: true })).toBeVisible();
 });
+
+test("A14 A click or a drag on the calendar can add a task or an event, and nothing by accident", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  const n = (await items(page)).length;
+  const last = async () => (await items(page)).at(-1);
+  const click = async (day: string, mins: number) => {
+    const p = await spot(page, day, mins);
+    await page.mouse.click(p.x, p.y);
+    return p;
+  };
+  const task = page.getByRole("textbox", { name: "Task name" }), event = page.getByRole("textbox", { name: "Event name" });
+  // A click starts as a task, and can be switched to an event. What is typed stays.
+  await click("2027-01-08", 1100);
+  await page.keyboard.type("Dinner");
+  await expect(page.locator(".new-task")).toContainText("6 to 6:30 pm");
+  await page.getByRole("button", { name: "Event", exact: true }).click();
+  await expect(event).toBeFocused();
+  await expect(event).toHaveValue("Dinner");
+  await page.screenshot({ path: "test-results/kind-week.png" });
+  expect((await new AxeBuilder({ page: page as never }).include(".new-task").analyze()).violations).toEqual([]);
+  await page.keyboard.press("Enter");
+  expect(await last()).toMatchObject({ kind: "event", title: "Dinner", date: "2027-01-08", start: 1080, mins: 60 });
+  // A drag starts as an event, and can be switched to a task of the same length. The keyboard can switch it too.
+  const from = await spot(page, "2027-01-09", 600);
+  await dragTo(page, from, { x: from.x, y: from.y + 66 });
+  await expect(event).toBeFocused();
+  await page.keyboard.type("Essay");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(task).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect(await last()).toMatchObject({ kind: "task", title: "Essay", date: "2027-01-09", start: 600, mins: 90 });
+  // A hand that slips a few pixels still clicks.
+  const p = await spot(page, "2027-01-10", 607);
+  await dragTo(page, p, { x: p.x + 2, y: p.y + 6 });
+  await expect(task).toBeFocused();
+  // Backspace and Delete drop an empty one, and only edit one with a name.
+  await page.keyboard.type("ab");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(task).toBeVisible();
+  await page.keyboard.press("Backspace");
+  await expect(task).toHaveCount(0);
+  await click("2027-01-10", 700);
+  await page.keyboard.press("Delete");
+  await expect(task).toHaveCount(0);
+  // A drawn one left without a name leaves nothing either.
+  await dragTo(page, p, { x: p.x, y: p.y + 60 });
+  await click("2027-01-08", 700);
+  await expect(page.locator(".new-task")).toHaveCount(0);
+  expect(await items(page)).toHaveLength(n + 2);
+  // The all-day row and the month have the same choice.
+  await page.locator('[data-allday="2027-01-07"]').click();
+  await page.getByRole("button", { name: "Event", exact: true }).click();
+  await page.keyboard.type("Holiday");
+  await page.screenshot({ path: "test-results/kind-allday.png" });
+  await page.keyboard.press("Enter");
+  expect(await last()).toMatchObject({ kind: "event", title: "Holiday", date: "2027-01-07", start: null });
+  await goTo(page, "#/month/2027-01-06");
+  await page.locator('[data-day="2027-01-24"]').click({ position: { x: 60, y: 80 } });
+  await page.getByRole("button", { name: "Event", exact: true }).click();
+  await page.keyboard.type("Party");
+  await page.screenshot({ path: "test-results/kind-month.png" });
+  await page.keyboard.press("Enter");
+  expect(await last()).toMatchObject({ kind: "event", title: "Party", date: "2027-01-24", start: null });
+});
+
+test("A15 A card is deleted without opening it", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  const n = (await items(page)).length;
+  const message = page.getByRole("region", { name: "Message" }), menu = page.locator(".card-menu .pop");
+  // Delete or Backspace right after adding takes the new one away. Undo brings it back.
+  for (const key of ["Delete", "Backspace"]) {
+    const p = await spot(page, "2027-01-08", 1100);
+    await page.mouse.click(p.x, p.y);
+    await page.keyboard.type("Oops");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".block a:focus")).toContainText("Oops");
+    expect(await items(page)).toHaveLength(n + 1);
+    await page.keyboard.press(key);
+    expect(await items(page)).toHaveLength(n);
+  }
+  await message.getByRole("button", { name: "Undo" }).click();
+  expect(await items(page)).toHaveLength(n + 1);
+  // A right-click opens a menu, and Escape or a click elsewhere only closes it.
+  await block(page, "work").click({ button: "right", position: { x: 20, y: 10 } });
+  await expect(menu).toBeVisible();
+  await page.waitForTimeout(250); // until it has finished fading in
+  await page.screenshot({ path: "test-results/card-menu.png" });
+  expect((await new AxeBuilder({ page: page as never }).include(".card-menu").analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await block(page, "work").click({ button: "right", position: { x: 20, y: 10 } });
+  const p = await spot(page, "2027-01-09", 1100);
+  await page.mouse.click(p.x, p.y);
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".new-task")).toHaveCount(0);
+  await block(page, "work").click({ button: "right", position: { x: 20, y: 10 } });
+  await menu.getByRole("button", { name: "Delete" }).click();
+  await expect(block(page, "work")).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/week/);
+  // The sidebar, the month and the goal page have it too, and a repeating one still asks which.
+  const first = page.locator('.sidebar [data-list="unscheduled"] .task').first();
+  const id = (await first.getAttribute("data-row"))!;
+  await first.click({ button: "right" });
+  await menu.getByRole("button", { name: "Mark Done" }).click();
+  expect(await page.evaluate((id) => window.help.store.items.get(id)!.done, id)).toBe(true);
+  await goTo(page, "#/month/2027-01-06");
+  const count = (await items(page)).length;
+  await page.locator(".month-item", { hasText: "Oops" }).click({ button: "right" });
+  await menu.getByRole("button", { name: "Delete" }).click();
+  expect(await items(page)).toHaveLength(count - 1);
+  await goTo(page, "#/goal/app");
+  await page.locator("[data-card]").first().click({ button: "right" });
+  await menu.getByRole("button", { name: "Open" }).click();
+  await expect(page).toHaveURL(/#\/item\//);
+  await expect(menu).toHaveCount(0);
+  await goTo(page, "#/week/2027-01-06");
+  const q = await spot(page, "2027-01-07", 1260);
+  await page.mouse.click(q.x, q.y);
+  await page.getByRole("button", { name: "Event", exact: true }).click();
+  await page.keyboard.type("Standup every day");
+  await page.keyboard.press("Enter");
+  const repeating = (await items(page)).at(-1)!;
+  await page.locator(`.cal [data-block="${repeating.id}"] a`).first().focus();
+  await page.keyboard.press("Delete");
+  await expect(page.getByRole("dialog")).toContainText("Which events");
+  await page.getByRole("button", { name: "Cancel" }).click();
+});

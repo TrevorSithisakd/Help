@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteGoal, deleteItem, liveGoals, toggleDone } from "../data/actions";
+import { deleteGoal, liveGoals, toggleDone } from "../data/actions";
 import { store, useStore } from "../data/store";
 import { desktop, windowButton } from "../desktop";
 import { addDays, addMonths, longDate, monthName, relativeDay, time, today } from "../planner/dates";
@@ -8,7 +8,7 @@ import { back, go, href, type Route, type View } from "../router";
 import { setUi, toast, useUi } from "../ui";
 import { askToUpdate } from "../update";
 import { goalClass, goalName, Icon, Pop, titleOf } from "./bits";
-import { withScope } from "./drag";
+import { removeItem } from "./CardMenu";
 
 export const move = (r: { page: View; date: string }, by: 1 | -1) =>
   go({ page: r.page, date: r.page === "month" ? addMonths(r.date, by, 1) : addDays(r.date, by * (r.page === "week" ? 7 : 1)) });
@@ -90,7 +90,7 @@ export function removeOpen(route: Route) {
   const item = route.page === "item" ? store.items.get(route.id) : null, goal = route.page === "goal" ? store.goals.get(route.id) : null;
   if (item && !item.deleted) {
     const on = route.page === "item" ? route.on : null;
-    withScope(item, on, "Delete", (s) => (deleteItem(item.id, on, s), toast(`Deleted “${titleOf(item)}”`, true), back()), true);
+    removeItem(item, on, back);
   } else if (goal) (deleteGoal(goal.id), toast(`Deleted “${goalName(goal.id)}”. Its tasks are kept.`, true), back());
 }
 

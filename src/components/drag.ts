@@ -3,6 +3,7 @@ import { edit, moveItem, type Scope } from "../data/actions";
 import { store } from "../data/store";
 import type { Item } from "../data/types";
 import { setUi, toast } from "../ui";
+import { openMenu } from "./CardMenu";
 
 export type Drop = { kind: "time"; day: string; start: number; mins: number } | { kind: "allday"; day: string } | { kind: "list" } | { kind: "row"; id: string; after: boolean } | null;
 export type Drag = { item: Item; on: string | null; mode: "move" | "resize"; drop: Drop; x: number; y: number } | null;
@@ -70,9 +71,11 @@ export function whenHeld(e: React.PointerEvent, begin: () => void) {
 export function startDrag(e: React.PointerEvent, item: Item, on: string | null, mode: "move" | "resize", grab = 0) {
   if (e.button !== 0) return;
   const { clientX: x0, clientY: y0 } = e;
-  whenHeld(e, () => beginDrag(x0, y0, item, on, mode, grab));
+  const card = e.pointerType === "touch" ? (e.target as Element) : null;
+  whenHeld(e, () => beginDrag(x0, y0, item, on, mode, grab, card));
 }
-function beginDrag(x0: number, y0: number, item: Item, on: string | null, mode: "move" | "resize", grab: number) {
+/** `card` is what a finger holds. Letting go without moving opens its menu. */
+function beginDrag(x0: number, y0: number, item: Item, on: string | null, mode: "move" | "resize", grab: number, card: Element | null) {
   let live = false;
   let scroller: HTMLElement | null = null;
   let last = { x: x0, y: y0 };
@@ -142,9 +145,10 @@ function beginDrag(x0: number, y0: number, item: Item, on: string | null, mode: 
   const esc = (ev: KeyboardEvent) => ev.key === "Escape" && (ev.stopPropagation(), stop());
   const up = () => {
     const drop = drag?.drop ?? null;
-    if (live) addEventListener("click", (c) => (c.preventDefault(), c.stopPropagation()), { capture: true, once: true, signal: AbortSignal.timeout(50) });
+    if (live || card) addEventListener("click", (c) => (c.preventDefault(), c.stopPropagation()), { capture: true, once: true, signal: AbortSignal.timeout(50) });
     stop();
     if (live && drop) finish(item, on, drop);
+    if (!live && card) openMenu(card, x0, y0);
   };
   addEventListener("pointermove", move);
   addEventListener("pointerup", up);
