@@ -78,6 +78,8 @@ object Reminders {
 
 /** Woken by the alarm, and by Android after a restart, an app update or a clock change. */
 class ReminderAlarm : BroadcastReceiver() {
-  override fun onReceive(c: Context, i: Intent) =
+  override fun onReceive(c: Context, i: Intent) {
+    if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.replaced(c)
     Reminders.show(c)
+  }
 }

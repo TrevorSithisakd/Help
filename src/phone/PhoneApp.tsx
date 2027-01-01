@@ -64,9 +64,9 @@ const Round = ({ n, label, onClick }: { n: string; label: string; onClick: () =>
 
 function Head({ route, search }: { route: Route; search: () => void }) {
   useStore();
-  const { update } = useUi();
+  const { update, updating } = useUi();
   const me = settings(), now = today();
-  const upd = update && <button type="button" className="btn update" onClick={askToUpdate}>Update</button>;
+  const upd = update && <button type="button" className="btn update" disabled={updating} onClick={askToUpdate}>{updating ? "Updating…" : "Update"}</button>;
   if (route.page === "today" || route.page === "goals") return (
     <header className="phone-head toolbar">
       <div className="grow">

@@ -17,7 +17,7 @@ const edit = (file, from, to) => {
 edit(`${main}/AndroidManifest.xml`, "<application", '<application\n        android:allowBackup="false"\n        android:fullBackupContent="false"');
 edit(`${main}/AndroidManifest.xml`, "<application", '<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />\n    <application');
 const uses = (name, more = "") => `<uses-permission android:name="android.permission.${name}"${more} />\n    `;
-edit(`${main}/AndroidManifest.xml`, "<application", `${uses("POST_NOTIFICATIONS")}${uses("USE_EXACT_ALARM")}${uses("SCHEDULE_EXACT_ALARM", ' android:maxSdkVersion="32"')}${uses("RECEIVE_BOOT_COMPLETED")}<application`);
+edit(`${main}/AndroidManifest.xml`, "<application", `${uses("POST_NOTIFICATIONS")}${uses("USE_EXACT_ALARM")}${uses("SCHEDULE_EXACT_ALARM", ' android:maxSdkVersion="32"')}${uses("RECEIVE_BOOT_COMPLETED")}${uses("REQUEST_INSTALL_PACKAGES")}${uses("UPDATE_PACKAGES_WITHOUT_USER_ACTION")}<application`);
 edit(`${main}/AndroidManifest.xml`, "</application>", `    <receiver android:name=".ReminderAlarm" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -26,8 +26,10 @@ edit(`${main}/AndroidManifest.xml`, "</application>", `    <receiver android:nam
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".InstallAnswer" android:exported="false" />
     </application>`);
 mkdirSync(`${main}/res/drawable`, { recursive: true });
 writeFileSync(`${main}/res/drawable/ic_reminder.xml`, readFileSync("scripts/ic_reminder.xml", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/Reminders.kt`, readFileSync("scripts/Reminders.kt", "utf8"));
+writeFileSync(`${main}/java/planner/help/phone/Updater.kt`, readFileSync("scripts/Updater.kt", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/MainActivity.kt`, readFileSync("scripts/MainActivity.kt", "utf8"));

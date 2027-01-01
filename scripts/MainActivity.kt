@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import java.io.File
 
 /** The screen fills the whole phone. This tells the page how much the status bar, the bottom bar and the keyboard cover. */
 class MainActivity : TauriActivity() {
@@ -21,6 +22,7 @@ class MainActivity : TauriActivity() {
   /** The page of the notification that was pressed, until the screen has asked for it. */
   @Volatile private var page = ""
   private var web: WebView? = null
+  companion object { @Volatile var open: MainActivity? = null }
 
   /** Many phones ignore messages sent to the whole network unless an app asks for them. The PC finds the phone that way. */
   private val ears by lazy {
@@ -31,6 +33,7 @@ class MainActivity : TauriActivity() {
     super.onResume()
     runCatching { ears.acquire() }
     tell("phone-notify")
+    if (runCatching { Updater.back(this) }.getOrDefault(true)) tell("phone-update-stopped")
   }
 
   override fun onPause() {
@@ -41,10 +44,16 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    open = this
     if (savedInstanceState == null) page = intent?.getStringExtra("go") ?: ""
   }
 
-  private fun tell(event: String) { web?.evaluateJavascript("dispatchEvent(new Event('$event'))", null) }
+  override fun onDestroy() {
+    if (open === this) open = null
+    super.onDestroy()
+  }
+
+  fun tell(event: String) = runOnUiThread { web?.evaluateJavascript("dispatchEvent(new Event('$event'))", null) }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
@@ -75,6 +84,9 @@ class MainActivity : TauriActivity() {
       @JavascriptInterface fun remind(list: String) = Reminders.set(applicationContext, list)
       @JavascriptInterface fun canNotify() = NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
       @JavascriptInterface fun askNotify() = runOnUiThread { askToNotify() }
+      @JavascriptInterface fun install(path: String) = runOnUiThread {
+        if (runCatching { Updater.install(this@MainActivity, File(path)) }.isFailure) tell("phone-update-failed")
+      }
       @JavascriptInterface fun opened(): String = page.also { page = "" }
       /** Dark text on a light page, and the other way round, also when the app's theme differs from the phone's. */
       @JavascriptInterface fun light(on: Boolean) = runOnUiThread {
