@@ -68,3 +68,15 @@ function Press($name, $seconds = 60) {
   if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
   else { $b.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
 }
+# Presses real keys, which a shortcut for every program needs. Written as Windows' numbers for them.
+Add-Type @'
+using System.Runtime.InteropServices;
+public static class Keys1 {
+  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint up, System.UIntPtr x);
+  public static void Press(params byte[] keys) {
+    foreach (var k in keys) keybd_event(k, 0, 0, System.UIntPtr.Zero);
+    System.Array.Reverse(keys);
+    foreach (var k in keys) keybd_event(k, 0, 2, System.UIntPtr.Zero);
+  }
+}
+'@
