@@ -7,8 +7,12 @@ const key = { Authorization: `Bearer ${randomBytes(32).toString("hex")}` };
 const ask = async (method, more = "", headers = {}, body) => { const r = await fetch(planner + more, { method, headers: { ...key, ...headers }, body }); return [r.status, await r.json().catch(() => null)]; };
 let failed = 0;
 const check = (name, ok, more) => { console.log(`${ok ? "ok" : "FAILED"}: ${name}`, ok ? "" : JSON.stringify(more)); if (!ok) failed++; };
-// A new address takes a moment to work everywhere.
-for (let k = 0, r; k < 20; k++) { r = await ask("GET").catch(() => [0]); if (r[0] === 404 && r[1]?.why === "no planner") break; await wait(5000); }
+// A new address takes a few minutes to work everywhere, and until then some requests miss it. So it has to answer many times in a row.
+for (let good = 0, end = Date.now() + 300_000; good < 15 && Date.now() < end; ) {
+  const r = await ask("GET").catch(() => [0]);
+  good = r[0] === 404 && r[1]?.why === "no planner" ? good + 1 : 0;
+  await wait(good ? 300 : 5000);
+}
 let r = await ask("POST", "", { "X-Invite": "not-a-real-code" });
 check("a wrong invite code is refused", r[0] === 403, r);
 r = await ask("POST", "", { "X-Invite": INVITE });
