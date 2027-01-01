@@ -25,7 +25,7 @@ function Locked {
   try { $b = New-Object byte[] 15; $n = $f.Read($b, 0, 15) } finally { $f.Dispose() }
   $n -eq 15 -and [System.Text.Encoding]::ASCII.GetString($b) -ne 'SQLite format 3' -and (Test-Path "$env:APPDATA\planner.help.desktop\planner.key")
 }
-# Windows counts some helper windows with no size as visible, so only what a person could see counts here.
+# The app has see-through helper windows of 16 by 16 that Windows counts as visible, so only a window a person could see counts here.
 Add-Type @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public static class Windows1 {
@@ -40,7 +40,7 @@ public static class Windows1 {
     var all = new List<string>();
     EnumWindows((w, x) => {
       uint p; Box b; GetWindowThreadProcessId(w, out p);
-      if (p == process && IsWindowVisible(w) && GetWindowRect(w, out b) && b.R - b.L > 1 && b.B - b.T > 1) {
+      if (p == process && IsWindowVisible(w) && GetWindowRect(w, out b) && b.R - b.L > 50 && b.B - b.T > 50) {
         var s = new StringBuilder(200); GetClassName(w, s, 200); all.Add(s + " " + (b.R - b.L) + "x" + (b.B - b.T));
       }
       return true;
