@@ -178,6 +178,27 @@ try {
   await phone.evaluate(() => window.help.seed([], [{ id: "later", title: "Something else", date: "2030-01-01" }, { id: "soon", title: "New reminder", date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), start: 600 }]));
   check("a new list keeps it", await until(() => prefs().includes("New reminder")) && waits() === "Water the plant", waits());
 
+  // Adding from outside: a link shared from another app, and the button in Quick Settings. Afterwards the app before is back on the screen.
+  const words = phone.getByLabel("Add a task"), behind = () => until(() => !front().includes(APP), 15_000), titles = () => phone.evaluate(() => [...window.help.store.items.values()].slice(-1).map((i) => [i.title, i.links[0]?.url ?? ""].join())[0]);
+  adb("shell", "am", "start", "-n", "com.android.settings/.Settings");
+  await until(() => front().includes("settings"));
+  adb("shell", "am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.SUBJECT", "Shared\\ page", "--es", "android.intent.extra.TEXT", "https://example.com/a", "-n", `${APP}/.MainActivity`);
+  check("a shared page opens the Add sheet", await until(async () => (await words.isVisible()) && (await words.inputValue()) === "Shared page", 20_000), front());
+  shot("shared");
+  await phone.getByRole("dialog", { name: "Add" }).getByRole("button", { name: "Add", exact: true }).click();
+  check("the app before comes back", await behind(), front());
+  check("the shared page is a task with its link", (await titles()) === "Shared page,https://example.com/a", await titles());
+  const tile = `${APP}/planner.help.phone.AddTile`;
+  adb("shell", "cmd", "statusbar", "add-tile", tile);
+  await wait(2000);
+  adb("shell", "cmd", "statusbar", "click-tile", tile);
+  check("the button in Quick Settings opens it too", await until(async () => front().includes(APP) && (await words.isVisible()) && (await words.inputValue()) === "", 20_000), front());
+  await words.fill("From the button");
+  await phone.getByRole("dialog", { name: "Add" }).getByRole("button", { name: "Add", exact: true }).click();
+  check("and the app before comes back again", (await behind()) && (await titles()) === "From the button,", `${front()} ${await titles()}`);
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  check("opening Help itself shows no sheet", await until(() => front().includes(APP)) && !(await words.isVisible()));
+
   // Syncing anywhere, through the server that is really online. Another device joins with the recovery code, and the planner is erased afterwards.
   const invite = (process.env.INVITE ?? "").split(",")[0].trim();
   if (invite) {
@@ -279,7 +300,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "anywhere", "save", "allow", "updated", "failed"]) try {
+for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "shared", "anywhere", "save", "allow", "updated", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}

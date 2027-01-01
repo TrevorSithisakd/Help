@@ -159,8 +159,8 @@ test("X3 On the phone, a shared link becomes a task, and the app before comes ba
   await sheet.getByRole("button", { name: "Add", exact: true }).tap();
   await expect.poll(left).toEqual(["Added to Unscheduled", "Added to Tomorrow"]);
   expect(await added()).toMatchObject({ title: "gym", date: "2027-01-07", links: [] });
-  await open({ outside: true, text: "Worth reading https://example.com/x." });
-  await expect(sheet.getByLabel("Add a task")).toHaveValue("Worth reading .");
+  await open({ outside: true, text: "Worth reading: https://example.com/x." });
+  await expect(sheet.getByLabel("Add a task")).toHaveValue("Worth reading");
   await sheet.getByRole("button", { name: "Cancel" }).tap();
   await expect.poll(left).toEqual(["Added to Unscheduled", "Added to Tomorrow", ""]);
   // Adding inside the app is as before.
