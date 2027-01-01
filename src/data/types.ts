@@ -61,7 +61,7 @@ export type Goal = {
 export type Theme = "system" | "light" | "dark";
 export type TextSize = "default" | "large" | "larger";
 /** One record, "me". Theme, text size and whether to notify suit one device, so they never sync. */
-export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; /** Whether this device notifies. Each device has its own answer. */ notify: boolean; /** The morning summary, and its time in minutes after midnight */ summary: boolean; morning: number; /** The usual reminders for each importance, where the person has changed them */ alerts: Partial<Record<Importance, number[]>> | null; /** The most minutes a day should hold. 0 means no limit. */ limit: number; deleted: boolean };
+export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; /** Whether this device notifies. Each device has its own answer. */ notify: boolean; /** The morning summary, and its time in minutes after midnight */ summary: boolean; morning: number; /** The usual reminders for each importance, where the person has changed them */ alerts: Partial<Record<Importance, number[]>> | null; /** Whether ordinary reminders wait at night, and from when until when, in minutes after midnight */ quiet: boolean; quietFrom: number; quietTo: number; /** The most minutes a day should hold. 0 means no limit. */ limit: number; deleted: boolean };
 
 export type Tables = { items: Item; goals: Goal; settings: Settings };
 export type Table = keyof Tables;

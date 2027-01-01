@@ -47,6 +47,17 @@ export function NotifySection() {
             <OnOff label="Morning summary" on={s.summary} set={(summary) => setSettings({ summary })} />
           </div>
         </div>
+        <div className="set-row">
+          <div className="about"><b>Quiet hours</b><span className="t-callout dim">Reminders wait until they end, or come just before they start if that’s too late. High importance and times you set on a card still come on time.</span></div>
+          <div className="row">
+            {s.quiet && <>
+              <div className="set-time"><label className="sr" htmlFor="quiet-from">Quiet from</label><TimeField id="quiet-from" value={s.quietFrom} onChange={(quietFrom) => quietFrom !== null && setSettings({ quietFrom })} /></div>
+              <span style={{ marginRight: "0.5rem" }}>to</span>
+              <div className="set-time"><label className="sr" htmlFor="quiet-to">Quiet until</label><TimeField id="quiet-to" value={s.quietTo} onChange={(quietTo) => quietTo !== null && setSettings({ quietTo })} /></div>
+            </>}
+            <OnOff label="Quiet hours" on={s.quiet} set={(quiet) => setSettings({ quiet })} />
+          </div>
+        </div>
         {IMPORTANCE.map(([k, name]) => (
           <div className="set-row" key={k}>
             <label className="about" htmlFor={`usual-${k}`}><b>{name} importance</b><span className="t-callout dim">{HINT[k]}</span></label>

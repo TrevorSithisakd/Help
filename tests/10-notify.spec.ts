@@ -197,3 +197,51 @@ test("N7 Done and Snooze on a notification reach the right task", async ({ conte
   expect(await press("item", "form")).toBe(false);
   expect(await press("done", "form")).toBe(false);
 });
+
+test("N8 In quiet hours ordinary reminders wait, and nothing is lost", async ({ context }) => {
+  const page = await start(context, "#/settings");
+  const box = page.getByRole("region", { name: "Notifications" }), quiet = box.getByRole("group", { name: "Quiet hours" });
+  await expect(box.getByLabel("Quiet from")).toHaveCount(0);
+  await seed(page, [
+    { id: "call", title: "Call", kind: "event", date: "2027-01-08", start: 425, mins: 30 },
+    { id: "run", title: "Run", kind: "event", date: "2027-01-08", start: 390, mins: 60 },
+    { id: "film", title: "Film", kind: "event", date: "2027-01-08", start: 1325, mins: 30 },
+    { id: "late", title: "Night bus", kind: "event", date: "2027-01-09", start: 5, mins: 30 },
+    { id: "tonight", title: "Sleep", kind: "event", date: "2027-01-07", start: 60, mins: 30 },
+    { id: "own", title: "Flight", kind: "event", date: "2027-01-08", start: 360, mins: 60, alerts: [30] },
+    { id: "high", title: "Exam", kind: "event", date: "2027-01-08", start: 360, mins: 60, importance: "high" },
+    { id: "noon", title: "Lunch", kind: "event", date: "2027-01-08", start: 720, mins: 60 },
+  ]);
+  const high = await times(page, "high");
+  expect(await times(page, "call")).toEqual(["2027-01-08T06:55 In 10 min, 7:05 to 7:35 am"]);
+  await quiet.getByRole("button", { name: "On" }).click();
+  await expect(box.getByLabel("Quiet from")).toHaveValue("10 pm");
+  await expect(box.getByLabel("Quiet until")).toHaveValue("7 am");
+  // It waits for the morning when that is early enough, and otherwise comes the evening before.
+  expect(await times(page, "call")).toEqual(["2027-01-08T07:00 Today, 7:05 to 7:35 am"]);
+  expect(await times(page, "run")).toEqual(["2027-01-07T22:00 Tomorrow, 6:30 to 7:30 am"]);
+  expect(await times(page, "late")).toEqual(["2027-01-08T22:00 Tomorrow, 12:05 to 12:35 am"]);
+  // Outside the quiet hours, set by hand, or important: on time.
+  expect(await times(page, "film")).toEqual(["2027-01-08T21:55 In 10 min, 10:05 to 10:35 pm"]);
+  expect(await times(page, "own")).toEqual(["2027-01-08T05:30 In 30 min, 6 to 7 am"]);
+  expect(await times(page, "high")).toEqual(high);
+  expect(await times(page, "noon")).toEqual(["2027-01-08T11:50 In 10 min, 12 to 1 pm"]);
+  // Two usual reminders that meet at the same moment come as one.
+  await set(page, { alerts: { normal: [10, 20] } });
+  expect(await times(page, "run")).toEqual(["2027-01-07T22:00 Tomorrow, 6:30 to 7:30 am"]);
+  await set(page, { alerts: null });
+  // Once the quiet hours have begun it is too late to come before them, so it comes on time.
+  await page.clock.setFixedTime(new Date("2027-01-06T23:30:00+11:00"));
+  expect(await times(page, "tonight")).toEqual(["2027-01-07T00:50 In 10 min, 1 to 1:30 am"]);
+  // Quiet hours in the daytime work the same way.
+  await box.getByLabel("Quiet from").fill("9am");
+  await box.getByLabel("Quiet until").fill("11:55am");
+  await page.keyboard.press("Enter");
+  expect(await times(page, "noon")).toEqual(["2027-01-08T11:55 Today, 12 to 1 pm"]);
+  expect(await times(page, "call")).toEqual(["2027-01-08T06:55 In 10 min, 7:05 to 7:35 am"]);
+  await page.screenshot({ path: "test-results/quiet.png" });
+  expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  // The same hour twice means none.
+  await set(page, { quietFrom: 540, quietTo: 540 });
+  expect(await times(page, "noon")).toEqual(["2027-01-08T11:50 In 10 min, 12 to 1 pm"]);
+});
