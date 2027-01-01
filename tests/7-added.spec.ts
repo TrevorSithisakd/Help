@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { block, dragTo, expect, goTo, GOALS, items, middle, restart, sample, spot, test } from "./helpers";
@@ -450,4 +451,10 @@ test("A11 The Goals heading opens all goals", async ({ context }) => {
   await expect(page.getByRole("heading", { name: "All Goals" })).toBeVisible();
   await expect(heading).toHaveAttribute("aria-current", "page");
   await page.screenshot({ path: "test-results/goals-heading.png" });
+});
+
+test("A12 Settings says which version this is", async ({ context }) => {
+  const page = await sample(context, "#/settings");
+  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+  await expect(page.getByRole("region", { name: "About" })).toContainText(`${version} for Windows`);
 });
