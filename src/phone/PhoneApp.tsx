@@ -137,10 +137,13 @@ export function PhoneApp() {
   useEffect(() => {
     document.title = route.page === "item" ? titleOf(store.items.get(route.id) ?? { title: "Task", kind: "task" } as never) : "Help";
   });
+  const shown = useRef(location.hash);
   useEffect(() => {
-    // The page a sheet was opened from is gone after moving on.
+    // The page a sheet was opened from is gone after moving on. At the start nothing has moved yet.
+    if (shown.current === location.hash) return;
+    shown.current = location.hash;
     setSearching(false);
-    setUi({ adding: false });
+    setUi({ adding: false, given: null });
   }, [location.hash]);
   return (
     <div className="app compact">
@@ -166,7 +169,7 @@ export function PhoneApp() {
           <button type="button" className="icon-btn" aria-label="Close message" onClick={() => setUi({ toast: null })}><Icon n="x" size={14} /></button></div>
       )}
       <span className="sr" aria-live="polite">{ui.toast?.text}</span>
-      {ui.adding && <AddSheet day={cal?.date ?? today()} />}
+      {ui.adding && <AddSheet key={ui.given?.title} day={cal?.date ?? today()} />}
       {searching && <Search close={() => setSearching(false)} />}
       <Carry />
       <CardMenu />

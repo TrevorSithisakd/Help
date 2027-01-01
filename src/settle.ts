@@ -16,7 +16,8 @@ export function startSettling() {
     if (busy || document.hidden || nowMins() < MORNING || !("date" in r || r.page === "today" || r.page === "goals") || ui.ask || ui.adding || ui.menu || ui.settling || typing) return;
     busy = true;
     const day = today();
-    if ((await store.note("settle-asked")) !== day) {
+    // Help may have been opened just to add something. Then it asks next time.
+    if ((await store.note("settle-asked")) !== day && !getUi().adding) {
       await store.setNote("settle-asked", day);
       if (dayTasks(day).overdue.length) setUi({ settling: true });
     }

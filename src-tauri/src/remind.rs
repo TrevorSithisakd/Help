@@ -67,6 +67,12 @@ pub fn remind_close(app: AppHandle, opened: State<'_, Opened>, ok: bool) -> bool
     true
 }
 
+/// For when the app was started without its window, but has something to say.
+#[tauri::command]
+pub fn remind_show(app: AppHandle) {
+    show(&app);
+}
+
 pub fn show(app: &AppHandle) {
     #[cfg(desktop)]
     if let Some(w) = app.get_webview_window("main") {
@@ -114,7 +120,7 @@ fn xml(r: &Reminder) -> String {
 }
 
 #[cfg(windows)]
-pub use toasts::register;
+pub use toasts::{register, say};
 #[cfg(windows)]
 mod toasts {
     use super::{xml, Reminder, SCHEME};
@@ -153,6 +159,12 @@ mod toasts {
         toast.SetTag(&name)?;
         toast.SetGroup(&name)?;
         toasts.Show(&toast)
+    }
+    /// Shows a notification now.
+    pub fn say(id: &str, title: &str, body: &str) -> Result<()> {
+        let doc = XmlDocument::new()?;
+        doc.LoadXml(&HSTRING::from(xml(&Reminder { at: 0, until: 0, title: title.into(), body: body.into(), go: "#/settings".into(), about: None, task: false })))?;
+        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id))?.Show(&ToastNotification::CreateToastNotification(&doc)?)
     }
     /// Windows needs a moment before the first one is there to be taken away.
     fn tidy(id: &str) -> Result<()> {

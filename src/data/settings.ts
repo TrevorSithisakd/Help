@@ -3,7 +3,7 @@ import { store } from "./store";
 import type { Settings } from "./types";
 
 const ME = "me";
-const DEFAULTS: Settings = { id: ME, name: "", photo: null, theme: "system", textSize: "default", notify: true, summary: true, morning: 480, alerts: null, limit: 0, quiet: false, quietFrom: 1320, quietTo: 420, deleted: false };
+const DEFAULTS: Settings = { id: ME, name: "", photo: null, theme: "system", textSize: "default", notify: true, summary: true, morning: 480, alerts: null, limit: 0, quiet: false, quietFrom: 1320, quietTo: 420, anywhere: true, keys: "Ctrl+Alt+KeyA", startup: false, deleted: false };
 /** The text styles are Apple's Mac sizes. At 131% they match its phone sizes. */
 const SIZE = phone ? { default: "131.25%", large: "146%", larger: "160%" } : { default: "", large: "112.5%", larger: "125%" };
 
@@ -31,8 +31,8 @@ export async function setPhoto(file: Blob) {
 }
 
 /** Puts the chosen theme and text size on the page. */
-export function showAppearance() {
-  const { theme, textSize } = settings();
+export const showAppearance = () => showLook(settings());
+export function showLook({ theme, textSize }: Pick<Settings, "theme" | "textSize">) {
   const root = document.documentElement;
   root.classList.toggle("phone", phone);
   if (theme === "system") delete root.dataset.theme;

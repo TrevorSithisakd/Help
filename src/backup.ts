@@ -40,7 +40,7 @@ const VERSION = 1;
 type Row = Record<string, unknown> & { id: string };
 type Backup = { app: "help-planner"; version: number; made: string } & Record<Table, Row[]>;
 /** Settings that suit one screen stay as they are when a backup is restored. */
-const OWN = ["theme", "textSize", "notify"];
+const OWN = ["theme", "textSize", "notify", "anywhere", "keys", "startup"];
 
 export function backupText() {
   const rows = (t: Table) => [...(store[t] as Map<string, Row>).values()];
