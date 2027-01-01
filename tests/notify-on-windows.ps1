@@ -32,6 +32,8 @@ function Planned($title) { @([Windows.UI.Notifications.ToastNotificationManager]
 $gym = (Until 'Windows holds a reminder for the task' 30 { Planned 'Gym' })[0]
 $links = @($gym.Content.GetElementsByTagName('action') | ForEach-Object { $_.GetAttribute('arguments') })
 "Buttons: $($links.Count)"
+# The check for a window has to notice the real one, or it would prove nothing.
+[void](Until 'the open window counts as one' 5 { @(OnScreen).Count })
 Stop-Process -Name help -Force
 Start-Sleep 2
 function Quietly($link) {
@@ -40,12 +42,12 @@ function Quietly($link) {
   $end = (Get-Date).AddSeconds(60); $came = $false
   while ((Get-Date) -lt $end) {
     $p = @(Get-Process help -ErrorAction SilentlyContinue)
-    if ($p.Count) { $came = $true; if ($p | Where-Object { $_.MainWindowHandle -ne 0 }) { $script:seen = $true } }
+    if ($p.Count) { $came = $true; $now = @(OnScreen); if ($now.Count) { $script:seen = $now -join ', ' } }
     elseif ($came) { break }
     Start-Sleep -Milliseconds 200
   }
   if (!$came -or @(Get-Process help -ErrorAction SilentlyContinue).Count) { Shot 'failed'; throw 'the app did not close again by itself' }
-  if ($script:seen) { Shot 'failed'; throw 'a window showed up' }
+  if ($script:seen) { Shot 'failed'; throw "a window showed up: $($script:seen)" }
 }
 Quietly ($links | Where-Object { $_ -like '*:snooze/*' })
 $soon = (Until 'Snooze brings it back in 10 minutes, without a window' 5 { Planned 'Gym' | Sort-Object DeliveryTime })[0].DeliveryTime
