@@ -144,9 +144,12 @@ try {
     return false;
   }, 30_000);
   const prefs = () => adb("shell", "run-as", APP, "cat", `/data/user/0/${APP}/shared_prefs/reminders.xml`).toString().replaceAll("&quot;", '"');
+  // What is on the screen now. The longer list above also remembers the ones that are gone.
+  const there = (id) => adb("shell", "cmd", "notification", "list").toString().includes(`|${id}@`);
+  check("the task's reminder is there", there("cat"), adb("shell", "cmd", "notification", "list").toString());
   check("Done is there on a task's notification", await button("Feed the cat", "Done"));
   check("the planner hears of it with the app closed", await until(() => /name="answers">\[\]</.test(prefs()), 60_000), prefs().match(/name="answers">.*/)?.[0]);
-  check("its notification is gone, and the app didn't open", !shown().includes("Feed the cat") && !front().includes(APP), front());
+  check("its notification is gone, and the app didn't open", (await until(() => !there("cat"), 5000)) && there("bell") && !front().includes(APP), front() + adb("shell", "cmd", "notification", "list"));
   shot("done");
   adb("shell", "cmd", "statusbar", "expand-notifications");
   await wait(1500);
