@@ -7,6 +7,7 @@ import type { Change, Goal, Item } from "./data/types";
 
 export { setUi } from "./ui";
 export { answer, connect, disconnect, startLink, syncNow } from "./link";
+export { asMarkdown, backupText, readBackup, restore, startBackups, tooOld } from "./backup";
 export { syncAnywhere, startRelay } from "./relay";
 export { watchForUpdates } from "./update";
 export { store } from "./data/store";

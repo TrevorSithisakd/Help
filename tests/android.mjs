@@ -93,10 +93,8 @@ try {
   check("notifications are allowed", due);
   await wait(3000);
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
-  await wait(1500);
-  adb("shell", "am", "kill", APP);
-  await wait(1000);
-  check("the app is closed", !running());
+  // Android only closes an app this way once it has settled in the background, which can take a few seconds.
+  check("the app is closed", await until(async () => { adb("shell", "am", "kill", APP); await wait(1000); return !running(); }));
   const shown = () => adb("shell", "dumpsys", "notification", "--noredact").toString();
   check("the reminder comes with the app closed", await until(() => shown().includes("Ring the bell") && shown().includes("Now, "), 90_000));
   check("the morning summary comes with the app closed", await until(() => /android\.title=String \([A-Z][a-z]+day: /.test(shown()), 15_000), shown().split("\n").filter((l) => l.includes("android.title")).join());
@@ -112,6 +110,22 @@ try {
   await wait(1500);
   shot("opened");
 
+  // The day's backup is on the phone, and a copy can be saved somewhere else.
+  const kept = () => adb("shell", "run-as", APP, "find", ".", "-name", "planner-*.json").toString().trim();
+  check("the day's backup is made", await until(() => phone.evaluate(() => window.help.startBackups()).then(() => wait(1500)).then(kept)), kept());
+  const front = () => adb("shell", "dumpsys", "activity", "activities").toString().match(/topResumedActivity=(.*)/)?.[1] ?? "";
+  const press = async (word) => {
+    const at = await until(() => { adb("shell", "uiautomator", "dump", "/sdcard/s.xml"); return adb("shell", "cat", "/sdcard/s.xml").toString().match(new RegExp(`text="${word}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, "i")); });
+    const [, a, b, c, d] = at.map(Number);
+    adb("shell", "input", "tap", String((a + c) >> 1), String((b + d) >> 1));
+  };
+  await phone.evaluate(() => { addEventListener("phone-saved", (e) => (window.savedAs = e.detail)); window.Phone.save("help-backup.json", window.help.backupText()); });
+  check("the phone asks where to save a copy", await until(() => /documentsui/i.test(front())), front());
+  await wait(1500);
+  shot("save");
+  await press("Save");
+  check("the copy is saved there", (await until(() => phone.evaluate(() => window.savedAs))) === "ok" && adb("shell", "find /sdcard/Download /sdcard/Documents -name 'help-backup*' -size +1k").toString().trim());
+
   // The app replaces itself. The first time, Android wants the person to allow it in its settings.
   const before = await count(phone), updated = () => adb("shell", "dumpsys", "package", APP).toString().match(/lastUpdateTime=(.*)/)?.[1];
   const first = updated(), copy = `/data/user/0/${APP}/cache/new.apk`;
@@ -119,7 +133,6 @@ try {
   adb("shell", "chmod", "644", "/data/local/tmp/new.apk");
   adb("shell", "run-as", APP, "cp", "/data/local/tmp/new.apk", copy);
   await phone.evaluate(async (at) => { await window.help.store.flush(); window.Phone.install(at); }, copy);
-  const front = () => adb("shell", "dumpsys", "activity", "activities").toString().match(/topResumedActivity=(.*)/)?.[1] ?? "";
   check("Android's setting for updates opens", await until(() => /settings/i.test(front())), front());
   await wait(1500);
   shot("allow");
@@ -144,7 +157,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "today", "calendar", "settings", "notifications", "opened", "allow", "updated", "failed"]) try {
+for (const f of ["release", "code", "today", "calendar", "settings", "notifications", "opened", "save", "allow", "updated", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}

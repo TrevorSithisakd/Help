@@ -1,3 +1,4 @@
+import { BackupSection } from "../components/BackupSection";
 import { NotifySection } from "../components/NotifySection";
 import { SyncSection } from "../components/SyncSection";
 import { useRef } from "react";
@@ -42,6 +43,7 @@ export function SettingsPage() {
       </section>
       <NotifySection />
       <SyncSection />
+      <BackupSection />
       <section aria-label="Appearance">
         <div className="sect-head"><h2 className="t-title3">Appearance</h2></div>
         <div className="set-row">
