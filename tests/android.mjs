@@ -113,7 +113,7 @@ try {
   const due = await phone.evaluate(async () => {
     const n = new Date(), mins = n.getHours() * 60 + n.getMinutes(), day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
     window.help.store.save([{ tbl: "settings", id: "me", set: { morning: mins + 1, summary: true, notify: true } }]);
-    await window.help.seed([], [{ id: "bell", title: "Ring the bell", kind: "event", date: day, start: mins + 1, alerts: [0] }]);
+    await window.help.seed([], [{ id: "bell", title: "Ring the bell", kind: "event", date: day, start: mins + 1, alerts: [0] }, { id: "cat", title: "Feed the cat", date: day, start: mins + 1, alerts: [0] }]);
     return window.Phone.canNotify();
   });
   check("notifications are allowed", due);
@@ -127,14 +127,53 @@ try {
   adb("shell", "cmd", "statusbar", "expand-notifications");
   await wait(2000);
   shot("notifications");
-  adb("shell", "uiautomator", "dump", "/sdcard/s.xml");
-  const [, x1, y1, x2, y2] = adb("shell", "cat", "/sdcard/s.xml").toString().match(/text="Ring the bell"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number);
-  adb("shell", "input", "tap", String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+  /** Where words are on the screen, looking below a line of text when one is given. */
+  const find = (words, below) => {
+    adb("shell", "uiautomator", "dump", "/sdcard/s.xml");
+    const all = [...adb("shell", "cat", "/sdcard/s.xml").toString().matchAll(/text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].map(([, text, ...b]) => ({ text, x: (+b[0] + +b[2]) >> 1, y: (+b[1] + +b[3]) >> 1 }));
+    const from = below ? all.find((n) => n.text === below)?.y : 0;
+    return from === undefined ? null : all.filter((n) => n.text.toLowerCase() === words.toLowerCase() && n.y >= from).sort((a, b) => a.y - b.y)[0];
+  };
+  const tap = (p) => adb("shell", "input", "tap", String(p.x), String(p.y));
+  /** Presses a button on a notification, pulling it open first if its buttons are hidden. */
+  const button = async (title, name) => until(async () => {
+    const line = find(title), b = line && find(name, title);
+    if (b && b.y - line.y < 400) return tap(b), true;
+    if (line) adb("shell", "input", "swipe", String(line.x), String(line.y), String(line.x), String(line.y + 350), "400");
+    await wait(1000);
+    return false;
+  }, 30_000);
+  const prefs = () => adb("shell", "run-as", APP, "cat", `/data/user/0/${APP}/shared_prefs/reminders.xml`).toString().replaceAll("&quot;", '"');
+  check("Done is there on a task's notification", await button("Feed the cat", "Done"));
+  check("the planner hears of it with the app closed", await until(() => /name="answers">\[\]</.test(prefs()), 60_000), prefs().match(/name="answers">.*/)?.[0]);
+  check("its notification is gone, and the app didn't open", !shown().includes("Feed the cat") && !front().includes(APP), front());
+  shot("done");
+  adb("shell", "cmd", "statusbar", "expand-notifications");
+  await wait(1500);
+  tap(find("Ring the bell"));
   phone = await open();
   check("pressing it opens the event", await until(() => phone.evaluate(() => location.hash === "#/item/bell")), await phone.evaluate(() => location.hash));
   check("the event is on the screen", await until(() => phone.getByLabel("Title", { exact: true }).evaluate((e) => e.value === "Ring the bell" && e.checkVisibility() && e.getBoundingClientRect().height > 10)));
   await wait(1500);
   shot("opened");
+  check("the task is done in the planner", await phone.evaluate(() => window.help.store.items.get("cat")?.done === true));
+  // Snooze, this time with the app still there behind the home screen. A new list must not lose what was snoozed.
+  await phone.evaluate(async () => {
+    const n = new Date(), mins = n.getHours() * 60 + n.getMinutes(), day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    await window.help.seed([], [{ id: "plant", title: "Water the plant", date: day, start: mins + 1, alerts: [0] }]);
+  });
+  await wait(3000);
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  await until(() => shown().includes("Water the plant"), 75_000);
+  adb("shell", "cmd", "statusbar", "expand-notifications");
+  await wait(1500);
+  check("Snooze is there too", await button("Water the plant", "Snooze 10 min"));
+  const waits = () => JSON.parse(prefs().match(/name="list">(.*?)</)[1].replaceAll("&amp;", "&").replaceAll("&lt;", "<")).filter((r) => r.snoozed).map((r) => r.title).join();
+  check("it comes back later", await until(() => waits() === "Water the plant"), waits());
+  adb("shell", "cmd", "statusbar", "collapse");
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  await phone.evaluate(() => window.help.seed([], [{ id: "later", title: "Something else", date: "2030-01-01" }, { id: "soon", title: "New reminder", date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), start: 600 }]));
+  check("a new list keeps it", await until(() => prefs().includes("New reminder")) && waits() === "Water the plant", waits());
 
   // Syncing anywhere, through the server that is really online. Another device joins with the recovery code, and the planner is erased afterwards.
   const invite = (process.env.INVITE ?? "").split(",")[0].trim();

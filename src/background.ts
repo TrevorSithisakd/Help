@@ -6,9 +6,9 @@ import { addDueRepeats } from "./data/actions";
 import { desktopDriver } from "./data/desktop";
 import { setStore, Store, store } from "./data/store";
 import { syncOnce } from "./relay";
-import { plan } from "./remind";
+import { listFor, takeAnswers } from "./remind";
 
-type Native = { call(id: number, command: string, args: string): void; done(reminders: string): void };
+type Native = { answers(): string; answered(n: number): void; snoozed(): string; call(id: number, command: string, args: string): void; done(reminders: string): void };
 const w = window as never as { Native: Native; answer(id: number, ok: boolean, body: string): void; __TAURI_INTERNALS__: unknown };
 const waiting = new Map<number, { ok(v: unknown): void; no(e: string): void }>();
 let n = 0;
@@ -31,11 +31,13 @@ void (async () => {
   try {
     setStore(new Store(await desktopDriver()));
     await store.load();
+    // What was pressed on a notification goes first, so that other devices hear of it in the same round.
+    await takeAnswers({ read: () => w.Native.answers(), taken: (n) => w.Native.answered(n) });
     await syncOnce();
     addDueRepeats();
     await store.flush();
     // With a change that couldn't be saved, the old list is the safer one.
-    if (!store.failed) list = JSON.stringify(plan());
+    if (!store.failed) list = JSON.stringify(await listFor({ snoozed: () => w.Native.snoozed() }));
   } catch (e) {
     console.warn(String(e));
   }

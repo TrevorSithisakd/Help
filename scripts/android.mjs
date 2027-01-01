@@ -27,6 +27,7 @@ edit(`${main}/AndroidManifest.xml`, "</application>", `    <receiver android:nam
             </intent-filter>
         </receiver>
         <service android:name=".Background" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <receiver android:name=".ReminderButton" android:exported="false" />
         <receiver android:name=".InstallAnswer" android:exported="false" />
     </application>`);
 mkdirSync(`${main}/res/drawable`, { recursive: true });

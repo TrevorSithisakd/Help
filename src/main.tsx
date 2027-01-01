@@ -10,6 +10,7 @@ import { startLink } from "./link";
 import { startBackups } from "./backup";
 import { startRelay } from "./relay";
 import { deviceOut, startReminders } from "./remind";
+import { quietly } from "./quiet";
 import { startSettling } from "./settle";
 import { watchForUpdates } from "./update";
 import "./design/tokens.css";
@@ -17,6 +18,8 @@ import "./design/styles.css";
 
 const root = createRoot(document.getElementById("root")!);
 try {
+  // A button on a notification started the app. It does that without a window, and closes again.
+  if (desktop && (await quietly())) throw new Error("This window should have closed.");
   const driver = native ? await (await import("./data/desktop")).desktopDriver() : await (await import("./data/browser")).browserDriver();
   setStore(new Store(driver));
   await store.load();
