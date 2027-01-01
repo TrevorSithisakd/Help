@@ -3,7 +3,7 @@ import { deleteGoal, liveGoals, toggleDone } from "../data/actions";
 import { store, useStore } from "../data/store";
 import { desktop, windowButton } from "../desktop";
 import { addDays, addMonths, longDate, monthName, relativeDay, time, today } from "../planner/dates";
-import { filterOn, LENGTHS, NO_FILTER, NO_GOAL, search, type Filter } from "../planner/select";
+import { filterOn, LENGTHS, NO_FILTER, NO_GOAL, partName, partsOf, search, type Filter } from "../planner/select";
 import { back, go, href, type Route, type View } from "../router";
 import { setUi, toast, useUi } from "../ui";
 import { askToUpdate } from "../update";
@@ -99,7 +99,7 @@ export function searchRows(q: string) {
   const found = search(q);
   return {
     more: found.items.length - 40,
-    rows: [...found.goals.map((g) => ({ id: g.id, to: href({ page: "goal", id: g.id }), cls: `g-${g.colour}`, name: goalName(g.id), sub: "Goal" })), ...found.items.slice(0, 40).map((i) => ({ id: i.id, to: href({ page: "item", id: i.id, on: i.repeat && i.kind === "event" ? i.date : null }), cls: goalClass(i.goal), name: titleOf(i), sub: `${goalName(i.goal)}, ${i.date ? relativeDay(i.date) + (i.start === null ? "" : `, ${time(i.start)}`) : "Unscheduled"}` }))],
+    rows: [...found.goals.map((g) => ({ id: g.id, to: href({ page: "goal", id: g.id }), cls: `g-${g.colour}`, name: goalName(g.id), sub: "Goal" })), ...found.items.slice(0, 40).map((i) => ({ id: i.id, to: href({ page: "item", id: i.id, on: i.repeat && i.kind === "event" ? i.date : null }), cls: goalClass(i.goal), name: titleOf(i), sub: `${goalName(i.goal)}, ${partName(i) ? `${partName(i)}, ` : ""}${i.date ? relativeDay(i.date) + (i.start === null ? "" : `, ${time(i.start)}`) : "Unscheduled"}` }))],
   };
 }
 
@@ -146,7 +146,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
           {(live || goal) && <Saved />}
           <Search />
           {(live || (goal && !goal.deleted)) && <button type="button" className="icon-btn" aria-label={live ? `Delete ${live.kind === "task" ? "Task" : "Event"}` : "Delete Goal"} title="Delete" onClick={remove}><Icon n="trash" /></button>}
-          {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : "Mark Done"}</button>}
+          {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : partsOf(live).length ? "Mark Part Done" : "Mark Done"}</button>}
           {!live && !sidebar && <Add />}
         </>
       )}

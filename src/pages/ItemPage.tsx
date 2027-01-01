@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from "react";
-import { counted, edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
+import { addPart, cardEdits, counted, deleteItem, edit, goalWeek, liveGoals, partLengths, repeatTask, scoped, splitTask, toggleDone, type Scope } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
 import type { Energy, Freq, Importance, Item } from "../data/types";
-import { addDays, daysBetween, shortDate, today, weekOf } from "../planner/dates";
+import { addDays, daysBetween, duration, shortDate, today, weekOf } from "../planner/dates";
 import { safeUrl, siteName } from "../planner/links";
-import { NO_GOAL } from "../planner/select";
+import { bodyOf, NO_GOAL, partsOf } from "../planner/select";
 import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
 import { AlertsField } from "../components/AlertsField";
@@ -118,6 +118,53 @@ function Links({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
   );
 }
 
+/** Splits a task into equal parts, so that each can have its own place in the calendar. */
+function Split({ i }: { i: Item }) {
+  const [open, setOpen] = useState(false);
+  const ways = [2, 3, 4, 5, 6, 8].filter((n) => i.mins / n >= 15);
+  return (
+    <div className="anchor split">
+      <button type="button" className="plain" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>Split</button>
+      {open && (
+        <Pop close={() => setOpen(false)} label="Split into parts">
+          {ways.map((n) => {
+            const all = partLengths(i.mins, n), least = all.at(-1)!;
+            return <button key={n} type="button" className="menu-item" onClick={() => (setOpen(false), splitTask(i.id, n))}><span className="grow">{n} parts</span><span className="dim">{all[0] === least ? `${duration(least)} each` : `about ${duration(least)}`}</span></button>;
+          })}
+          <p className="empty t-callout">{ways.length ? "This part stays where it is. The others wait under Unscheduled until you give them a time." : "A part is at least 15 min, so make the length 30 min or more first."}</p>
+        </Pop>
+      )}
+    </div>
+  );
+}
+
+/** Every part of a split task, each with its own day, time and length. */
+function Parts({ i }: { i: Item }) {
+  const all = partsOf(i);
+  return (
+    <section aria-label="Parts" className={goalClass(i.goal)}>
+      <div className="sect-head"><h2 className="t-title3">Parts</h2><span className="t-callout dim">{all.filter((p) => p.done).length} of {all.length} done, {duration(all.reduce((n, p) => n + p.mins, 0))} in all</span></div>
+      <ul>
+        {all.map((p, k) => {
+          const name = `part ${k + 1}`;
+          const set = (to: Partial<Item>) => store.save([edit(p.id, { ...to, ...counted(p, to.date) })], { undo: "Changed" });
+          return (
+            <li key={p.id} className={`line part${p.done ? " is-done" : ""}`} aria-current={p.id === i.id ? "true" : undefined}>
+              <input type="checkbox" className="check" checked={p.done} aria-label={`Complete ${name}`} onChange={() => toggleDone(p.id)} />
+              <a href={href({ page: "item", id: p.id, on: null })}>Part {k + 1}</a>
+              <label className="sr" htmlFor={`${p.id}-d`}>Date of {name}</label><DateField id={`${p.id}-d`} value={p.date ?? ""} onChange={(d) => set(d ? { date: d, end: null } : { date: null, start: null, end: null })} />
+              <label className="sr" htmlFor={`${p.id}-t`}>Time of {name}</label><TimeField id={`${p.id}-t`} value={p.start} onChange={(start) => set(start === null || p.date ? { start } : { start, date: today() })} />
+              <label className="sr" htmlFor={`${p.id}-m`}>Length of {name}</label><LengthField id={`${p.id}-m`} value={p.mins} onChange={(mins) => set({ mins })} />
+              <button type="button" className="icon-btn" aria-label={`Remove ${name}`} title="Remove" disabled={p.id === i.id} onClick={() => deleteItem(p.id, null, "one")}><Icon n="x" size={13} /></button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="plain" onClick={() => addPart(i.id)}><Icon n="plus" size={14} />Add Part</button>
+    </section>
+  );
+}
+
 export function ItemPage({ id, on }: { id: string; on: string | null }) {
   useStore();
   const ids = { date: useId(), time: useId(), end: useId(), mins: useId(), until: useId(), when: useId(), scope: useId(), alerts: useId() };
@@ -128,12 +175,12 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
   if (!i || i.deleted) return <main className="page"><article><p className="dim">This card was deleted.{phone ? "" : " Press Ctrl+Z to bring it back."}</p></article></main>;
   const series = !!i.repeat && i.kind === "event" && !!on;
   const date = series ? on : i.date;
-  const task = i.kind === "task";
+  const task = i.kind === "task", inParts = partsOf(i).length > 0, body = bodyOf(i);
 
   /** Every edit on this page lands here. A repeating event is split first, so only the chosen days change. */
   const save = (p: Partial<Item>, merge?: string, which = scope) => {
     if (split.current && split.current !== id) return store.save([edit(split.current, p)]);
-    if (!series) return store.save([edit(id, p)], { merge: merge && `${id}.${merge}` });
+    if (!series) return store.save(cardEdits(id, p), { merge: merge && `${id}.${merge}` });
     const t = scoped(id, on, which);
     if (which !== "one" && p.date) {
       const by = daysBetween(on, p.date);
@@ -188,22 +235,23 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
               <div><label htmlFor={ids.end}>Last day</label><DateField id={ids.end} min={date ?? undefined} value={(i.end && i.date && date ? addDays(date, daysBetween(i.date, i.end)) : date) ?? ""} onChange={(d) => d && date && d >= date && save({ end: d })} /></div>
             ) : (
               <>
-                <div><label htmlFor={ids.mins}>Length</label><LengthField id={ids.mins} value={i.mins} onChange={(mins) => save({ mins })} /></div>
+                <div><label htmlFor={ids.mins}>Length</label><LengthField id={ids.mins} value={i.mins} onChange={(mins) => save({ mins })} />{task && !i.repeat && !inParts && <Split i={i} />}</div>
                 <div className={i.start === null ? undefined : "beside-clear"}><label htmlFor={ids.until}>End time</label><EndField id={ids.until} start={i.start} mins={i.mins} onChange={(p) => save({ ...p, ...(p.start === undefined ? {} : { end: null, ...(i.date ? {} : { date: today() }) }) })} /></div>
               </>
             )}
-            <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />
+            {!inParts && <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />}
             {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}
             <Choice label="Importance" value={i.importance ?? "normal"} onChange={(v) => save({ importance: v as Importance })} options={IMPORTANCE} />
             <div><label htmlFor={ids.alerts}>Reminders</label><AlertsField id={ids.alerts} value={i.alerts} usual={usualFor(i, settings().alerts)} allDay={i.start === null} onChange={(alerts) => save({ alerts })} /></div>
-            {task && <div><label htmlFor={ids.when}>Done when</label><DraftInput id={ids.when} label="Done when" className="field" placeholder="What finished looks like" value={i.doneWhen} save={(doneWhen) => save({ doneWhen }, "when")} /></div>}
+            {task && <div><label htmlFor={ids.when}>Done when</label><DraftInput id={ids.when} label="Done when" className="field" placeholder="What finished looks like" value={body.doneWhen} save={(doneWhen) => save({ doneWhen }, "when")} /></div>}
           </div>
           {i.until && series && <p className="t-callout dim" style={{ paddingTop: "0.5rem" }}>Repeats until {shortDate(i.until)}</p>}
         </div>
-        <Notes value={i.notes} save={(notes) => save({ notes }, "notes")} />
+        {inParts && <Parts i={i} />}
+        <Notes value={body.notes} save={(notes) => save({ notes }, "notes")} />
         <div className="two">
-          {task && <Subtasks i={i} save={save} />}
-          <Links i={i} save={save} />
+          {task && <Subtasks i={body} save={save} />}
+          <Links i={body} save={save} />
         </div>
       </article>
     </main>

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { edit, moveItem, type Scope } from "../data/actions";
 import { store } from "../data/store";
 import type { Item } from "../data/types";
+import { partsOf } from "../planner/select";
 import { setUi, toast } from "../ui";
 import { openMenu } from "./CardMenu";
 
@@ -24,14 +25,15 @@ export const minutesAt = (col: Element, y: number) => {
 };
 const at = (x: number, y: number, sel: string) => document.elementsFromPoint(x, y).map((e) => e.closest(sel)).find(Boolean) as HTMLElement | undefined;
 
-/** Asks which events to change when the item is one of a repeating series. */
+/** Asks which ones to change when the item is one of a repeating series, or to delete when it is part of a split task. */
 export function withScope(i: Item, on: string | null, verb: string, run: (s: Scope) => void, danger = false) {
-  const task = i.kind === "task";
-  if (!i.repeat || (task ? verb !== "Delete" : !on)) return run("all");
+  const task = i.kind === "task", parts = verb === "Delete" ? partsOf(i).length : 0;
+  if (!parts && (!i.repeat || (task ? verb !== "Delete" : !on))) return run("all");
   const pick = (s: Scope) => () => {
     setUi({ ask: null });
     run(s);
   };
+  if (parts) return setUi({ ask: { title: "Delete part of a task", text: `“${i.title || "New task"}” is split into ${parts} parts. Delete only this part, or the whole task?`, choices: [{ label: "This Part", pick: pick("one"), danger }, { label: "Whole Task", pick: pick("all"), danger }] } });
   setUi({
     ask: {
       title: `${verb} repeating ${i.kind}`,

@@ -60,6 +60,12 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 
 - A goal can hold one: what may get in the way (`hurdle`) and what to do then (`plan`). It stays hidden behind a button beside Why it matters until it is used. `tests/17-plan.spec.ts` covers it.
 
+## Split tasks
+
+- Each part is a task of its own, so the calendar, reminders, goals and overdue need nothing special. `part` holds the id of the first part, on every part including the first.
+- Title, goal, importance and energy are copied to every part. Notes, subtasks, links and "done when" are kept once, by the first part. `cardEdits` in `src/data/actions.ts` sends each change to the right place, and `bodyOf` in `src/planner/select.ts` finds the shared ones.
+- Deleting the first part hands its notes to the next. A repeating task can't be split. `tests/18-split.spec.ts` covers it.
+
 ## Daily limit
 
 - `dayLoad` in `src/planner/select.ts` adds up a day's tasks and timed events, done or not. `src/components/DayLoad.tsx` shows it beside Tasks in the Day view and under the date on the phone's Today, and turns red over the limit from Settings. It starts with no limit and never stops anything. `tests/16-limit.spec.ts` covers it.
