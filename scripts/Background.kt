@@ -6,6 +6,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -49,6 +50,9 @@ class Background : JobService() {
             val a = if (command.startsWith("db_")) synchronized(gate) { if (appStarted) "-the app is open" else call(file, command, args) } else call(file, command, args)
             main.post { web?.evaluateJavascript("answer($id, ${a.startsWith("+")}, ${JSONObject.quote(a.drop(1))})", null) }
           }
+          @JavascriptInterface fun answers() = Reminders.answers(applicationContext)
+          @JavascriptInterface fun answered(n: Int) = Reminders.answered(applicationContext, n)
+          @JavascriptInterface fun snoozed() = Reminders.snoozed(applicationContext)
           @JavascriptInterface fun done(list: String) {
             synchronized(gate) { if (!appStarted && list.isNotEmpty()) Reminders.set(applicationContext, list) }
             main.post { finish() }
@@ -103,6 +107,13 @@ class Background : JobService() {
         .setPersisted(true)
         .build())
     }
+    /** Done was pressed on a notification while the app is closed. The planner hears of it now rather than at the next look, also without a network. */
+    fun soon(c: Context) {
+      c.getSystemService(JobScheduler::class.java).schedule(JobInfo.Builder(SOON, ComponentName(c, Background::class.java))
+        .apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(true) else setOverrideDeadline(1000) }
+        .build())
+    }
     private const val JOB = 7
+    private const val SOON = 8
   }
 }

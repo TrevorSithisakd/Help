@@ -93,6 +93,9 @@ class MainActivity : TauriActivity() {
       @JavascriptInterface fun top() = top
       @JavascriptInterface fun bottom() = bottom
       @JavascriptInterface fun remind(list: String) = Reminders.set(applicationContext, list)
+      @JavascriptInterface fun answers() = Reminders.answers(applicationContext)
+      @JavascriptInterface fun answered(n: Int) = Reminders.answered(applicationContext, n)
+      @JavascriptInterface fun snoozed() = Reminders.snoozed(applicationContext)
       @JavascriptInterface fun canNotify() = NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
       @JavascriptInterface fun askNotify() = runOnUiThread { askToNotify() }
       @JavascriptInterface fun install(path: String) = runOnUiThread {

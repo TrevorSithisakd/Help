@@ -306,16 +306,19 @@ test("R7 The closed phone app gets changes, sends its own, and works out the not
   const context = await browser.newContext({ ...PHONE, timezoneId: "Australia/Sydney", locale: "en-AU" });
   w.contexts.push(context);
   await context.exposeFunction("rust", rust);
+  // What scripts/Reminders.kt keeps: answers given on notifications, and what was snoozed.
+  const kept = { answers: [] as object[], snoozed: [] as object[] };
+  await context.exposeFunction("answered", (n: number) => void kept.answers.splice(0, n));
   const look = async () => {
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date(NOW));
     await page.route("**/*", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body>" }));
     await page.goto("http://localhost:5198/");
-    const list = await page.evaluate((script) => new Promise<string>((done) => {
-      const g = window as never as { Native: unknown; rust(c: string, a: string): Promise<[boolean, string]>; answer(id: number, ok: boolean, body: string): void };
-      g.Native = { call: (id: number, c: string, a: string) => void g.rust(c, a).then(([ok, body]) => g.answer(id, ok, body)), done };
+    const list = await page.evaluate(([script, kept]) => new Promise<string>((done) => {
+      const g = window as never as { Native: unknown; answered(n: number): void; rust(c: string, a: string): Promise<[boolean, string]>; answer(id: number, ok: boolean, body: string): void };
+      g.Native = { call: (id: number, c: string, a: string) => void g.rust(c, a).then(([ok, body]) => g.answer(id, ok, body)), done, answers: () => JSON.stringify(kept.answers), answered: (n: number) => g.answered(n), snoozed: () => JSON.stringify(kept.snoozed) };
       (0, eval)(script);
-    }), script);
+    }), [script, kept] as const);
     await page.close();
     return list;
   };
@@ -336,6 +339,15 @@ test("R7 The closed phone app gets changes, sends its own, and works out the not
   await look();
   await sync(pc);
   expect(await title(pc, "tutor")).toBe("Left on the phone");
+  // Done on a notification reaches the PC in the same go, and what was snoozed stays in the list only while it isn't done.
+  const back = (ref: string) => ({ id: `${ref}@again`, at: "2027-01-06T12:50:00", until: "2027-01-06T13:50:00", title: `Back: ${ref}`, body: "", go: "#/today", ref, snoozed: true });
+  kept.answers.push({ ref: "climb1/2027-01-06", at: NOW }, { ref: "gone/2027-01-06", at: NOW });
+  kept.snoozed.push(back("climb1/2027-01-06"), back("tutor/2027-01-06"));
+  const after = JSON.parse(await look()) as { title: string; snoozed?: boolean }[];
+  expect(after.filter((r) => r.title.startsWith("Back")).map((r) => [r.title, r.snoozed])).toEqual([["Back: tutor/2027-01-06", true]]);
+  expect(kept.answers).toEqual([]);
+  await sync(pc);
+  expect(await pc.evaluate(() => window.help.store.items.get("climb1")!.done)).toBe(true);
   // With no connection the list is still made, from what the phone has.
   await w.down();
   expect(await look()).toContain("Moved on the PC");

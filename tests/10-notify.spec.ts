@@ -148,3 +148,52 @@ test("N6 A planner from before notifications opens, and asks its paired device f
   await page.evaluate(() => window.help.store.flush());
   expect(await page.evaluate(() => window.help.store.failed)).toBe(null);
 });
+
+test("N7 Done and Snooze on a notification reach the right task", async ({ context }) => {
+  const page = await start(context);
+  await seed(page, [
+    { id: "tutor", title: "Email tutor", date: "2027-01-06", start: 960 },
+    { id: "class", title: "Class", kind: "event", date: "2026-12-30", start: 840, mins: 60, repeat: { freq: "week", every: 1 } },
+    { id: "pills", title: "Pills", date: "2027-01-05", start: 540, repeat: { freq: "day", every: 1 } },
+    { id: "form", title: "Form", date: "2027-01-07", importance: "high" },
+  ]);
+  const ids = async () => (await page.evaluate(() => window.help.listFor({}))).filter((r) => r.id.endsWith("@again")).map((r) => `${r.at} ${r.title}: ${r.body}`);
+  const press = (what: string, ref: string) => page.evaluate((h) => window.help.pressed(h), `#/${what}/${ref}`);
+  // A task can be done. An event can only come back later, and the morning summary has no buttons.
+  const all = await plan(page);
+  expect(all.find((r) => r.id.startsWith("tutor@"))).toMatchObject({ ref: "tutor/2027-01-06", task: true, again: "Today, 4 to 4:30 pm" });
+  expect(all.find((r) => r.id.startsWith("class@2027-01-06"))).toMatchObject({ ref: "class/2027-01-06", task: false });
+  expect(all.find((r) => r.id.startsWith("morning@"))!.ref).toBeUndefined();
+  expect(await press("snooze", "tutor/2027-01-06")).toBe(true);
+  expect(await press("snooze", "class/2027-01-06")).toBe(true);
+  expect(await ids()).toEqual(["2027-01-06T12:50:00 Email tutor: Today, 4 to 4:30 pm", "2027-01-06T12:50:00 Class: Today, 2 to 3 pm"]);
+  // Snoozing again moves it rather than adding a second one.
+  await page.clock.setFixedTime(new Date("2027-01-06T12:45:00+11:00"));
+  await press("snooze", "tutor/2027-01-06");
+  expect(await ids()).toEqual(["2027-01-06T12:50:00 Class: Today, 2 to 3 pm", "2027-01-06T12:55:00 Email tutor: Today, 4 to 4:30 pm"]);
+  // Done also silences what was snoozed, and can be undone.
+  await press("done", "tutor/2027-01-06");
+  expect(await page.evaluate(() => window.help.store.items.get("tutor"))).toMatchObject({ done: true });
+  expect(await ids()).toEqual(["2027-01-06T12:50:00 Class: Today, 2 to 3 pm"]);
+  await page.evaluate(() => window.help.store.undo());
+  expect(await page.evaluate(() => window.help.store.items.get("tutor"))).toMatchObject({ done: false });
+  // So does moving or deleting it.
+  await page.evaluate(() => window.help.store.save([{ tbl: "items", id: "tutor", set: { date: "2027-01-09" } }, { tbl: "items", id: "class", set: { skip: ["2027-01-06"] } }]));
+  expect(await ids()).toEqual([]);
+  // Done on a day's copy of a repeating task finishes that copy only, also when it hadn't been made yet.
+  await press("done", "pills/2027-01-06");
+  const pills = () => page.evaluate(() => [...window.help.store.items.values()].filter((i) => i.title === "Pills").map((i) => `${i.date} ${i.done}`).sort());
+  expect(await pills()).toEqual(["2027-01-05 false", "2027-01-06 true"]);
+  // Android keeps what was done until the planner has saved it. Something gone or already done is passed over.
+  const taken = await page.evaluate(async () => {
+    const list = [{ ref: "form/2027-01-07", at: "2027-01-06T01:00:00Z" }, { ref: "pills/2027-01-06", at: "2027-01-06T01:10:00Z" }, { ref: "gone/2027-01-06", at: "2027-01-06T01:00:00Z" }];
+    let n = 0;
+    await window.help.takeAnswers({ read: () => JSON.stringify(list), taken: (k) => void (n += k) });
+    return n;
+  });
+  expect(taken).toBe(3);
+  expect(await page.evaluate(() => window.help.store.items.get("form"))).toMatchObject({ done: true, doneAt: "2027-01-06T01:00:00Z" });
+  // Anything else is a page to open.
+  expect(await press("item", "form")).toBe(false);
+  expect(await press("done", "form")).toBe(false);
+});

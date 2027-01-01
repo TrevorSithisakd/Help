@@ -109,6 +109,18 @@ const skipEdit = (id: string) => edit(id, { deleted: true, skip: [store.items.ge
 export const skipTasks = (ids: string[]) => store.save(ids.map(skipEdit), { undo: "Skipped" });
 export const finishTasks = (ids: string[]) => store.save(ids.map((id) => edit(id, { done: true, doneAt: new Date().toISOString() })), { undo: "Marked done" });
 
+/** The task or event a notification was about. For a repeating task that is the copy of that day, which may have been made since. */
+export function itemOn(id: string, on: string) {
+  let i = store.items.get(id);
+  if (i?.kind === "task" && i.repeat) while (i && i.date !== on) i = i.next ? store.items.get(i.next) : undefined;
+  return i && !i.deleted ? i : null;
+}
+/** Done was pressed on a notification, perhaps a while ago. */
+export function finishOn(id: string, on: string, at = new Date().toISOString()) {
+  const i = itemOn(id, on);
+  if (i?.kind === "task" && !i.done) store.save([edit(i.id, { done: true, doneAt: at })], { undo: "Marked done" });
+}
+
 /** Moves an item. For "all", the whole series shifts by the same number of days. */
 export function moveItem(id: string, on: string | null, to: { date: string | null; start: number | null; mins?: number }, scope: Scope) {
   const i = store.items.get(id)!;

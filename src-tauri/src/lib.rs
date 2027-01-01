@@ -45,12 +45,18 @@ pub fn run() {
     #[cfg(desktop)]
     let app = app.plugin(tauri_plugin_single_instance::init(|app, args, _| {
         // Pressing a notification starts the app with the page to show.
-        if let Some(page) = remind::page_in(&args) {
-            let _ = tauri::Emitter::emit(app, "opened", page);
+        let page = remind::page_in(&args);
+        let quiet = page.as_deref().is_some_and(remind::is_answer);
+        {
+            let opened = app.state::<remind::Opened>();
+            let mut o = opened.0.lock().unwrap();
+            o.0.extend(page);
+            o.1 &= quiet;
         }
-        if let Some(w) = app.get_webview_window("main") {
-            let _ = w.unminimize();
-            let _ = w.set_focus();
+        let _ = tauri::Emitter::emit(app, "opened", ());
+        // Done and Snooze leave the window as it is.
+        if !quiet {
+            remind::show(app);
         }
     }));
     #[cfg(desktop)]
@@ -63,14 +69,19 @@ pub fn run() {
             app.manage(update::Ready::default());
             app.manage(link_app::Link::default());
             app.manage(relay_app::Live::default());
-            app.manage(remind::Opened(std::sync::Mutex::new(remind::page_in(&std::env::args().collect::<Vec<_>>()))));
+            let page = remind::page_in(&std::env::args().collect::<Vec<_>>());
+            let quiet = page.as_deref().is_some_and(remind::is_answer);
+            app.manage(remind::Opened(std::sync::Mutex::new((page.into_iter().collect(), quiet))));
+            if !quiet {
+                remind::show(app.handle());
+            }
             #[cfg(windows)]
             let _ = remind::register(&app.config().identifier);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             db_batch, db_select, db_copy, db_set_aside, db_restart, backup::backup_save, backup::backup_list, backup::backup_read, backup::backup_forget, backup::backup_folder, backup::file_save,
-            update::update_find, update::update_install, remind::remind_set, remind::remind_opened,
+            update::update_find, update::update_install, remind::remind_set, remind::remind_opened, remind::remind_quiet, remind::remind_close,
             link_app::link_wait, link_app::link_offer, link_app::link_stop_offer, link_app::link_answer, link_app::link_pair, link_app::link_ask,
             relay_app::relay_ready, relay_app::relay_code, relay_app::relay_make, relay_app::relay_pull, relay_app::relay_push, relay_app::relay_erase, relay_app::relay_live
         ])

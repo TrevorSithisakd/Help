@@ -2,7 +2,7 @@
 //! On Android, scripts/Reminders.kt does this.
 use serde::Deserialize;
 use std::sync::Mutex;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 #[derive(Deserialize)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -13,11 +13,21 @@ pub struct Reminder {
     title: String,
     body: String,
     go: String,
+    /// The item and day its buttons are about, such as "a1b2/2027-01-06".
+    #[serde(rename = "ref")]
+    about: Option<String>,
+    #[serde(default)]
+    task: bool,
 }
 
-/// The page to open first, when a notification started the app.
+/// What was pressed on notifications, until the page has asked for it, and whether the app runs without a window because of it.
 #[derive(Default)]
-pub struct Opened(pub Mutex<Option<String>>);
+pub struct Opened(pub Mutex<(Vec<String>, bool)>);
+
+/// A button, rather than a page to look at.
+pub fn is_answer(page: &str) -> bool {
+    page.starts_with("#/done/") || page.starts_with("#/snooze/")
+}
 
 const SCHEME: &str = "help-planner:";
 /// Turns "help-planner:day/2027-01-06" into "#/day/2027-01-06". Any website can open such a link, so only plain page names get through.
@@ -28,8 +38,44 @@ pub fn page_in(args: &[String]) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn remind_opened(opened: State<'_, Opened>) -> Option<String> {
-    opened.0.lock().unwrap().take()
+pub fn remind_opened(opened: State<'_, Opened>) -> Vec<String> {
+    std::mem::take(&mut opened.0.lock().unwrap().0)
+}
+
+/// True when a button on a notification started the app, so that no window should show.
+#[tauri::command]
+pub fn remind_quiet(opened: State<'_, Opened>) -> bool {
+    opened.0.lock().unwrap().1
+}
+
+/// Closes the app after it did something without a window. It stays when more was pressed, when it was opened meanwhile,
+/// or when something went wrong that the person has to see.
+#[tauri::command]
+pub fn remind_close(app: AppHandle, opened: State<'_, Opened>, ok: bool) -> bool {
+    let mut o = opened.0.lock().unwrap();
+    if o.1 && !ok {
+        o.1 = false;
+        show(&app);
+    }
+    if !o.1 {
+        return true;
+    }
+    if !o.0.is_empty() {
+        return false;
+    }
+    app.exit(0);
+    true
+}
+
+pub fn show(app: &AppHandle) {
+    #[cfg(desktop)]
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+    #[cfg(mobile)]
+    let _ = app;
 }
 
 #[tauri::command]
@@ -56,8 +102,13 @@ fn xml(r: &Reminder) -> String {
         }).collect()
     };
     let page = r.go.trim_start_matches("#/");
+    let button = |name: &str, what: &str, about: &str| format!(r#"<action content="{name}" activationType="protocol" arguments="{SCHEME}{what}/{}"/>"#, clean(about));
+    let buttons = r.about.as_ref().map_or(String::new(), |a| {
+        let done = if r.task { button("Done", "done", a) } else { String::new() };
+        format!("<actions>{done}{}</actions>", button("Snooze 10 min", "snooze", a))
+    });
     format!(
-        r#"<toast activationType="protocol" launch="{SCHEME}{}"><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual></toast>"#,
+        r#"<toast activationType="protocol" launch="{SCHEME}{}"><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual>{buttons}</toast>"#,
         clean(page), clean(&r.title), clean(&r.body)
     )
 }
@@ -156,7 +207,16 @@ mod tests {
     }
     #[test]
     fn titles_cannot_break_the_notification() {
-        let x = xml(&Reminder { at: 0, until: 0, title: "a <b> & \"c\"\u{7}".into(), body: "1\n2".into(), go: "#/settings".into() });
+        let x = xml(&Reminder { at: 0, until: 0, title: "a <b> & \"c\"\u{7}".into(), body: "1\n2".into(), go: "#/settings".into(), about: None, task: false });
         assert!(x.contains("<text>a &lt;b&gt; &amp; &quot;c&quot;</text><text>1\n2</text>") && x.contains(r#"launch="help-planner:settings""#));
+    }
+    #[test]
+    fn buttons_come_with_an_item() {
+        let list = r##"[{"at":1,"until":2,"title":"Gym","body":"Now","go":"#/item/a~1","ref":"a~1/2027-01-06","task":true,"again":"x"},{"at":1,"until":2,"title":"Class","body":"","go":"#/goals","ref":"c/2027-01-06","task":false},{"at":1,"until":2,"title":"Morning","body":"","go":"#/goals"}]"##;
+        let all: Vec<String> = serde_json::from_str::<Vec<Reminder>>(list).unwrap().iter().map(xml).collect();
+        assert!(all[0].contains(r#"<action content="Done" activationType="protocol" arguments="help-planner:done/a~1/2027-01-06"/><action content="Snooze 10 min" activationType="protocol" arguments="help-planner:snooze/a~1/2027-01-06"/></actions></toast>"#));
+        assert!(!all[1].contains("Done") && all[1].contains("snooze/c/"));
+        assert!(!all[2].contains("action>"));
+        assert!(is_answer(&page_in(&["help-planner:done/a~1/2027-01-06".into()]).unwrap()) && !is_answer("#/item/done"));
     }
 }
