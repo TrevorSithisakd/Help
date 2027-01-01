@@ -10,6 +10,7 @@ import { startLink } from "./link";
 import { startBackups } from "./backup";
 import { startRelay } from "./relay";
 import { deviceOut, startReminders } from "./remind";
+import { startSettling } from "./settle";
 import { watchForUpdates } from "./update";
 import "./design/tokens.css";
 import "./design/styles.css";
@@ -37,6 +38,7 @@ try {
     void startLink();
     void startRelay();
     startBackups();
+    startSettling();
   }
   // The automated checks fill the database through the same store the app uses. Left out of normal builds.
   if (import.meta.env.VITE_CHECKS) (window as never as Record<string, unknown>).help = await import("./checks");

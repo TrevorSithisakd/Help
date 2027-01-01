@@ -6,6 +6,7 @@ import { useStore } from "../data/store";
 import { duration, nowMins, time, today } from "../planner/dates";
 import { dayTasks, NO_FILTER, occurrences, unscheduled, type Occ } from "../planner/select";
 import { href, scrolls } from "../router";
+import { setUi } from "../ui";
 
 const EventRow = ({ o }: { o: Occ }) => (
   <li className={`task event ${goalClass(o.item.goal)}`} data-event={o.item.id}>
@@ -75,7 +76,7 @@ export function TodayPage() {
       ) : <a className="goal-strip empty-goals dim" href="#/goals">Add up to three goals. Your tasks can then count towards them.</a>}
       {t.overdue.length > 0 && (
         <section aria-label="Overdue">
-          <h2 className="t-title3 late-head">Overdue</h2>
+          <div className="row"><h2 className="t-title3 late-head grow">Overdue</h2><button type="button" className="plain settle-now" onClick={() => setUi({ settling: true })}>Settle</button></div>
           <ul data-list="overdue">{t.overdue.slice(0, late).map((i) => <TaskRow key={i.id} i={i} late />)}</ul>
           {t.overdue.length > late && <button type="button" className="plain" onClick={() => setLate(1e9)}>Show {t.overdue.length - late} More</button>}
         </section>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { store } from "./data/store";
 import { Icon } from "./components/bits";
+import { Settle } from "./components/Settle";
 import { Sidebar } from "./components/Sidebar";
 import { move, Toolbar } from "./components/Toolbar";
 import { CardMenu, removeFocused } from "./components/CardMenu";
@@ -126,6 +127,7 @@ function DesktopApp() {
       </div>
       <Carry />
       <CardMenu />
+      {ui.settling && <Settle />}
       <Dialog />
     </div>
   );

@@ -82,6 +82,9 @@ try {
   check("a PC change reaches the phone", await until(async () => (await title(phone, "readme")) === "Changed on the PC"));
 
   // Closed by Android, changed on the PC meanwhile, then opened again.
+  await pc.evaluate(() => window.help.seed([], [{ id: "late", title: "Left from before", date: "2026-12-01" }]));
+  await until(async () => (await title(phone, "late")) === "Left from before");
+  await phone.evaluate(() => window.help.store.setNote("settle-asked", null));
   await phone.evaluate(() => window.help.store.flush());
   adb("shell", "am", "force-stop", APP);
   await save(pc, "readme", { title: "Changed while the phone was off" });
@@ -89,6 +92,15 @@ try {
   adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
   phone = await open();
   check("the phone kept its planner", (await count(phone)) === (await count(pc)));
+  // The first look of the day shows what is overdue. Before 4 am it is still the evening before.
+  if (await phone.evaluate(() => new Date().getHours() >= 4)) {
+    const sheet = phone.getByRole("dialog", { name: /overdue/ });
+    check("the first look of the day shows what is overdue", await until(() => sheet.isVisible()));
+    shot("settle");
+    await sheet.locator('[data-settle="late"]').getByRole("button", { name: "Today" }).click();
+    check("one press moves it to today", await phone.evaluate(() => { const d = new Date(); return window.help.store.items.get("late").date === `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }));
+    await sheet.getByRole("button", { name: "Close" }).click();
+  }
   check("it catches up after opening again", await until(async () => (await title(phone, "readme")) === "Changed while the phone was off", 40_000));
   for (const [name, hash] of [["today", "#/today"], ["calendar", "#/day"], ["month", "#/month"], ["task", "#/item/readme"], ["goals", "#/goals"], ["goal", "#/goal/app"], ["settings", "#/settings"]]) {
     await phone.evaluate((h) => void (location.hash = h), hash);
@@ -225,7 +237,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "today", "calendar", "settings", "notifications", "opened", "anywhere", "save", "allow", "updated", "failed"]) try {
+for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "anywhere", "save", "allow", "updated", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}

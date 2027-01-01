@@ -28,6 +28,8 @@ export type Item = {
   notes: string;
   rank: number;
   repeat: Repeat | null;
+  /** How many times a task was given a new day after its day had passed. Empty means never. */
+  moved: number | null;
   /** Last day a repeating event may fall on */
   until: string | null;
   /** Days removed from a repeating event. On a deleted repeating task, its own day, which means later ones still come. */
