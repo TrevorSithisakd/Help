@@ -20,7 +20,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
-- Settings has User (name), Notifications, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Settings has User (name), Planning (daily limit), Notifications, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
 - Clicking the calendar starts a task and dragging starts an event, and the small card (`src/components/Draft.tsx`) switches between the two. Without a name it adds nothing.
 - A card is deleted without opening it by right-click (press and hold on the phone), or with Delete or Backspace while it has the focus (`src/components/CardMenu.tsx`).
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
@@ -53,6 +53,10 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 ## Goal signals
 
 - `goalSignal` in `src/planner/signal.ts` decides what an active goal says under its bar: "Behind" when a milestone from an earlier week isn't done, or "Nothing planned" when this week holds no task or event for it. The time left is added to those, and stands alone in the last 30 days. A goal that is fine says nothing. `tests/15-signals.spec.ts` covers it.
+
+## Daily limit
+
+- `dayLoad` in `src/planner/select.ts` adds up a day's tasks and timed events, done or not. `src/components/DayLoad.tsx` shows it beside Tasks in the Day view and under the date on the phone's Today, and turns red over the limit from Settings. It starts with no limit and never stops anything. `tests/16-limit.spec.ts` covers it.
 
 ## Updates
 

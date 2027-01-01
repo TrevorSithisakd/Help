@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, undo } from "../App";
 import { CardMenu } from "../components/CardMenu";
+import { DayLoad } from "../components/DayLoad";
 import { Avatar, Icon, titleOf } from "../components/bits";
 import { Settle } from "../components/Settle";
 import { FilterMenu, removeOpen, Saved, searchRows } from "../components/Toolbar";
@@ -72,7 +73,7 @@ function Head({ route, search }: { route: Route; search: () => void }) {
     <header className="phone-head toolbar">
       <div className="grow">
         <h1 className="t-large">{route.page === "today" ? dayName(now) : "Goals"}</h1>
-        {route.page === "today" && <span className="dim">{dayNum(now)} {monthName(now)}</span>}
+        {route.page === "today" && <span className="dim head-day"><span>{dayNum(now)} {monthName(now)}</span><DayLoad day={now} /></span>}
       </div>
       {upd}
       {route.page === "goals" && <Round n="plus" label="Add Goal" onClick={() => go({ page: "goal", id: addGoal().id })} />}
@@ -100,6 +101,7 @@ function Head({ route, search }: { route: Route; search: () => void }) {
             <button type="button" aria-label={`Next ${word}`} onClick={() => step(1)}><Icon n="right" /></button>
           </div>
         </div>
+        {page === "day" && <DayLoad day={date} quiet />}
       </header>
     );
   }
