@@ -6,7 +6,15 @@ import { _android, chromium } from "playwright";
 import { GOALS, ITEMS } from "./sample.ts";
 
 const APP = "planner.help.phone", WIRE = "src-tauri/target/debug/examples/wire", AT = "127.0.0.1:47950";
-const adb = (...a) => execFileSync("adb", a, { maxBuffer: 1e8 });
+const run = (a) => execFileSync("adb", a, { maxBuffer: 1e8 });
+/** The emulator sometimes drops its connection for a second. A command that never reached it is sent again. */
+const adb = (...a) => {
+  try { return run(a); } catch (e) {
+    if (!/device offline|no devices/.test(String(e.stderr))) throw e;
+    run(["wait-for-device"]);
+    return run(a);
+  }
+};
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 mkdirSync("android-screens", { recursive: true });
 let failed = 0, hide = false;
