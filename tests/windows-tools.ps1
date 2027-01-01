@@ -34,7 +34,7 @@ function Button($name) { All | Where-Object { $_.Current.Name -eq $name -and $_.
 # A new planner has no goals, so the sidebar shows this link only once the script has added one.
 function Goal {
   if (Button 'Show Sidebar') { Press 'Show Sidebar' }  # hidden on this machine's small screen
-  All | Where-Object { $_.Current.Name -like '*No tasks*' } | Select-Object -First 1
+  All | Where-Object { $_.Current.Name -match 'Nothing planned|No tasks' } | Select-Object -First 1  # before 0.7.0 it said "No tasks"
 }
 function Press($name, $seconds = 60) {
   $b = Until "found the $name button" $seconds { Button $name }
