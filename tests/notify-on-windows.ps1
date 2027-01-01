@@ -33,7 +33,7 @@ $gym = (Until 'Windows holds a reminder for the task' 30 { Planned 'Gym' })[0]
 $links = @($gym.Content.GetElementsByTagName('action') | ForEach-Object { $_.GetAttribute('arguments') })
 "Buttons: $($links.Count)"
 # The check for a window has to notice the real one, or it would prove nothing.
-[void](Until 'the open window counts as one' 5 { @(OnScreen).Count })
+"On the screen: $(Until 'the open window counts as one' 5 { OnScreen })"
 Stop-Process -Name help -Force
 Start-Sleep 2
 function Quietly($link) {
