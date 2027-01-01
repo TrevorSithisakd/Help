@@ -1,6 +1,6 @@
 [package]
 name = "help"
-version = "0.4.0"
+version = "0.4.1"
 description = "A local-first planner centred on goals"
 edition = "2021"
 

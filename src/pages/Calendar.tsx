@@ -117,8 +117,10 @@ function Column({ day, occs, wide, colRem }: { day: string; occs: Occ[]; wide: b
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", stop);
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
       stop();
+      // After a tap the browser also sends a mouse press, which would take the focus from the card that just opened and close it.
+      if (ev.pointerType === "touch") col.addEventListener("mousedown", (m) => m.preventDefault(), { once: true, signal: AbortSignal.timeout(500) });
       const slot = Math.min(1410, Math.max(0, Math.floor(minutesAt(col, y0) / 30) * 30));
       // A hand that slips a little while clicking still clicked.
       setMake((m) => (m && m.a !== m.b ? { ...m, naming: true } : b === a && free ? { a: slot, b: slot, naming: true, drawn: false } : null));
