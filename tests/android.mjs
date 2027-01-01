@@ -16,6 +16,7 @@ const shot = (name) => {
   adb("shell", "screencap", "-p", "/sdcard/s.png");
   adb("pull", "/sdcard/s.png", `android-screens/${name}.png`);
 };
+const front = () => adb("shell", "dumpsys", "activity", "activities").toString().match(/topResumedActivity=(.*)/)?.[1] ?? "";
 const running = () => spawnSync("adb", ["shell", "pidof", APP], { encoding: "utf8" }).stdout.trim();
 
 try {
@@ -134,6 +135,31 @@ try {
     other("push", [key], JSON.stringify({ v: 1, fields: 1, changes: [{ seq: 1, at: new Date(Date.now() + 1000).toISOString(), device: "other", tbl: "items", row: "readme", field: "title", value: '"Changed far away"' }] }));
     check("a change from far away arrives by itself", await until(async () => (await title(phone, "readme")) === "Changed far away", 10_000));
     check("the safety copy was made first", adb("shell", "run-as", APP, "find", ".", "-name", "before-sync-anywhere.db").toString().trim());
+
+    // With the app closed, Android looks for changes now and then. Here it is told to do so now.
+    await phone.evaluate(() => window.help.store.flush());
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    check("the app is closed again", await until(async () => { adb("shell", "am", "kill", APP); await wait(1000); return !running(); }));
+    const tomorrow = adb("shell", "date", "-d", "@" + (Math.floor(Date.now() / 1000) + 86_400), "+%Y-%m-%d").toString().trim();
+    const later = new Date(Date.now() + 2000).toISOString();
+    other("push", [key], JSON.stringify({ v: 1, fields: 1, changes: Object.entries({ title: "Bell from far away", date: tomorrow, start: 600, done: false }).map(([field, v], k) => ({ seq: k + 2, at: later, device: "other", tbl: "items", row: "bell", field, value: JSON.stringify(v) })) }));
+    adb("logcat", "-c");
+    const list = () => adb("shell", "run-as", APP, "cat", "shared_prefs/reminders.xml").toString();
+    console.log(adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "7").toString().trim());
+    const heard = await until(() => list().includes("Bell from far away") && list().includes(`${tomorrow}T10:00`), 60_000);
+    check("the closed app hears about a change and plans its reminder", heard, adb("logcat", "-d", "-t", "300").toString().split("\n").filter((l) => /help|rust|AndroidRuntime|chromium|JobS/i.test(l)).slice(-30).join("\n"));
+    check("no screen opened for it", !front().includes(APP), front());
+    adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+    phone = await open();
+    check("the change is there when the app opens", (await title(phone, "bell")) === "Bell from far away");
+    // While the app is only in the background, its own page looks.
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await wait(2000);
+    other("push", [key], JSON.stringify({ v: 1, fields: 1, changes: [{ seq: 9, at: new Date(Date.now() + 2000).toISOString(), device: "other", tbl: "items", row: "bell", field: "title", value: '"Bell once more"' }] }));
+    adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "7");
+    check("the app in the background hears about a change too", await until(() => list().includes("Bell once more"), 60_000));
+    adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+    phone = await open();
     await phone.evaluate(() => void (location.hash = "#/settings"));
     await phone.getByRole("button", { name: "Turn Off", exact: true }).click();
     await phone.getByRole("button", { name: "Turn Off Everywhere" }).click();
@@ -143,7 +169,6 @@ try {
   // The day's backup is on the phone, and a copy can be saved somewhere else.
   const kept = () => adb("shell", "run-as", APP, "find", ".", "-name", "planner-*.json").toString().trim();
   check("the day's backup is made", await until(() => phone.evaluate(() => window.help.startBackups()).then(() => wait(1500)).then(kept)), kept());
-  const front = () => adb("shell", "dumpsys", "activity", "activities").toString().match(/topResumedActivity=(.*)/)?.[1] ?? "";
   const press = async (word) => {
     const at = await until(() => { adb("shell", "uiautomator", "dump", "/sdcard/s.xml"); return adb("shell", "cat", "/sdcard/s.xml").toString().match(new RegExp(`text="${word}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, "i")); });
     const [, a, b, c, d] = at.map(Number);

@@ -1,5 +1,6 @@
+pub mod background;
 mod backup;
-mod db;
+pub mod db;
 pub mod link;
 mod link_app;
 pub mod relay;

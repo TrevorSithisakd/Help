@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { expect, item, items, sample, start, test } from "./helpers";
+import { expect, item, items, NOW, sample, start, test } from "./helpers";
 // @ts-expect-error It has no types.
 import { INVITE, serve } from "./server.mjs";
 
@@ -284,5 +284,59 @@ test("R6 A server that lost everything is filled again", async ({ browser }) => 
   const phone = await w.device("phone");
   await joinWith(phone, code);
   await same(pc, phone);
+  await w.end();
+});
+
+test("R7 The closed phone app gets changes, sends its own, and works out the notifications again", async ({ browser }) => {
+  const w = new World(browser);
+  await w.up();
+  const pc = await w.device("pc", true), code = (await turnOn(pc)).replace(/ /g, "");
+  const file = join(w.folder, "phone.db"), script = readFileSync(join(import.meta.dirname, "../dist-background/background.js"), "utf8");
+  // scripts/Background.kt does this on the phone.
+  const rust = (command: string, args: string) => new Promise<[boolean, string]>((done) => {
+    const c = spawn(WIRE, ["background", file, w.url, command]);
+    let out = "", bad = "";
+    c.stdout.on("data", (d) => (out += d));
+    c.stderr.on("data", (d) => (bad += d));
+    c.on("close", (n) => done(n ? [false, bad.trim()] : [true, out.trim()]));
+    c.stdin.on("error", () => {});
+    c.stdin.end(args);
+  });
+  const context = await browser.newContext({ ...PHONE, timezoneId: "Australia/Sydney", locale: "en-AU" });
+  w.contexts.push(context);
+  await context.exposeFunction("rust", rust);
+  const look = async () => {
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route("**/*", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body>" }));
+    await page.goto("http://localhost:5198/");
+    const list = await page.evaluate((script) => new Promise<string>((done) => {
+      const g = window as never as { Native: unknown; rust(c: string, a: string): Promise<[boolean, string]>; answer(id: number, ok: boolean, body: string): void };
+      g.Native = { call: (id: number, c: string, a: string) => void g.rust(c, a).then(([ok, body]) => g.answer(id, ok, body)), done };
+      (0, eval)(script);
+    }), script);
+    await page.close();
+    return list;
+  };
+  const ask = async (sql: string, args: unknown[] = []) => JSON.parse((await rust("db_select", JSON.stringify({ sql, args })))[1]) as Record<string, string>[];
+  const put = (sql: string, args: unknown[]) => rust("db_batch", JSON.stringify({ statements: [{ sql, args }] }));
+  // Without Sync Anywhere it changes nothing.
+  await look();
+  expect(await ask("SELECT * FROM items")).toEqual([]);
+  await put("INSERT INTO meta (key, value) VALUES ('relay', ?)", [code]);
+  await edit(pc, "readme", { title: "Moved on the PC", date: "2027-01-07", start: 600, alerts: [0] });
+  await sync(pc);
+  const list = JSON.parse(await look()) as { title: string; at: string }[];
+  expect(list.some((r) => r.title === "Moved on the PC" && r.at === "2027-01-07T10:00")).toBe(true);
+  expect((await ask("SELECT title FROM items WHERE id = 'readme'"))[0].title).toBe("Moved on the PC");
+  // A change that never got out of the phone goes now.
+  await put("UPDATE items SET title = 'Left on the phone' WHERE id = 'tutor'", []);
+  await put("INSERT INTO changes (seq, at, device, tbl, row, field, value) SELECT MAX(seq) + 1, ?, (SELECT value FROM meta WHERE key = 'device'), 'items', 'tutor', 'title', ? FROM changes", [new Date(Date.parse(NOW) + 60_000).toISOString(), '"Left on the phone"']);
+  await look();
+  await sync(pc);
+  expect(await title(pc, "tutor")).toBe("Left on the phone");
+  // With no connection the list is still made, from what the phone has.
+  await w.down();
+  expect(await look()).toContain("Moved on the PC");
   await w.end();
 });

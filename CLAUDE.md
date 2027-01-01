@@ -55,6 +55,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - `tests/8-sync.spec.ts` joins two copies of the screen with the real link. `npm run check` builds the helper it needs.
 - Away from home ("Sync Anywhere"): `src-tauri/src/relay.rs` locks each parcel, `server/worker.js` keeps a numbered list of them, and `src/relay.ts` decides what goes. The recovery code is the key. Wi-Fi sync passes it on, so a paired device joins by itself. With `SERVER` empty in `relay.rs`, Settings doesn't mention it.
 - After 300 parcels a device replaces them with one that holds everything. An app that knows fewer fields than it has seen never does, because it would lose some.
+- With the phone app closed, Android runs `scripts/Background.kt` about every 15 minutes. It opens `src/background.ts` without a screen: one sync round, then a new list of notifications. Its calls go to `src-tauri/src/background.rs`. Once the app starts to open, it can't touch the planner any more.
 - `tests/11-anywhere.spec.ts` runs several copies of the screen against a real copy of the server. `.github/workflows/server.yml` puts the server online and tries it there.
 
 ## Backup
