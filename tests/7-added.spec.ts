@@ -458,3 +458,12 @@ test("A12 Settings says which version this is", async ({ context }) => {
   const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
   await expect(page.getByRole("region", { name: "About" })).toContainText(`${version} for Windows`);
 });
+
+test("A13 Tasks and events share a soft shape: a circle marks a task, a bar marks an event", async ({ context }) => {
+  const page = await sample(context, "#/week/2027-01-06");
+  const look = (id: string) => block(page, id).evaluate((e) => ({ bar: getComputedStyle(e, "::before").content !== "none", circle: !!e.querySelector(".check"), outline: getComputedStyle(e).boxShadow.includes("inset"), fill: getComputedStyle(e).backgroundColor }));
+  const task = await look("tutor"), event = await look("lec2");
+  expect(task).toEqual({ bar: false, circle: true, outline: false, fill: event.fill });
+  expect(event).toMatchObject({ bar: true, circle: false, outline: false });
+  await expect(page.getByText("All day", { exact: true })).toBeVisible();
+});

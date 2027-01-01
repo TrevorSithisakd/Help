@@ -170,7 +170,8 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .day-head { min-height: 2.75rem; padding: 0 0.5625rem; display: flex; align-items: center; color: var(--label-2); font-weight: 500; }
 .day-head.today { color: var(--accent-text); font-weight: 700; }
 .allday { border-bottom: 1px solid var(--line); min-height: 1.75rem; }
-.allday > .lab { align-self: center; justify-self: end; padding-right: 0.5rem; color: var(--label-2); white-space: nowrap; }
+/* Level with the first line of the first item, however tall the row gets. */
+.allday > .lab { justify-self: end; padding: 0.4375rem 0.5rem 0 0; font-weight: 600; white-space: nowrap; }
 .allday-cell { min-width: 0; min-height: 1.75rem; padding: 3px 3px 3px 2px; display: flex; flex-direction: column; gap: 2px; }
 .allday-cell.target, .col.target { box-shadow: inset 0 0 0 2px var(--accent); }
 .hours { flex: 1; min-height: 0; overflow-y: scroll; overflow-x: hidden; position: relative; scrollbar-width: thin; }
@@ -189,12 +190,15 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .free { position: absolute; left: 0.8125rem; display: flex; align-items: center; color: var(--label-2); pointer-events: none; }
 .free span { background: var(--bg); padding: 0 2px; }
 .today .free span { background: var(--bg-today); }
-.block { position: absolute; border-radius: 0.4375rem; display: flex; gap: 0.25rem; overflow: hidden; cursor: grab; background: var(--g-tint); color: var(--g-text); box-shadow: 0 0 0 1.5px var(--bg); }
-.block.task-block { background: var(--bg); color: var(--label); box-shadow: inset 0 0 0 1px var(--g), 0 0 0 1.5px var(--bg); }
-.block.is-done { color: var(--label-2); }
+/* Tasks and events are the same soft shape. A circle to tick marks a task, and a bar marks an event. */
+.block { position: absolute; border-radius: 0.5rem; display: flex; gap: 0.25rem; overflow: hidden; cursor: grab; background: var(--g-tint); color: var(--g-text); box-shadow: 0 0 0 1.5px var(--bg); }
+.task-block.g-none { color: var(--label); }
+:is(.block, .chip, .month-item).is-done { background: color-mix(in srgb, var(--g-tint) 45%, var(--bg)); color: var(--label-2); }
+:is(.block, .chip, .month-item):not(.task-block, .ghost, .new-task)::before { content: ""; position: absolute; left: 0.25rem; top: 0.1875rem; bottom: 0.1875rem; width: 0.1875rem; border-radius: 0.125rem; background: var(--g); }
+.block:not(.task-block, .ghost) > a { padding-left: 0.75rem; }
 .block.is-done .ttl { text-decoration: line-through; font-weight: 500; }
 .block > a { flex: 1; min-width: 0; padding: 0 0.375rem; display: flex; flex-direction: column; }
-.block > a:focus-visible { outline-offset: -2px; border-radius: 0.4375rem; }
+.block > a:focus-visible { outline-offset: -2px; border-radius: 0.5rem; }
 .block > .check { margin: 0 -0.5rem 0 0.25rem; }
 .block.roomy > a { padding-top: 0.25rem; }
 .block.roomy > .check { margin-top: 2px; }
@@ -208,10 +212,10 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .block.ghost:not(.new-task) { pointer-events: none; }
 .block.ghost { z-index: 20; box-shadow: 0 0.25rem 1rem var(--shadow), inset 0 0 0 1.5px var(--accent); }
 .block input:not([type="checkbox"]) { width: 100%; padding: 2px 0.375rem; outline: none; font-weight: 600; }
-.chip { position: relative; display: flex; align-items: center; gap: 0.25rem; min-height: 1.375rem; border-radius: 0.375rem; background: var(--g-tint); color: var(--g-text); font-weight: 600; cursor: grab; touch-action: none; }
-.chip.task-block { background: var(--bg); color: var(--label); box-shadow: inset 0 0 0 1px var(--g); }
-.chip.is-done { color: var(--label-2); text-decoration: line-through; }
+.chip { position: relative; display: flex; align-items: center; gap: 0.25rem; min-height: 1.375rem; border-radius: 0.5rem; background: var(--g-tint); color: var(--g-text); font-weight: 600; cursor: grab; touch-action: none; }
+.chip.is-done { text-decoration: line-through; }
 .chip a { flex: 1; min-width: 0; padding: 3px 0.4375rem; overflow-wrap: anywhere; }
+.chip:not(.task-block, .new-task) a { padding: 3px 0.125rem 3px 0.6875rem; }
 .chip .check { margin: 0 -0.5625rem 0 3px; }
 .chip.lifted { opacity: 0.4; }
 .carry { position: fixed; z-index: 90; pointer-events: none; max-width: 15rem; padding: 0.375rem 0.625rem; border-radius: 0.5625rem; background: var(--bg); box-shadow: 0 0.375rem 1.25rem var(--shadow), inset 0 0 0 1px var(--line); font-weight: 600; }
@@ -232,8 +236,8 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .month-day.other .num { color: var(--label-2); font-weight: 400; }
 .month-day.today .num { background: var(--accent); color: var(--on-accent); }
 .month-item { position: relative; display: flex; gap: 0.3125rem; min-height: 1.25rem; flex: none; padding: 3px 0.3125rem; border-radius: 0.3125rem; background: var(--g-tint); color: var(--g-text); }
-.month-item.task-block { background: transparent; color: var(--label); }
-.month-item.is-done { color: var(--label-2); text-decoration: line-through; }
+.month-item:not(.task-block) { padding-left: 0.625rem; }
+.month-item.is-done { text-decoration: line-through; }
 .month-item > .say { min-width: 0; overflow-wrap: anywhere; }
 .month-item b { font-weight: 600; margin-right: 0.25rem; }
 .month-item .tick { width: 0.625rem; height: 0.625rem; margin-top: 2px; flex: none; border-radius: 50%; border: 1.5px solid var(--g); }

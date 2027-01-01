@@ -18,5 +18,5 @@ The build differs from these pictures in one way: an hour is 44 px tall instead 
 - **Text:** Inter. Body 13/16, large title 26/32, section title 15/20, small text 11/14. Nothing under 10.
 - **Controls:** 28 high or more, never under 20.
 - **Colours:** main actions `#0071ec`, now line and overdue `#de332a` / `#c4281f`. Goals so far: blue `#0071ec`, purple `#6155f5`, green `#248a3d`. No goal: `#6e6e73`.
-- **Shapes:** events are filled. Tasks are outlined with a checkbox. Colour is never the only signal.
+- **Shapes:** tasks and events are the same soft fill. A circle to tick marks a task, and a bar marks an event, so colour is never the only signal. The owner chose this on 1 January 2027 over outlined tasks, which looked harsh. The pictures above still show the outlines.
 - **Icons:** drawn in the Lucide style.
