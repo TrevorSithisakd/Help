@@ -73,7 +73,7 @@ export function readBackup(text: string): Backup {
 }
 export const countOf = (b: Backup) => ({ items: b.items.filter((i) => !i.deleted).length, goals: b.goals.filter((g) => !g.deleted).length });
 
-const blankGoal = (): Omit<Goal, "id"> => ({ name: "", colour: "blue", measure: "", due: null, why: "", status: "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false });
+const blankGoal = (): Omit<Goal, "id"> => ({ name: "", colour: "blue", measure: "", due: null, why: "", hurdle: null, plan: null, status: "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false });
 /** Puts the planner back to how it was. These are ordinary changes, so they can be undone and they sync. What was made since is deleted. */
 export async function restore(b: Backup) {
   store.settle();
@@ -170,6 +170,7 @@ export function asMarkdown() {
     out.push(`## Goal: ${g.name || "Untitled"}`, "", `State: ${{ active: "Active", later: "Later", done: "Done" }[g.status]}${g.due ? `, due ${g.due}` : ""}`);
     if (g.measure) out.push(`Measured by: ${g.measure}`);
     if (g.why) out.push(`Why: ${g.why}`);
+    if (g.hurdle || g.plan) out.push(`If ${g.hurdle || "something gets in the way"}, then ${g.plan || "…"}`);
     out.push("");
     for (const m of g.milestones) out.push(`- [${m.done ? "x" : " "}] Milestone: ${m.title}${m.week ? ` (week of ${m.week})` : ""}`);
     live.filter((i) => i.goal === g.id).forEach(line);
