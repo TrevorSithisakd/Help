@@ -150,3 +150,31 @@ test("M6 Press and hold opens a card's menu, and a tap can add an event", async 
     expect((await items(page)).at(-1)).toMatchObject({ kind: "event", title: "Tea" });
   }
 });
+
+test("M7 The phone downloads an update and hands it to Android", async ({ browser }) => {
+  const page = await open(browser);
+  await page.evaluate(() => {
+    const w = window as never as Record<string, unknown> & { help: { setUi(u: object): void } };
+    w.given = [];
+    w.Phone = { install: (path: string) => (w.given as string[]).push(path) };
+    w.__TAURI_INTERNALS__ = { invoke: () => new Promise((ok, no) => Object.assign(w, { ok, no })) };
+    w.help.setUi({ update: "9.9.9" });
+  });
+  const press = async () => {
+    await page.getByRole("button", { name: "Update", exact: true }).tap();
+    await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Update", exact: true }).tap();
+    await expect(page.getByRole("button", { name: "Updating…" })).toBeDisabled();
+  };
+  const then = (f: string) => page.evaluate(f);
+  await press();
+  await then("no('offline')");
+  await expect(page.getByText("Check your connection").first()).toBeVisible();
+  await press();
+  await then("ok('/cache/new.apk')");
+  await expect.poll(() => then("given")).toEqual(["/cache/new.apk"]);
+  await expect(page.getByRole("button", { name: "Updating…" })).toBeVisible();
+  // The person said no to Android's question.
+  await then("dispatchEvent(new Event('phone-update-stopped'))");
+  await expect(page.getByText("The update wasn’t installed").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Update", exact: true })).toBeEnabled();
+});

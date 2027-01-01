@@ -15,12 +15,14 @@ const MAX_BYTES: u64 = 100 * 1024 * 1024;
 struct Release {
     version: String,
     sha256: String,
-    /// Set when the release also has the phone app.
+    /// Set when the release also has a phone app that can replace the one people have.
     #[serde(default)]
     android: bool,
+    #[serde(default)]
+    android_sha256: String,
 }
 
-/// The installer that is downloaded and waiting.
+/// The new version that was found, and where its file is or will be.
 #[derive(Default)]
 pub struct Ready(Mutex<Option<(PathBuf, Release)>>);
 
@@ -59,19 +61,29 @@ fn find(folder: &Path, current: &str) -> Result<Option<(PathBuf, Release)>, Stri
         return Ok(None);
     }
     if cfg!(target_os = "android") {
-        return Ok(release.android.then(|| (PathBuf::new(), release)));
+        // The phone may be on mobile data, so it downloads only once the person presses Update.
+        return Ok(release.android.then(|| (folder.join(phone_file(&release)), release)));
     }
-    let name = format!("Help_{}_x64-setup.exe", release.version);
-    let file = folder.join(&name);
-    if !fs::read(&file).is_ok_and(|b| matches_sum(&b, &release.sha256)) {
-        let bytes = get(&format!("{RELEASES}/download/v{}/{name}", release.version))?;
-        if !matches_sum(&bytes, &release.sha256) {
-            return Err("the download doesn't match the release".into());
-        }
-        let _ = fs::remove_dir_all(folder);
-        fs::create_dir_all(folder).and_then(|_| fs::write(&file, bytes)).map_err(|e| e.to_string())?;
-    }
+    let file = folder.join(format!("Help_{}_x64-setup.exe", release.version));
+    fetch(&file, &release.version, &release.sha256)?;
     Ok(Some((file, release)))
+}
+fn phone_file(release: &Release) -> String {
+    format!("Help_{}_android.apk", release.version)
+}
+
+/// Downloads a release's file, unless it is already here whole. Anything that doesn't match its sum is never kept.
+fn fetch(file: &Path, version: &str, sha256: &str) -> Result<(), String> {
+    if fs::read(file).is_ok_and(|b| matches_sum(&b, sha256)) {
+        return Ok(());
+    }
+    let (folder, name) = (file.parent().ok_or("no folder")?, file.file_name().and_then(|n| n.to_str()).ok_or("no name")?);
+    let bytes = get(&format!("{RELEASES}/download/v{version}/{name}"))?;
+    if !matches_sum(&bytes, sha256) {
+        return Err("the download doesn't match the release".into());
+    }
+    let _ = fs::remove_dir_all(folder);
+    fs::create_dir_all(folder).and_then(|_| fs::write(file, bytes)).map_err(|e| e.to_string())
 }
 
 /// Looks for a newer version and downloads it. Returns its number once it is ready to install.
@@ -88,15 +100,15 @@ pub async fn update_find(app: AppHandle, ready: State<'_, Ready>) -> Result<Opti
     Ok(version)
 }
 
-/// Starts the waiting installer and closes the app. The installer replaces the app and opens it again.
+/// On Windows, starts the waiting installer and closes the app. The installer replaces the app and opens it again.
+/// On a phone, downloads the new app and returns where it is. MainActivity.kt then hands it to Android.
 #[tauri::command]
-pub async fn update_install(app: AppHandle, ready: State<'_, Ready>) -> Result<(), String> {
+pub async fn update_install(app: AppHandle, ready: State<'_, Ready>) -> Result<Option<String>, String> {
     let (file, release) = ready.0.lock().unwrap().clone().ok_or("no update is waiting")?;
-    // A phone app can't replace itself. The browser downloads the new one, and Android asks before installing it.
     if cfg!(target_os = "android") {
-        use tauri_plugin_opener::OpenerExt;
-        let page = format!("{RELEASES}/download/v{}/Help_{}_android.apk", release.version, release.version);
-        return app.opener().open_url(page, None::<&str>).map_err(|e| e.to_string());
+        let path = file.to_string_lossy().into_owned();
+        tauri::async_runtime::spawn_blocking(move || fetch(&file, &release.version, &release.android_sha256)).await.map_err(|e| e.to_string())??;
+        return Ok(Some(path));
     }
     if !matches_sum(&fs::read(&file).map_err(|e| e.to_string())?, &release.sha256) {
         return Err("the downloaded installer has changed".into());
@@ -104,7 +116,7 @@ pub async fn update_install(app: AppHandle, ready: State<'_, Ready>) -> Result<(
     // Shows only a progress bar (/P), keeps the settings and shortcuts (/UPDATE), then opens the app (/R).
     std::process::Command::new(&file).args(["/P", "/UPDATE", "/R"]).spawn().map_err(|e| e.to_string())?;
     app.exit(0);
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -118,6 +130,13 @@ mod tests {
         for bad in ["", "1.2", "1.2.3.4", "9.9.9/../x", "9.9.+9", "v9.9.9"] {
             assert!(!newer(bad, "0.1.0"), "{bad}");
         }
+    }
+    #[test]
+    fn releases_from_before_and_after_phone_updates_are_read() {
+        let old: Release = serde_json::from_str(r#"{"version":"0.3.2","sha256":"ab","android":true}"#).unwrap();
+        assert!(old.android && old.android_sha256.is_empty());
+        let new: Release = serde_json::from_str(r#"{"version":"0.3.3","sha256":"ab","android":true,"android_sha256":"cd"}"#).unwrap();
+        assert_eq!((phone_file(&new).as_str(), new.android_sha256.as_str()), ("Help_0.3.3_android.apk", "cd"));
     }
     #[test]
     fn a_changed_download_is_refused() {

@@ -64,7 +64,8 @@ jobs:
           file="Help_${version}_x64-setup.exe"; phone="Help_${version}_android.apk"
           mv Help_android.apk "$phone"
           sum=$(sha256sum "$file" | cut -d' ' -f1)
-          printf '{"version":"%s","sha256":"%s","android":%s}\n' "$version" "$sum" "${KEYED:-false}" > latest.json
+          phonesum=$(sha256sum "$phone" | cut -d' ' -f1)
+          printf '{"version":"%s","sha256":"%s","android":%s,"android_sha256":"%s"}\n' "$version" "$sum" "${KEYED:-false}" "$phonesum" > latest.json
           gh release create "v$version" "$file" "$phone" latest.json --target "$GITHUB_SHA" --latest --title "Help $version" --notes "On Windows, download the file ending in setup.exe. On an Android phone, download the file ending in android.apk. Installed copies tell you about updates."
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "previous=$previous" >> "$GITHUB_OUTPUT"

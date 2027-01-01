@@ -44,6 +44,10 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Android: `scripts/Reminders.kt`. Windows: `src-tauri/src/remind.rs`, where Windows itself holds the list and `help-planner:` links open the page. Whether a device notifies never syncs.
 - `tests/10-notify.spec.ts` covers the list, `tests/notify-on-windows.ps1` and `tests/android.mjs` the real thing. Pushing to the `phone` branch tries both without releasing.
 
+## Updates
+
+- `src-tauri/src/update.rs` finds and checks new versions. Windows downloads early and runs the installer. The phone downloads only after Update is pressed, then `scripts/Updater.kt` hands the file to Android, which closes the app and replaces it.
+
 ## Sync
 
 - `src-tauri/src/link.rs` is the encrypted link. The phone waits and the PC connects, because Windows blocks incoming connections. `src/link.ts` decides what is sent. `Store.receive` merges: for each field, the later change wins.
