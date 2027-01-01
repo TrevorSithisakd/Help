@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { isLocked, Locked } from "./Locked";
 import { addDueRepeats } from "./data/actions";
 import { showAppearance } from "./data/settings";
 import { setStore, Store, store } from "./data/store";
@@ -43,5 +44,6 @@ try {
   // Last, so that trouble with notifications never keeps the planner from opening.
   if (native) startReminders(deviceOut()).catch(console.error);
 } catch (e) {
-  root.render(<div role="alert" style={{ padding: "2rem" }}><h1 className="t-title2">Help couldn’t open your planner</h1><p>Your data hasn’t been changed. Close the app and open it again. If this keeps happening, send this message to whoever looks after the app:</p><p>{String(e)}</p></div>);
+  if (isLocked(e)) root.render(<Locked why={String(e)} />);
+  else root.render(<div role="alert" style={{ padding: "2rem" }}><h1 className="t-title2">Help couldn’t open your planner</h1><p>Your data hasn’t been changed. Close the app and open it again. If this keeps happening, send this message to whoever looks after the app:</p><p>{String(e)}</p></div>);
 }

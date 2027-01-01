@@ -7,24 +7,35 @@ pub mod relay;
 mod relay_app;
 mod remind;
 mod update;
+mod vault;
 
 use serde_json::{Map, Value};
 use tauri::{Manager, State};
 
 #[tauri::command]
 async fn db_batch(db: State<'_, db::Db>, statements: Vec<db::Statement>) -> Result<(), String> {
-    db::batch(&db, &statements).map_err(|e| e.to_string())
+    db::batch(&db, &statements)
 }
 
 #[tauri::command]
 async fn db_select(db: State<'_, db::Db>, sql: String, args: Vec<Value>) -> Result<Vec<Map<String, Value>>, String> {
-    db::select(&db, &sql, &args).map_err(|e| e.to_string())
+    db::select(&db, &sql, &args)
 }
 
 /// Saves a whole copy of the planner beside it, in a folder called "copies". An earlier copy with the same name is replaced.
 #[tauri::command]
 async fn db_copy(app: tauri::AppHandle, db: State<'_, db::Db>, name: String) -> Result<(), String> {
     db::copy(&db, &app.path().app_data_dir().map_err(|e| e.to_string())?.join("copies"), &name)
+}
+
+/// When this device can't unlock the planner and the person wants to go on with an empty one. The old one is kept in a folder of its own.
+#[tauri::command]
+async fn db_set_aside(app: tauri::AppHandle, db: State<'_, db::Db>) -> Result<(), String> {
+    db::set_aside(&db, &app.path().app_data_dir().map_err(|e| e.to_string())?).map(|_| ())
+}
+#[tauri::command]
+async fn db_restart(app: tauri::AppHandle, db: State<'_, db::Db>) -> Result<(), String> {
+    db::restart(&db, &app.path().app_data_dir().map_err(|e| e.to_string())?)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -47,8 +58,8 @@ pub fn run() {
     app.plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&folder)?;
-            app.manage(db::open(&folder.join("planner.db"))?);
+            app.manage(db::start(&folder));
+            backup::lock_old(&folder);
             app.manage(update::Ready::default());
             app.manage(link_app::Link::default());
             app.manage(relay_app::Live::default());
@@ -58,7 +69,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            db_batch, db_select, db_copy, backup::backup_save, backup::backup_list, backup::backup_read, backup::backup_forget, backup::backup_folder, backup::file_save,
+            db_batch, db_select, db_copy, db_set_aside, db_restart, backup::backup_save, backup::backup_list, backup::backup_read, backup::backup_forget, backup::backup_folder, backup::file_save,
             update::update_find, update::update_install, remind::remind_set, remind::remind_opened,
             link_app::link_wait, link_app::link_offer, link_app::link_stop_offer, link_app::link_answer, link_app::link_pair, link_app::link_ask,
             relay_app::relay_ready, relay_app::relay_code, relay_app::relay_make, relay_app::relay_pull, relay_app::relay_push, relay_app::relay_erase, relay_app::relay_live

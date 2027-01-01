@@ -1,4 +1,6 @@
 //! Keeps the backups the screen makes, in a folder beside the planner, and on a PC also in a folder the person chose.
+//! Those beside the planner are locked with the device's key. A second copy isn't, because it is for the day this device is gone.
+use crate::vault;
 use serde::Serialize;
 use std::{fs, path::{Path, PathBuf}};
 use tauri::{AppHandle, Manager};
@@ -13,11 +15,28 @@ fn named(folder: &Path, name: &str) -> Res<PathBuf> {
     plain.then(|| folder.join(format!("{name}.json"))).ok_or_else(|| "a backup can't have that name".into())
 }
 /// Written under another name first, so a crash or a full disk never leaves half a backup in place of a good one.
-fn write(folder: &Path, name: &str, text: &str) -> Res<()> {
+fn write(folder: &Path, name: &str, text: impl AsRef<[u8]>) -> Res<()> {
     let file = named(folder, name)?;
     fs::create_dir_all(folder).map_err(say)?;
-    let half = file.with_extension("half");
-    fs::write(&half, text).and_then(|_| fs::File::open(&half)?.sync_all().or(Ok(()))).and_then(|_| fs::rename(&half, &file)).map_err(say)
+    vault::write(&file, text.as_ref())
+}
+/// Locks a backup. On a device that can't keep a key, a readable backup is better than none.
+fn keep(data: &Path, name: &str, text: &str) -> Res<()> {
+    let folder = data.join("backups");
+    match vault::key(data) {
+        Ok(k) => write(&folder, name, vault::lock(&k, text)?),
+        Err(_) => write(&folder, name, text),
+    }
+}
+/// Backups from before they were locked.
+pub fn lock_old(data: &Path) {
+    let folder = data.join("backups");
+    for name in list(&folder) {
+        let old = named(&folder, &name).and_then(|f| fs::read(f).map_err(say)).ok().filter(|b| !vault::is_locked(b)).and_then(|b| String::from_utf8(b).ok());
+        if let Some(Err(e)) = old.map(|text| keep(data, &name, &text)) {
+            eprintln!("couldn't lock the backup {name}: {e}");
+        }
+    }
 }
 fn list(folder: &Path) -> Vec<String> {
     let all = fs::read_dir(folder).into_iter().flatten().flatten();
@@ -25,8 +44,11 @@ fn list(folder: &Path) -> Vec<String> {
     names.sort();
     names
 }
+fn data(app: &AppHandle) -> Res<PathBuf> {
+    app.path().app_data_dir().map_err(say)
+}
 fn home(app: &AppHandle) -> Res<PathBuf> {
-    Ok(app.path().app_data_dir().map_err(say)?.join("backups"))
+    Ok(data(app)?.join("backups"))
 }
 
 #[derive(Serialize)]
@@ -36,7 +58,7 @@ pub struct Saved {
 }
 #[tauri::command]
 pub async fn backup_save(app: AppHandle, name: String, text: String, also: Option<String>) -> Res<Saved> {
-    write(&home(&app)?, &name, &text)?;
+    keep(&data(&app)?, &name, &text)?;
     Ok(Saved { also: also.is_none_or(|f| Path::new(&f).is_dir() && write(Path::new(&f), &name, &text).is_ok()) })
 }
 #[tauri::command]
@@ -45,7 +67,7 @@ pub async fn backup_list(app: AppHandle) -> Res<Vec<String>> {
 }
 #[tauri::command]
 pub async fn backup_read(app: AppHandle, name: String) -> Res<String> {
-    fs::read_to_string(named(&home(&app)?, &name)?).map_err(say)
+    vault::open(vault::key(&data(&app)?), fs::read(named(&home(&app)?, &name)?).map_err(say)?)
 }
 /// Removes old backups, here and in the chosen folder.
 #[tauri::command]
@@ -92,6 +114,23 @@ pub async fn file_save(app: AppHandle, name: String, text: String) -> Res<bool> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn backups_on_the_device_are_locked() {
+        let data = std::env::temp_dir().join(format!("help-locked-backups-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&data);
+        let folder = data.join("backups");
+        write(&folder, "planner-2027-01-05", "{\"old\":\"é\"}").unwrap();
+        keep(&data, "planner-2027-01-06", "{\"new\":1}").unwrap();
+        lock_old(&data);
+        lock_old(&data);
+        let read = |n: &str| fs::read(named(&folder, n).unwrap()).unwrap();
+        for (n, text) in [("planner-2027-01-05", "{\"old\":\"é\"}"), ("planner-2027-01-06", "{\"new\":1}")] {
+            assert!(vault::is_locked(&read(n)));
+            assert_eq!(vault::open(vault::key(&data), read(n)).unwrap(), text);
+        }
+        let _ = fs::remove_dir_all(&data);
+    }
 
     #[test]
     fn backups_are_kept_listed_and_read_back() {

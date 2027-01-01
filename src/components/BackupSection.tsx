@@ -47,12 +47,12 @@ export function BackupSection() {
       </div>
       {phone ? (
         <div className="set-row">
-          <div className="about"><b>Keep a copy elsewhere</b><span className="t-callout dim">Automatic backups go if you remove Help or lose your phone. Save a copy in a place like Google Drive.</span></div>
+          <div className="about"><b>Keep a copy elsewhere</b><span className="t-callout dim">Automatic backups go if you remove Help or lose your phone. Save a copy in a place like Google Drive. Anyone who can open that file can read it.</span></div>
           <button type="button" className="btn" onClick={() => save(saveCopy, "Copy saved")}>Save a Copy</button>
         </div>
       ) : (
         <div className="set-row">
-          <div className="about"><b>Second folder</b><span className="t-callout dim path">{place ? `Each backup also goes to ${place}` : "Also keep each backup in a folder you choose, such as one in OneDrive or on another drive."}</span></div>
+          <div className="about"><b>Second folder</b><span className="t-callout dim path">{place ? `Each backup also goes to ${place}. Anyone who can open that folder can read it.` : "Also keep each backup in a folder you choose, such as one in OneDrive or on another drive."}</span></div>
           <div className="row">
             {place && <button type="button" className="btn" onClick={() => void forgetFolder().then(() => setPlace(null))}>Stop</button>}
             <button type="button" className="btn" onClick={() => void chooseFolder().catch(() => toast("Couldn’t save to that folder. Choose another one."))}>{place ? "Change Folder" : "Choose Folder"}</button>

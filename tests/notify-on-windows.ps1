@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 Start-Process $Installer /S -Wait
 Start-Process $app
 [void](Until 'opened the app' 60 { Button 'Add' })
+[void](Until 'the planner file is locked' 20 { Locked })
 $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
 $id = 'planner.help.desktop'
 function Waiting { @([Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).GetScheduledToastNotifications()).Count }
