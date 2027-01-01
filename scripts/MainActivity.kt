@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -23,6 +24,14 @@ class MainActivity : TauriActivity() {
   @Volatile private var page = ""
   private var web: WebView? = null
   companion object { @Volatile var open: MainActivity? = null }
+
+  /** What is being saved while the person picks a place for it. */
+  private var saving = ""
+  private val place = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { to ->
+    val how = if (to == null) "cancelled" else runCatching { contentResolver.openOutputStream(to, "wt")!!.use { it.write(saving.toByteArray()) } }.fold({ "ok" }, { "failed" })
+    saving = ""
+    web?.evaluateJavascript("dispatchEvent(new CustomEvent('phone-saved', { detail: '$how' }))", null)
+  }
 
   /** Many phones ignore messages sent to the whole network unless an app asks for them. The PC finds the phone that way. */
   private val ears by lazy {
@@ -87,6 +96,7 @@ class MainActivity : TauriActivity() {
       @JavascriptInterface fun install(path: String) = runOnUiThread {
         if (runCatching { Updater.install(this@MainActivity, File(path)) }.isFailure) tell("phone-update-failed")
       }
+      @JavascriptInterface fun save(name: String, text: String) = runOnUiThread { saving = text; place.launch(name) }
       @JavascriptInterface fun opened(): String = page.also { page = "" }
       /** Dark text on a light page, and the other way round, also when the app's theme differs from the phone's. */
       @JavascriptInterface fun light(on: Boolean) = runOnUiThread {

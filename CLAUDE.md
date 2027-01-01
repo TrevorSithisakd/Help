@@ -20,7 +20,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
-- Settings has User (name), Notifications, Sync and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Settings has User (name), Notifications, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
 - Clicking the calendar starts a task and dragging starts an event, and the small card (`src/components/Draft.tsx`) switches between the two. Without a name it adds nothing.
 - A card is deleted without opening it by right-click (press and hold on the phone), or with Delete or Backspace while it has the focus (`src/components/CardMenu.tsx`).
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
@@ -56,6 +56,11 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Away from home ("Sync Anywhere"): `src-tauri/src/relay.rs` locks each parcel, `server/worker.js` keeps a numbered list of them, and `src/relay.ts` decides what goes. The recovery code is the key. Wi-Fi sync passes it on, so a paired device joins by itself. With `SERVER` empty in `relay.rs`, Settings doesn't mention it.
 - After 300 parcels a device replaces them with one that holds everything. An app that knows fewer fields than it has seen never does, because it would lose some.
 - `tests/11-anywhere.spec.ts` runs several copies of the screen against a real copy of the server. `.github/workflows/server.yml` puts the server online and tries it there.
+
+## Backup
+
+- `src/backup.ts` makes one a day, decides which old ones go, and restores. `src-tauri/src/backup.rs` keeps the files, and `scripts/MainActivity.kt` saves a copy elsewhere on the phone.
+- Restoring is made of ordinary edits through `store.save`, so it can be undone and it syncs. `tests/12-backup.spec.ts` covers it.
 
 ## Stack
 

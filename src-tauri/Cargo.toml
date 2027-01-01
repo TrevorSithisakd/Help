@@ -1,6 +1,6 @@
 [package]
 name = "help"
-version = "0.3.2"
+version = "0.3.3"
 description = "A local-first planner centred on goals"
 edition = "2021"
 
@@ -27,6 +27,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
+tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 tungstenite = { version = "0.30", features = ["native-tls"] }

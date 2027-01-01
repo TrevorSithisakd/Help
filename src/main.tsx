@@ -6,6 +6,7 @@ import { showAppearance } from "./data/settings";
 import { setStore, Store, store } from "./data/store";
 import { beforeClose, desktop, native } from "./desktop";
 import { startLink } from "./link";
+import { startBackups } from "./backup";
 import { startRelay } from "./relay";
 import { deviceOut, startReminders } from "./remind";
 import { watchForUpdates } from "./update";
@@ -34,6 +35,7 @@ try {
     watchForUpdates();
     void startLink();
     void startRelay();
+    startBackups();
   }
   // The automated checks fill the database through the same store the app uses. Left out of normal builds.
   if (import.meta.env.VITE_CHECKS) (window as never as Record<string, unknown>).help = await import("./checks");
