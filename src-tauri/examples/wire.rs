@@ -51,7 +51,7 @@ fn main() {
         }
         "pair" => finish(pair(a[1].parse().unwrap(), &a[2]).map(|k| hex(&k))),
         "background" => {
-            let db = help_lib::db::open(std::path::Path::new(&a[1])).unwrap();
+            let db = help_lib::db::open_quietly(std::path::Path::new(&a[1])).unwrap();
             let mut args = String::new();
             stdin().read_to_string(&mut args).unwrap();
             finish(help_lib::background::call(&db, &a[2], &a[3], &args))

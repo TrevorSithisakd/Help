@@ -29,6 +29,8 @@ input:is([type="date"], [type="time"]):focus-within { outline: 2px solid var(--a
 .btn.main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn.update { background: var(--update); color: var(--on-update); font-weight: 600; }
 .btn.update:hover { background: var(--update-hover); }
+.locked { display: grid; gap: 0.75rem; justify-items: start; max-width: 34rem; margin: 0 auto; padding: max(3rem, 12vh) 1.25rem 2rem; line-height: 1.5; overflow-wrap: anywhere; }
+.locked h2 { margin-top: 0.75rem; }
 .btn.danger { color: var(--red-text); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .icon-btn { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border-radius: 0.5625rem; }

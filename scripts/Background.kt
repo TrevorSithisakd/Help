@@ -38,7 +38,7 @@ class Background : JobService() {
       return true
     }
     return runCatching {
-      System.loadLibrary("help_lib")
+      Vault.open(this)
       val file = File(dataDir, "planner.db").path
       web = WebView(this).also { w ->
         w.settings.javaScriptEnabled = true

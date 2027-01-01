@@ -19,6 +19,12 @@ function Until($what, $seconds, [scriptblock]$test) {
   $seen = try { (All | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique) -join ' | ' } catch { "$_" }
   throw "gave up waiting: $what. In the window: $seen"
 }
+# The app has the planner open, so the file is read without getting in its way.
+function Locked {
+  $f = [System.IO.File]::Open("$env:APPDATA\planner.help.desktop\planner.db", 'Open', 'Read', 'ReadWrite, Delete')
+  try { $b = New-Object byte[] 15; $n = $f.Read($b, 0, 15) } finally { $f.Dispose() }
+  $n -eq 15 -and [System.Text.Encoding]::ASCII.GetString($b) -ne 'SQLite format 3' -and (Test-Path "$env:APPDATA\planner.help.desktop\planner.key")
+}
 function Version { (Get-Item $app).VersionInfo.ProductVersion }
 function All {
   $p = Get-Process help | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1

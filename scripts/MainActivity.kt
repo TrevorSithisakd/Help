@@ -52,6 +52,7 @@ class MainActivity : TauriActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     Background.appOpens()
+    Vault.open(this)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     open = this
@@ -97,6 +98,7 @@ class MainActivity : TauriActivity() {
       @JavascriptInterface fun install(path: String) = runOnUiThread {
         if (runCatching { Updater.install(this@MainActivity, File(path)) }.isFailure) tell("phone-update-failed")
       }
+      @JavascriptInterface fun newKey() = Vault.again(applicationContext)
       @JavascriptInterface fun check(on: Boolean) = Background.set(applicationContext, on)
       @JavascriptInterface fun checked() = Background.checked()
       @JavascriptInterface fun save(name: String, text: String) = runOnUiThread { saving = text; place.launch(name) }

@@ -36,5 +36,6 @@ writeFileSync(`${main}/java/planner/help/phone/Background.kt`, readFileSync("scr
 run("npx vite build -c vite.background.ts --logLevel warn");
 mkdirSync(`${main}/assets`, { recursive: true });
 writeFileSync(`${main}/assets/background.html`, `<!doctype html><meta charset="utf-8"><body><script>${readFileSync("dist-background/background.js", "utf8").replaceAll("</script", "<\\/script")}</script>`);
+writeFileSync(`${main}/java/planner/help/phone/Vault.kt`, readFileSync("scripts/Vault.kt", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/Updater.kt`, readFileSync("scripts/Updater.kt", "utf8"));
 writeFileSync(`${main}/java/planner/help/phone/MainActivity.kt`, readFileSync("scripts/MainActivity.kt", "utf8"));

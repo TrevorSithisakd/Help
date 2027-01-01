@@ -21,6 +21,7 @@ Press 'Update and Restart'
 
 [void](Until "$Wanted replaced $old" 120 { (Version) -eq $Wanted })
 [void](Until 'the app opened again by itself, with the goal' 90 { Goal })
+[void](Until 'the planner file is locked' 20 { Locked })
 Shot 'done'
 Start-Sleep 20
 if (Button 'Update') { throw 'the new version still offers an update' }

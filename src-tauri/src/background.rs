@@ -31,8 +31,8 @@ pub fn call(db: &db::Db, server: &str, command: &str, args: &str) -> Result<Stri
     let a: Args = serde_json::from_str(args).map_err(say)?;
     let secret = || Secret::read(&a.code).ok_or_else(|| "code".to_string());
     match command {
-        "db_batch" => db::batch(db, &a.statements).map_err(say).and_then(give),
-        "db_select" => db::select(db, &a.sql, &a.args).map_err(say).and_then(give),
+        "db_batch" => db::batch(db, &a.statements).and_then(give),
+        "db_select" => db::select(db, &a.sql, &a.args).and_then(give),
         "relay_pull" => relay::pull(server, &secret()?, a.after).and_then(give),
         "relay_push" => relay::push(server, &secret()?, &a.body, a.up_to).and_then(give),
         _ => Err(format!("{command} isn't there while the app is closed")),
@@ -54,7 +54,7 @@ pub extern "system" fn Java_planner_help_phone_Background_call<'a>(mut env: jni:
             return Ok(String::new());
         }
         if open.as_ref().is_none_or(|(f, _)| *f != file) {
-            *open = Some((file.clone(), db::open(&file).map_err(say)?));
+            *open = Some((file.clone(), db::open_quietly(&file)?));
         }
         call(&open.as_ref().unwrap().1, relay::SERVER, &command, &args)
     })();
