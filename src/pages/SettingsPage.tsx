@@ -8,6 +8,7 @@ import { phone } from "../desktop";
 import { canLink } from "../link";
 import { toast } from "../ui";
 import { Avatar, DraftInput } from "../components/bits";
+import { version } from "../../package.json";
 
 const THEMES: [Theme, string][] = [["system", phone ? "Match Phone" : "Match Windows"], ["light", "Light"], ["dark", "Dark"]];
 const SIZES: [TextSize, string][] = [["default", "Default"], ["large", "Large"], ["larger", "Larger"]];
@@ -60,6 +61,13 @@ export function SettingsPage() {
           <div className="segment" role="group" aria-label="Text size">
             {SIZES.map(([v, label]) => <button key={v} type="button" aria-pressed={s.textSize === v} onClick={() => setSettings({ textSize: v })}>{label}</button>)}
           </div>
+        </div>
+      </section>
+      <section aria-label="About">
+        <div className="sect-head"><h2 className="t-title3">About</h2></div>
+        <div className="set-row">
+          <div className="about"><b>Version</b><span className="t-callout dim">Handy to mention if something goes wrong.</span></div>
+          <span>{version} for {phone ? "Android" : "Windows"}</span>
         </div>
       </section>
     </article></main>
