@@ -22,7 +22,7 @@ export function DateField({ id, value, min, onChange }: { id: string; value: str
   );
 }
 
-function Month({ value, min, enter, pick }: { value: string; min?: string; enter: boolean; pick: (d: string) => void }) {
+export function Month({ value, min, enter, pick }: { value: string; min?: string; enter: boolean; pick: (d: string) => void }) {
   const [at, setAt] = useState(isDate(value) ? value : today());
   const [keys, setKeys] = useState(enter);
   const grid = useRef<HTMLDivElement>(null);

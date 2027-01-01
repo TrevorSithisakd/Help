@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
+import { counted, edit, goalWeek, liveGoals, repeatTask, scoped, type Scope } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
 import type { Energy, Freq, Importance, Item } from "../data/types";
 import { addDays, daysBetween, shortDate, today, weekOf } from "../planner/dates";
@@ -156,7 +156,7 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
       if (task) save({ date: null, start: null, end: null });
       return;
     }
-    save({ date: d, end, ...(i.repeat?.freq === "month" ? { repeat: { ...i.repeat, day: Number(d.slice(8)) } } : {}) });
+    save({ date: d, end, ...counted(i, d), ...(i.repeat?.freq === "month" ? { repeat: { ...i.repeat, day: Number(d.slice(8)) } } : {}) });
   };
   const setRepeat = (v: string) => {
     const m = v.match(/^([a-z]+)(\d+)$/);

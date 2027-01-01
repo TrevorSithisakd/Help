@@ -44,6 +44,12 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Android: `scripts/Reminders.kt`. Windows: `src-tauri/src/remind.rs`, where Windows itself holds the list and `help-planner:` links open the page. Whether a device notifies never syncs.
 - `tests/10-notify.spec.ts` covers the list, `tests/notify-on-windows.ps1` and `tests/android.mjs` the real thing. Pushing to the `phone` branch tries both without releasing.
 
+## Overdue tasks
+
+- `src/settle.ts` opens `src/components/Settle.tsx` the first time the planner is looked at each day, from 4 am, once per device. Settle beside Overdue opens it by hand. Closing it changes nothing.
+- `moved` on a task counts new days given after its day had passed (`counted` in `src/data/actions.ts`). From 3, the app asks whether the task still matters.
+- Missed days of a repeating task are one line. Moving one leaves a single copy on the new day, so the series keeps its own days (`settleTo`). `tests/14-settle.spec.ts` covers it.
+
 ## Updates
 
 - `src-tauri/src/update.rs` finds and checks new versions. Windows downloads early and runs the installer. The phone downloads only after Update is pressed, then `scripts/Updater.kt` hands the file to Android, which closes the app and replaces it.

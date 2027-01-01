@@ -9,6 +9,7 @@ export { setUi } from "./ui";
 export { answer, connect, disconnect, startLink, syncNow } from "./link";
 export { asMarkdown, backupText, readBackup, restore, startBackups, tooOld } from "./backup";
 export { syncAnywhere, startRelay } from "./relay";
+export { startSettling } from "./settle";
 export { watchForUpdates } from "./update";
 export { store } from "./data/store";
 export { parseQuick } from "./planner/quickadd";

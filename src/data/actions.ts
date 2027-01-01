@@ -1,4 +1,4 @@
-import { addDays, daysBetween, today, weekOf } from "../planner/dates";
+import { addDays, daysBetween, nowMins, today, weekOf } from "../planner/dates";
 import { nextDate } from "../planner/repeat";
 import { newId, store, type Edit } from "./store";
 import type { Colour, Goal, GoalStatus, Item } from "./types";
@@ -10,7 +10,7 @@ export function blankItem(p: Partial<Item>): Item {
   return {
     id: newId(), kind: "task", title: "", goal: null, date: null, end: null, start: null, mins: p.kind === "event" ? 60 : 30,
     done: false, doneAt: null, energy: null, importance: "normal", alerts: null, doneWhen: "", notes: "", rank: Date.now(), repeat: null, until: null, skip: [],
-    next: null, subtasks: [], links: [], created: new Date().toISOString(), deleted: false, ...p,
+    next: null, moved: null, subtasks: [], links: [], created: new Date().toISOString(), deleted: false, ...p,
   };
 }
 const put = (i: Item): Edit => ({ tbl: "items", id: i.id, set: i });
@@ -54,7 +54,7 @@ export function addDueRepeats(day = today()) {
         break;
       }
       const copy = blankItem({
-        ...last, id, date, next: null, end: last.end && addDays(date, daysBetween(last.date!, last.end)), done: false, doneAt: null, deleted: false, skip: [],
+        ...last, id, date, next: null, end: last.end && addDays(date, daysBetween(last.date!, last.end)), done: false, doneAt: null, deleted: false, skip: [], moved: null,
         subtasks: last.subtasks.map((s) => ({ ...s, done: false })), created: new Date().toISOString(),
       });
       edits.push(edit(last.id, { next: copy.id }), { ...put(copy), byApp: true });
@@ -87,6 +87,28 @@ export function scoped(id: string, on: string | null, scope: Scope): { id: strin
   return { id: copy.id, edits: [edit(id, { skip: [...i.skip, on] }), put(copy)] };
 }
 
+/** A task counts as late once its last day has passed. */
+const isLate = (i: Item) => i.kind === "task" && !i.done && !!i.date && (i.end ?? i.date) < today();
+/** Counts a late task being given a new day, so that the app can ask about one that keeps moving. */
+export const counted = (i: Item, date: string | null | undefined): Partial<Item> => (date && date >= today() && isLate(i) ? { moved: (i.moved ?? 0) + 1 } : {});
+
+/** Gives a late task a new day, or none. A repeating task keeps its own days, and a single copy of it moves. */
+export function settleTo(ids: string[], date: string | null) {
+  const i = store.items.get(ids[0])!;
+  const edits = ids.slice(1).map(skipEdit);
+  // A time that has already passed today would make it late again at once.
+  const start = date && (date > today() || (i.start ?? 0) > nowMins()) ? i.start : null;
+  const set = { date, start, end: i.end && date && start === null ? addDays(date, daysBetween(i.date!, i.end)) : null, ...counted(i, date) };
+  // Named after the task it stands for, so that two devices doing the same thing end up with one.
+  if (i.repeat) edits.push(skipEdit(i.id), put({ ...i, ...set, id: `${i.id}-moved`, repeat: null, next: null, until: null, skip: [] }));
+  else edits.push(edit(i.id, set));
+  store.save(edits, { undo: "Moved" });
+}
+/** Takes one day out of a repeating task. Later ones still come. */
+const skipEdit = (id: string) => edit(id, { deleted: true, skip: [store.items.get(id)!.date!] });
+export const skipTasks = (ids: string[]) => store.save(ids.map(skipEdit), { undo: "Skipped" });
+export const finishTasks = (ids: string[]) => store.save(ids.map((id) => edit(id, { done: true, doneAt: new Date().toISOString() })), { undo: "Marked done" });
+
 /** Moves an item. For "all", the whole series shifts by the same number of days. */
 export function moveItem(id: string, on: string | null, to: { date: string | null; start: number | null; mins?: number }, scope: Scope) {
   const i = store.items.get(id)!;
@@ -95,7 +117,7 @@ export function moveItem(id: string, on: string | null, to: { date: string | nul
   const shift = to.date && on ? daysBetween(on, to.date) : 0;
   const date = wholeSeries && i.date ? addDays(i.date, shift) : to.date;
   const base = wholeSeries ? i.date : (on ?? i.date);
-  const set: Partial<Item> = { date, start: to.start, end: to.start === null && i.end && base && date ? addDays(date, daysBetween(i.date!, i.end)) : null };
+  const set: Partial<Item> = { date, start: to.start, end: to.start === null && i.end && base && date ? addDays(date, daysBetween(i.date!, i.end)) : null, ...counted(i, date) };
   if (to.mins !== undefined) set.mins = to.mins;
   if (wholeSeries && shift) {
     set.skip = i.skip.map((d) => addDays(d, shift));

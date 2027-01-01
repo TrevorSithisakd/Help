@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, undo } from "../App";
 import { CardMenu } from "../components/CardMenu";
 import { Avatar, Icon, titleOf } from "../components/bits";
+import { Settle } from "../components/Settle";
 import { FilterMenu, removeOpen, Saved, searchRows } from "../components/Toolbar";
 import { addGoal, toggleDone } from "../data/actions";
 import { settings } from "../data/settings";
@@ -166,6 +167,7 @@ export function PhoneApp() {
       {searching && <Search close={() => setSearching(false)} />}
       <Carry />
       <CardMenu />
+      {ui.settling && <Settle />}
       <Dialog />
     </div>
   );

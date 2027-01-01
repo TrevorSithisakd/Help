@@ -5,7 +5,7 @@ import { dayName, dayNum, duration, longDate, nowMins, relativeDay, time, timeRa
 import { freeTime, place, type Placed } from "../planner/layout";
 import { dayTasks, occurrences, type Occ } from "../planner/select";
 import { href, scrolls } from "../router";
-import { useUi } from "../ui";
+import { setUi, useUi } from "../ui";
 import { Check, Extras, goalClass, goalName, Icon, titleOf } from "../components/bits";
 import { minutesAt, SNAP, snap, startDrag, useDrag, whenHeld } from "../components/drag";
 import { DraftCard, pressIsFree } from "../components/Draft";
@@ -256,7 +256,7 @@ export function Day({ date }: { date: string }) {
       <aside ref={list} onScroll={(e) => scrolls.set("tasks", e.currentTarget.scrollTop)} className="day-list" aria-label={`Tasks for ${longDate(date)}`}>
         <div style={{ display: "grid", gap: "0.75rem" }}><h2 className="t-title2">Tasks</h2><QuickAdd /></div>
         {t.overdue.length > 0 && (
-          <section aria-label="Overdue"><h3 className="late"><span>Overdue</span><span>{t.overdue.length}</span></h3>
+          <section aria-label="Overdue"><h3 className="late"><span>Overdue</span><button type="button" className="plain" onClick={() => setUi({ settling: true })}>Settle</button><span>{t.overdue.length}</span></h3>
             <ul data-list="overdue">{late.map((i) => <TaskRow key={i.id} i={i} late />)}</ul>
             {t.overdue.length > late.length && <button type="button" className="plain" onClick={() => setAllLate(true)}>Show {t.overdue.length - late.length} More</button>}
           </section>

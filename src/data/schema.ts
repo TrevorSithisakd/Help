@@ -4,7 +4,7 @@ type Kind = "text" | "int" | "bool" | "json";
 export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: Record<Exclude<keyof Goal, "id">, Kind>; settings: Record<Exclude<keyof Settings, "id">, Kind> } = {
   items: {
     kind: "text", title: "text", goal: "text", date: "text", end: "text", start: "int", mins: "int", done: "bool", doneAt: "text",
-    energy: "text", importance: "text", alerts: "json", doneWhen: "text", notes: "text", rank: "int", repeat: "json", until: "text", skip: "json", next: "text",
+    energy: "text", importance: "text", alerts: "json", doneWhen: "text", notes: "text", rank: "int", repeat: "json", until: "text", skip: "json", next: "text", moved: "int",
     subtasks: "json", links: "json", created: "text", deleted: "bool",
   },
   goals: {
