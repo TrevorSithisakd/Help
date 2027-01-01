@@ -16,11 +16,13 @@ export function GoalPage({ id }: { id: string }) {
   const due = useId();
   const [focus, setFocus] = useState<string | null>(null);
   const [newTask, setNewTask] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const g = s.goals.get(id);
   const tasks = useMemo(() => [...s.items.values()].filter((i) => i.goal === id && !i.deleted && i.kind === "task").sort((a, b) => Number(a.done) - Number(b.done) || (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.rank - b.rank), [s.version, id]);
   if (!g || g.deleted) return <main className="page"><article><p className="dim">This goal was deleted.{phone ? "" : " Press Ctrl+Z to bring it back."}</p></article></main>;
   const w = goalWeek(id);
   const wk = weekOf(today());
+  const ifThen = planning || !!g.hurdle || !!g.plan;
   const full = g.status !== "active" && activeGoals().length >= MAX_ACTIVE;
   const fresh = () => s.goals.get(id)!.milestones;
   const setM = (m: string, p: Partial<Milestone>) => editGoal(id, { milestones: fresh().map((x) => (x.id === m ? { ...x, ...p } : x)) });
@@ -51,9 +53,15 @@ export function GoalPage({ id }: { id: string }) {
           </div>
           {full && <p className="t-callout dim" style={{ paddingTop: "0.5rem" }}>You already have {MAX_ACTIVE} active goals. Move one to Later or Done to make room for this one.</p>}
         </div>
-        <section aria-label="Why it matters"><div className="sect-head"><h2 className="t-title3">Why it matters</h2></div>
+        <section aria-label="Why it matters"><div className="sect-head"><h2 className="t-title3">Why it matters</h2>{!ifThen && <button type="button" className="plain add-plan t-callout" onClick={() => setPlanning(true)}><Icon n="plus" size={12} />If-Then Plan</button>}</div>
           <DraftArea className="why" label="Why it matters" placeholder="What changes for you when this is done?" value={g.why} save={(why) => editGoal(id, { why }, `${id}.why`)} />
         </section>
+        {ifThen && (
+          <section aria-label="If-then plan"><div className="sect-head"><h2 className="t-title3">When something gets in the way</h2></div>
+            <div className="if-then"><strong>If</strong><DraftArea className="why" label="If" placeholder="I get home late" focus={planning && !g.hurdle} value={g.hurdle ?? ""} save={(hurdle) => editGoal(id, { hurdle }, `${id}.hurdle`)} /></div>
+            <div className="if-then"><strong>Then</strong><DraftArea className="why" label="Then" placeholder="I do 10 minutes before bed" value={g.plan ?? ""} save={(plan) => editGoal(id, { plan }, `${id}.plan`)} /></div>
+          </section>
+        )}
         <div className="two">
           <section aria-label="Milestones">
             <div className="sect-head"><h2 className="t-title3">Milestones</h2>{g.milestones.length > 0 && <span className="t-callout dim">{g.milestones.filter((m) => m.done).length} of {g.milestones.length}</span>}</div>

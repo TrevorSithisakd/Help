@@ -51,6 +51,9 @@ export type Goal = {
   measure: string;
   due: string | null;
   why: string;
+  /** The if-then plan: what may get in the way, and what to do then. Empty on anything saved before this existed. */
+  hurdle: string | null;
+  plan: string | null;
   status: GoalStatus;
   milestones: Milestone[];
   rank: number;

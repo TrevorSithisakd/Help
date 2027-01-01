@@ -8,7 +8,7 @@ export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: R
     subtasks: "json", links: "json", created: "text", deleted: "bool",
   },
   goals: {
-    name: "text", colour: "text", measure: "text", due: "text", why: "text", status: "text", milestones: "json", rank: "int",
+    name: "text", colour: "text", measure: "text", due: "text", why: "text", hurdle: "text", plan: "text", status: "text", milestones: "json", rank: "int",
     created: "text", deleted: "bool",
   },
   settings: { name: "text", photo: "text", theme: "text", textSize: "text", notify: "bool", summary: "bool", morning: "int", alerts: "json", limit: "int", quiet: "bool", quietFrom: "int", quietTo: "int", deleted: "bool" },

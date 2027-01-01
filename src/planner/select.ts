@@ -94,7 +94,7 @@ const words = (i: Item) => {
 export function search(q: string) {
   const parts = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!parts.length) return { goals: [], items: [] };
-  const goals = [...store.goals.values()].filter((g) => !g.deleted && parts.every((p) => `${g.name} ${g.measure} ${g.why}`.toLowerCase().includes(p)));
+  const goals = [...store.goals.values()].filter((g) => !g.deleted && parts.every((p) => `${g.name} ${g.measure} ${g.why} ${g.hurdle ?? ""} ${g.plan ?? ""}`.toLowerCase().includes(p)));
   const hit = new Set(goals.map((g) => g.id));
   const items: Item[] = [];
   const viaGoal: Item[] = [];

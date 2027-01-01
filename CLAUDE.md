@@ -56,6 +56,10 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 
 - `goalSignal` in `src/planner/signal.ts` decides what an active goal says under its bar: "Behind" when a milestone from an earlier week isn't done, or "Nothing planned" when this week holds no task or event for it. The time left is added to those, and stands alone in the last 30 days. A goal that is fine says nothing. `tests/15-signals.spec.ts` covers it.
 
+## If-then plan
+
+- A goal can hold one: what may get in the way (`hurdle`) and what to do then (`plan`). It stays hidden behind a button beside Why it matters until it is used. `tests/17-plan.spec.ts` covers it.
+
 ## Daily limit
 
 - `dayLoad` in `src/planner/select.ts` adds up a day's tasks and timed events, done or not. `src/components/DayLoad.tsx` shows it beside Tasks in the Day view and under the date on the phone's Today, and turns red over the limit from Settings. It starts with no limit and never stops anything. `tests/16-limit.spec.ts` covers it.

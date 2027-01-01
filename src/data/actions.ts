@@ -157,7 +157,7 @@ export const activeGoals = () => liveGoals().filter((g) => g.status === "active"
 export function addGoal(p: Partial<Goal> = {}) {
   const used = new Set(activeGoals().map((g) => g.colour));
   const g: Goal = {
-    id: newId(), name: "", colour: COLOURS.find((c) => !used.has(c)) ?? "blue", measure: "", due: null, why: "",
+    id: newId(), name: "", colour: COLOURS.find((c) => !used.has(c)) ?? "blue", measure: "", due: null, why: "", hurdle: null, plan: null,
     status: activeGoals().length < MAX_ACTIVE ? "active" : "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false, ...p,
   };
   store.save([{ tbl: "goals", id: g.id, set: g }], { undo: "Added" });

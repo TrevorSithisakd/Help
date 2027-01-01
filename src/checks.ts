@@ -19,7 +19,7 @@ export { search } from "./planner/select";
 
 export async function seed(goals: Partial<Goal>[], items: Partial<Item>[]) {
   let n = 0;
-  const edits: Edit[] = goals.map((g) => ({ tbl: "goals", id: g.id!, set: { name: "", colour: "blue", measure: "", due: null, why: "", status: "active", milestones: [], rank: n++, created: "2027-01-01T00:00:00Z", deleted: false, ...g } as Goal }));
+  const edits: Edit[] = goals.map((g) => ({ tbl: "goals", id: g.id!, set: { name: "", colour: "blue", measure: "", due: null, why: "", hurdle: null, plan: null, status: "active", milestones: [], rank: n++, created: "2027-01-01T00:00:00Z", deleted: false, ...g } as Goal }));
   for (const p of items) {
     const i = blankItem({ rank: n++, ...p });
     edits.push({ tbl: "items", id: i.id, set: i });
