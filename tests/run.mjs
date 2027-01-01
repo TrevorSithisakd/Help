@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 const run = (cmd, env = {}) => spawnSync(cmd, { shell: true, stdio: "inherit", env: { ...process.env, ...env } }).status === 0;
 rmSync("test-results", { recursive: true, force: true });
 if (!run("npx vite build --outDir dist-checks --logLevel warn", { VITE_CHECKS: "1" })) process.exit(1);
+if (!run("npx vite build -c vite.background.ts --logLevel warn")) process.exit(1);
 // The other half of the link, for the sync tests.
 if (!run("cargo build --quiet --example wire --manifest-path src-tauri/Cargo.toml")) process.exit(1);
 const pick = process.argv.slice(2);

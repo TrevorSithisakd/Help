@@ -5,6 +5,7 @@ import { store } from "./data/store";
 import type { Change } from "./data/types";
 import { native, phone } from "./desktop";
 import { tidy } from "./link";
+import { sendReminders } from "./remind";
 import { getUi, setUi, toast } from "./ui";
 
 /** Syncing away from home, through the app's own server. The real one is src-tauri/src/relay.rs, which locks everything before it leaves. */
@@ -108,6 +109,19 @@ async function round(mine: string) {
   if (upTo !== sent.upTo) await store.setNote(SENT, String((sent.upTo = upTo)));
 }
 
+/** One round without staying connected, for src/background.ts. Does nothing unless this was turned on. */
+export async function syncOnce(r: Pick<Relay, "pull" | "push"> = tauriRelay) {
+  const mine = await store.note(CODE);
+  if (!mine) return;
+  relay = r as Relay;
+  code = mine;
+  [got, sent.upTo] = [await number(GOT), await number(SENT)];
+  // Offline, or turned off elsewhere. The app deals with that when it is opened.
+  await round(mine).catch((e) => console.warn(why(e)));
+}
+
+/** The phone looks for changes now and then while the app is closed, but only once this is on. */
+const check = (on: boolean) => { if (native && phone) (window as never as { Phone: { check(on: boolean): void } }).Phone.check(on); };
 let running: Promise<void> | null = null, again = false;
 const later = (ms: number) => (clearTimeout(timer), (timer = window.setTimeout(() => void syncAnywhere(), ms)));
 /** Syncs with the server now. Asking while it is busy makes it go once more afterwards. */
@@ -151,6 +165,7 @@ async function begin(mine: string) {
   code = mine;
   [got, sent.upTo] = [await number(GOT), await number(SENT)];
   show("away");
+  check(true);
   await relay!.live(mine);
   await syncAnywhere();
 }
@@ -161,6 +176,7 @@ async function keep(mine: string) {
 async function forget() {
   code = null;
   live = false;
+  check(false);
   clearTimeout(timer);
   await Promise.all([relay!.live(null), store.setNote(CODE, null)]);
   setUi({ relay: { state: "off", at: null, code: null } });
@@ -227,6 +243,8 @@ export async function startRelay(r = relay) {
     if (document.hidden) void syncAnywhere().then(() => (document.hidden ? relay!.live(null) : undefined));
     else void relay!.live(code).then(syncAnywhere);
   });
+  // Android still has the app in memory, so it looks by itself. The phone waits for the answer.
+  addEventListener("phone-check", () => void syncAnywhere().then(() => sendReminders()).finally(() => (window as never as { Phone: { checked(): void } }).Phone.checked()));
   const saved = await store.note(CODE);
   if (saved) await begin(saved);
 }

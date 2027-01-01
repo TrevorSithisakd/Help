@@ -1,4 +1,5 @@
 //! Test helper: the real link, driven by lines of text, so the checks can join two copies of the screen with it.
+//! `wire background FILE SERVER COMMAND` acts as the phone app while it is closed.
 //! `wire relay WHAT SERVER CODE ...` talks to a sync server.
 //! `wire host PORT` acts as the phone. `wire pair|ask ADDRESS:PORT ...` acts as the PC.
 use help_lib::{link::{ask, hex, pair, unhex, Host, Key, Phone}, relay::{self, Secret}};
@@ -49,6 +50,12 @@ fn main() {
             }
         }
         "pair" => finish(pair(a[1].parse().unwrap(), &a[2]).map(|k| hex(&k))),
+        "background" => {
+            let db = help_lib::db::open(std::path::Path::new(&a[1])).unwrap();
+            let mut args = String::new();
+            stdin().read_to_string(&mut args).unwrap();
+            finish(help_lib::background::call(&db, &a[2], &a[3], &args))
+        }
         "relay" => {
             let server = &a[2];
             let secret = match a.get(3) { Some(c) => Secret::read(c), None => Some(Secret::new()) };

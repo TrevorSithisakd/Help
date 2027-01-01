@@ -51,6 +51,7 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    Background.appOpens()
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     open = this
@@ -96,6 +97,8 @@ class MainActivity : TauriActivity() {
       @JavascriptInterface fun install(path: String) = runOnUiThread {
         if (runCatching { Updater.install(this@MainActivity, File(path)) }.isFailure) tell("phone-update-failed")
       }
+      @JavascriptInterface fun check(on: Boolean) = Background.set(applicationContext, on)
+      @JavascriptInterface fun checked() = Background.checked()
       @JavascriptInterface fun save(name: String, text: String) = runOnUiThread { saving = text; place.launch(name) }
       @JavascriptInterface fun opened(): String = page.also { page = "" }
       /** Dark text on a light page, and the other way round, also when the app's theme differs from the phone's. */
