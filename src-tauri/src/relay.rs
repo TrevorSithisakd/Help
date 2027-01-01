@@ -13,7 +13,7 @@ use std::{io::{Read, Write}, time::{Duration, Instant}};
 use tungstenite::{client::ClientRequestBuilder, stream::MaybeTlsStream, Error, Message};
 
 /// The server's address. Empty until the server is running, and then the app doesn't mention this kind of sync at all.
-pub const SERVER: &str = "";
+pub const SERVER: &str = "https://help-sync.sithisakdt.workers.dev";
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 type Res<T> = Result<T, String>;
@@ -231,6 +231,28 @@ mod tests {
         }
         assert!(a.open(b"short").is_none());
         assert_ne!(a.planner(), a.proof());
+    }
+    /// Talks to the server that is really online, with a planner that is erased afterwards. Runs where SYNC_TEST_INVITE is set.
+    #[test]
+    fn the_real_server_answers_and_speaks_up() {
+        let Some(invite) = std::env::var("SYNC_TEST_INVITE").ok().filter(|i| !i.is_empty()) else { return println!("no invite code, so not tested") };
+        let s = Secret::new();
+        make(SERVER, &s, invite.split(',').next().unwrap()).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let done = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|t| {
+            t.spawn(|| live(SERVER, &s, || done.load(std::sync::atomic::Ordering::SeqCst), |n| tx.send(n).unwrap()));
+            let heard = rx.recv_timeout(Duration::from_secs(20));
+            let pushed = push(SERVER, &s, "one é", None);
+            let news = rx.recv_timeout(Duration::from_secs(20));
+            let got = pull(SERVER, &s, 0);
+            done.store(true, std::sync::atomic::Ordering::SeqCst);
+            erase(SERVER, &s).unwrap();
+            assert_eq!((heard, pushed, news), (Ok(Some(0)), Ok(1), Ok(Some(1))));
+            assert_eq!(got.unwrap().parcels[0].body.as_deref(), Some("one é"));
+        });
+        assert_eq!(pull(SERVER, &s, 0).err().as_deref(), Some("no planner"));
+        println!("the real server works");
     }
     #[test]
     fn only_a_locked_connection_is_used() {

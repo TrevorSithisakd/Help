@@ -17,8 +17,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
-      - run: cargo test --release
+      - run: cargo test --release -- --nocapture
         working-directory: src-tauri
+        env: { SYNC_TEST_INVITE: "${{ secrets.SYNC_INVITES }}" }
       - run: npx tauri build
       - shell: powershell
         run: ./tests/notify-on-windows.ps1 (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe).FullName
