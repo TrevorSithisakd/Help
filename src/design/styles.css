@@ -330,6 +330,19 @@ output.recovery { display: block; padding-bottom: 0.25rem; user-select: text; }
 .goal-row.above::before, .goal-row.below::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); }
 .goal-row.above::before { top: -1px; }
 .goal-row.below::after { bottom: -1px; }
+.part { gap: 0.5rem; padding: 0.25rem 0; }
+.part > a { flex: none; width: 4.5rem; padding: 0.25rem 0; font-weight: 500; }
+.part[aria-current] > a { font-weight: 700; }
+.part .pick { flex: 1 1 8rem; }
+.part .pick.snug { flex: 0 0 7rem; }
+.part .pick.snug .field { flex: none; field-sizing: content; min-width: 2.5rem; }
+.part .icon-btn:disabled { visibility: hidden; }
+.part .pick .icon-btn { display: none; }
+:is(.compact, .phone) .part { flex-wrap: wrap; row-gap: 0; }
+:is(.compact, .phone) .part > a { flex: 1 1 60%; }
+:is(.compact, .phone) .part > .pick { order: 1; flex: 1 1 4rem; }
+:is(.compact, .phone) .part > .pick:first-of-type { margin-left: 2rem; }
+.split .plain { min-height: 1.75rem; padding: 0 0.5rem; }
 .line.link > .stack:first-child { margin-left: -0.25rem; }
 .link .stack input { flex: none; width: 100%; font-weight: 500; }
 .link a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.25rem; align-self: flex-start; color: var(--accent-text); padding: 0 0.25rem; overflow-wrap: anywhere; }

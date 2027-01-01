@@ -36,6 +36,8 @@ export type Item = {
   skip: string[];
   /** The next copy of a repeating task, made when its day arrived */
   next: string | null;
+  /** On each part of a split task, the id of the first part, which keeps the notes, subtasks and links for all of them */
+  part: string | null;
   subtasks: Subtask[];
   links: Link[];
   created: string;

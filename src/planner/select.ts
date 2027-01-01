@@ -18,14 +18,15 @@ export const passes = (i: Item, f: Filter) =>
   (!f.energy.length || (!!i.energy && f.energy.includes(i.energy))) &&
   (!f.length.length || f.length.includes(lengthOf(i.mins)));
 
-type Index = { version: number; byDay: Map<string, Item[]>; repeating: Item[]; long: Item[]; loose: Item[]; open: Item[] };
+type Index = { version: number; byDay: Map<string, Item[]>; repeating: Item[]; long: Item[]; loose: Item[]; open: Item[]; parts: Map<string, Item[]> };
 let index: Index | null = null;
 /** Sorted once per change, so drawing a week never walks every task. */
 function getIndex(): Index {
   if (index?.version === store.version) return index;
-  const x: Index = { version: store.version, byDay: new Map(), repeating: [], long: [], loose: [], open: [] };
+  const x: Index = { version: store.version, byDay: new Map(), repeating: [], long: [], loose: [], open: [], parts: new Map() };
   for (const i of store.items.values()) {
     if (i.deleted) continue;
+    if (i.part) (x.parts.get(i.part) ?? x.parts.set(i.part, []).get(i.part)!).push(i);
     if (!i.date) {
       if (!i.done) x.loose.push(i);
     } else if (i.kind === "event" && i.repeat) x.repeating.push(i);
@@ -34,9 +35,26 @@ function getIndex(): Index {
     if (i.kind === "task" && !i.done && i.date) x.open.push(i);
   }
   x.loose.sort(byRank);
+  for (const list of x.parts.values()) list.sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9") || (a.start ?? 1440) - (b.start ?? 1440) || byRank(a, b));
   return (index = x);
 }
 const byRank = (a: Item, b: Item) => a.rank - b.rank || (a.id < b.id ? -1 : 1);
+
+/** Every part of a split task in the order they come, or nothing for a task that is whole. */
+export const partsOf = (i: Item) => {
+  const all = (i.part && getIndex().parts.get(i.part)) || [];
+  return all.length > 1 ? all : [];
+};
+/** "Part 2 of 3", or nothing. */
+export const partName = (i: Item) => {
+  const all = partsOf(i), at = all.findIndex((p) => p.id === i.id);
+  return at < 0 ? null : `Part ${at + 1} of ${all.length}`;
+};
+/** The record that holds the notes, subtasks and links of a task: the first part's for a split one, its own otherwise. */
+export const bodyOf = (i: Item) => {
+  const first = i.part && store.items.get(i.part);
+  return first && !first.deleted ? first : i;
+};
 
 /** Every day an item starting on `on` covers, clipped to the range. */
 function spread(i: Item, on: string, from: string, to: string, out: Occ[]) {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { store } from "../data/store";
 import type { Goal, Item } from "../data/types";
+import { bodyOf, partName } from "../planner/select";
 import { goalSignal } from "../planner/signal";
 
 /** Icon shapes from Lucide (ISC licence). */
@@ -45,13 +46,14 @@ export const goalName = (id: string | null) => (id && store.goals.get(id)?.name)
 export const titleOf = (i: Item) => i.title || (i.kind === "event" ? "New event" : "New task");
 
 export function Extras({ i, goal = true }: { i: Item; goal?: boolean }) {
-  const done = i.subtasks.filter((s) => s.done).length;
+  const b = bodyOf(i), part = partName(i), done = b.subtasks.filter((s) => s.done).length;
   return (
     <>
       {goal && <span>{goalName(i.goal)}</span>}
-      {i.subtasks.length > 0 && <span aria-label={`${done} of ${i.subtasks.length} subtasks done`}>{done}/{i.subtasks.length}</span>}
-      {i.notes.replace(/<[^>]*>/g, "").trim() && <Icon n="note" size={12} label="Has notes" />}
-      {i.links.length > 0 && <Icon n="link" size={12} label="Has links" />}
+      {part && <span>{part}</span>}
+      {b.subtasks.length > 0 && <span aria-label={`${done} of ${b.subtasks.length} subtasks done`}>{done}/{b.subtasks.length}</span>}
+      {b.notes.replace(/<[^>]*>/g, "").trim() && <Icon n="note" size={12} label="Has notes" />}
+      {b.links.length > 0 && <Icon n="link" size={12} label="Has links" />}
       {i.repeat && <Icon n="repeat" size={12} label="Repeats" />}
     </>
   );

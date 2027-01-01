@@ -6,6 +6,7 @@ import type { Goal, Item, Table } from "./data/types";
 import { native, phone } from "./desktop";
 import { tidy } from "./link";
 import { addDays, duration, today, time, weekOf } from "./planner/dates";
+import { partName } from "./planner/select";
 import { toast } from "./ui";
 
 /** Where backups are kept. The real one is src-tauri/src/backup.rs, and on the phone MainActivity.kt saves a copy elsewhere. */
@@ -158,7 +159,7 @@ function plain(html: string) {
 export function asMarkdown() {
   const out = [`# Planner, ${today()}`, ""];
   const line = (i: Item) => {
-    const when = [i.date && (i.end ? `${i.date} to ${i.end}` : i.date), i.start !== null && `${time(i.start)} for ${duration(i.mins)}`, i.repeat && "repeats"].filter(Boolean).join(", ");
+    const when = [i.date && (i.end ? `${i.date} to ${i.end}` : i.date), i.start !== null && `${time(i.start)} for ${duration(i.mins)}`, i.repeat && "repeats", partName(i)?.toLowerCase()].filter(Boolean).join(", ");
     out.push(`- ${i.kind === "task" ? `[${i.done ? "x" : " "}] ` : ""}${i.title || "Untitled"}${when ? ` (${when})` : ""}`);
     if (i.doneWhen) out.push(`  - Done when: ${i.doneWhen}`);
     for (const s of i.subtasks) out.push(`  - [${s.done ? "x" : " "}] ${s.title}`);

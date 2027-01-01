@@ -1,5 +1,6 @@
 import { addDays, daysBetween, nowMins, today, weekOf } from "../planner/dates";
 import { nextDate } from "../planner/repeat";
+import { bodyOf, partsOf } from "../planner/select";
 import { newId, store, type Edit } from "./store";
 import type { Colour, Goal, GoalStatus, Item } from "./types";
 
@@ -10,7 +11,7 @@ export function blankItem(p: Partial<Item>): Item {
   return {
     id: newId(), kind: "task", title: "", goal: null, date: null, end: null, start: null, mins: p.kind === "event" ? 60 : 30,
     done: false, doneAt: null, energy: null, importance: "normal", alerts: null, doneWhen: "", notes: "", rank: Date.now(), repeat: null, until: null, skip: [],
-    next: null, moved: null, subtasks: [], links: [], created: new Date().toISOString(), deleted: false, ...p,
+    next: null, moved: null, part: null, subtasks: [], links: [], created: new Date().toISOString(), deleted: false, ...p,
   };
 }
 const put = (i: Item): Edit => ({ tbl: "items", id: i.id, set: i });
@@ -121,6 +122,33 @@ export function finishOn(id: string, on: string, at = new Date().toISOString()) 
   if (i?.kind === "task" && !i.done) store.save([edit(i.id, { done: true, doneAt: at })], { undo: "Marked done" });
 }
 
+/** Parts share their title, goal, importance and energy, each keeping a copy. The rest of the card is kept once, by the first part. */
+const SAME = ["title", "goal", "importance", "energy"], ONCE = ["notes", "doneWhen", "subtasks", "links"];
+/** The edits for a change made on one card, which for a split task can reach the other parts. */
+export function cardEdits(id: string, set: Partial<Item>): Edit[] {
+  const i = store.items.get(id), all = i ? partsOf(i) : [];
+  if (!i || !all.length) return [edit(id, set)];
+  const only = (keep: (f: string) => boolean) => Object.fromEntries(Object.entries(set).filter(([f]) => keep(f))) as Partial<Item>;
+  const same = only((f) => SAME.includes(f)), once = only((f) => ONCE.includes(f)), own = only((f) => !SAME.includes(f) && !ONCE.includes(f));
+  return [edit(id, own), edit(bodyOf(i).id, once), ...all.map((p) => edit(p.id, same))].filter((e) => Object.keys(e.set).length);
+}
+/** How long each part gets, in steps of 5 minutes. They always add up to the whole. */
+export function partLengths(mins: number, n: number) {
+  const each = Math.floor(mins / n / 5) * 5, more = Math.floor((mins - each * n) / 5);
+  return Array.from({ length: n }, (_, k) => each + (k < more ? 5 : 0) + (k ? 0 : (mins - each * n) % 5));
+}
+const partOf = (i: Item, mins: number, n: number) => put(blankItem({ title: i.title, goal: i.goal, importance: i.importance, energy: i.energy, part: i.part ?? i.id, mins, rank: Date.now() + n }));
+/** Splits a task. This one becomes the first part and stays where it is, and the others wait under Unscheduled. */
+export function splitTask(id: string, n: number) {
+  const i = store.items.get(id)!, [first, ...rest] = partLengths(i.mins, n);
+  // A task that was split before, and has only this part left, starts afresh.
+  store.save([edit(id, { mins: first, part: id, end: null }), ...rest.map((mins, k) => partOf({ ...i, part: id }, mins, k))], { undo: "Split" });
+}
+export function addPart(id: string) {
+  const i = store.items.get(id)!;
+  store.save([partOf(i, i.mins, 0)], { undo: "Added" });
+}
+
 /** Moves an item. For "all", the whole series shifts by the same number of days. */
 export function moveItem(id: string, on: string | null, to: { date: string | null; start: number | null; mins?: number }, scope: Scope) {
   const i = store.items.get(id)!;
@@ -148,7 +176,12 @@ export function deleteItem(id: string, on: string | null, scope: Scope) {
     store.save([...before.map((p) => edit(p.id, { repeat: null, next: null })), ...[i, ...laterCopies(i)].map((n) => edit(n.id, { deleted: true }))], { undo: "Deleted" });
   } else if (i.repeat && i.kind === "event" && on && scope === "one") store.save([edit(id, { skip: [...i.skip, on] })], { undo: "Deleted" });
   else if (i.repeat && i.kind === "event" && on && scope === "later" && on !== i.date) store.save([edit(id, { until: addDays(on, -1) })], { undo: "Deleted" });
-  else store.save([edit(id, { deleted: true })], { undo: "Deleted" });
+  else if (scope === "all") store.save([edit(id, { deleted: true }), ...partsOf(i).map((p) => edit(p.id, { deleted: true }))], { undo: "Deleted" });
+  else {
+    // The notes, subtasks and links move on to the next part, so that they stay with the task.
+    const rest = bodyOf(i) === i ? partsOf(i).filter((p) => p.id !== id) : [], to = rest[0]?.id;
+    store.save([edit(id, { deleted: true }), ...rest.map((p) => edit(p.id, { part: to, ...(p.id === to ? { notes: i.notes, doneWhen: i.doneWhen, subtasks: i.subtasks, links: i.links } : {}) }))], { undo: "Deleted" });
+  }
 }
 
 export const liveGoals = () => [...store.goals.values()].filter((g) => !g.deleted).sort((a, b) => a.rank - b.rank);

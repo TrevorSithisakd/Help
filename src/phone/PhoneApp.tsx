@@ -15,6 +15,7 @@ import { ItemPage } from "../pages/ItemPage";
 import { Month } from "../pages/Month";
 import { SettingsPage } from "../pages/SettingsPage";
 import { addDays, addMonths, dayName, dayNum, monthName, today } from "../planner/dates";
+import { partsOf } from "../planner/select";
 import { back, go, href, parse, setLastView, useHash, visit, type Route, type View } from "../router";
 import { setUi, useUi } from "../ui";
 import { askToUpdate } from "../update";
@@ -113,7 +114,7 @@ function Head({ route, search }: { route: Route; search: () => void }) {
       <Round n="left" label="Back" onClick={back} />
       <span className="grow">{(live || goal) && <Saved />}</span>
       {(live || (goal && !goal.deleted)) && <Round n="trash" label={live ? `Delete ${live.kind === "task" ? "Task" : "Event"}` : "Delete Goal"} onClick={() => removeOpen(route)} />}
-      {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : "Mark Done"}</button>}
+      {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : partsOf(live).length ? "Mark Part Done" : "Mark Done"}</button>}
     </header>
   );
 }
