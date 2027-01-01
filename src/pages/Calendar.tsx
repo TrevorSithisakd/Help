@@ -48,8 +48,8 @@ function lines(title: string, space: number, wide: boolean) {
   }
   return n;
 }
-/** Room for a title inside a block: the column less the block's margins, its padding and any tick circle. */
-const titleRoom = (task: boolean, colRem: number, share: number, inset: number) => Math.max(1.5, colRem * share - (inset * 10 + 6) / 16 - 0.75 - (task ? 1.25 : 0));
+/** Room for a title inside a block: the column less the block's margins, its padding and its tick circle or bar. */
+const titleRoom = (task: boolean, colRem: number, share: number, inset: number) => Math.max(1.5, colRem * share - (inset * 10 + 6) / 16 - 0.75 - (task ? 1.25 : 0.375));
 
 function Block({ p, colRem, wide }: { p: Placed; colRem: number; wide: boolean }) {
   const drag = useDrag();
@@ -236,7 +236,7 @@ export function Grid({ days, single }: { days: string[]; single?: boolean }) {
         </div>
       )}
       <div className="cal-row allday" style={{ gridTemplateColumns: cols }}>
-        <span className="lab t-sub">all day</span>
+        <span className="lab t-sub">All day</span>
         {days.map((d) => <AllDay key={d} day={d} occs={byDay.get(d)!} />)}
       </div>
       <div className="hours" ref={scroller} data-hours tabIndex={0} role="region" aria-label={single ? longDate(days[0]) : `Hours, week of ${longDate(days[0])}`} onScroll={(e) => scrolls.set(key, e.currentTarget.scrollTop)}>
