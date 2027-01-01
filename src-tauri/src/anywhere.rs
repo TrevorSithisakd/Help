@@ -37,10 +37,12 @@ mod none {
 mod real {
     use super::TUCKED;
     use crate::remind;
+    use std::{sync::atomic::{AtomicUsize, Ordering}, time::Duration};
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
     use tauri::{
         menu::{Menu, MenuItem},
         tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-        AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+        AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
     };
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -89,7 +91,7 @@ mod real {
                     let _ = app.emit_to("main", "quit", ());
                     let app = app.clone();
                     std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_secs(5));
+                        std::thread::sleep(Duration::from_secs(5));
                         app.exit(0);
                     });
                 }
@@ -116,22 +118,11 @@ mod real {
                 .build()
                 .map_err(said)?;
             let b = w.clone();
-            w.on_window_event(move |e| match e {
-                // The page inside takes over the focus for a moment, so this looks again before it hides.
-                WindowEvent::Focused(false) => {
-                    let b = b.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_millis(150));
-                        if !b.is_focused().unwrap_or(false) {
-                            let _ = b.hide();
-                        }
-                    });
-                }
-                WindowEvent::CloseRequested { api, .. } => {
+            w.on_window_event(move |e| {
+                if let WindowEvent::CloseRequested { api, .. } = e {
                     api.prevent_close();
                     let _ = b.hide();
                 }
-                _ => {}
             });
         }
         let pressed = |app: &AppHandle, _: &_, e: tauri_plugin_global_shortcut::ShortcutEvent| {
@@ -154,7 +145,25 @@ mod real {
         let _ = w.show();
         let _ = w.set_focus();
         let _ = app.emit_to(BOX, "add-open", ());
+        std::thread::spawn(move || hide_when_left(&w));
         true
+    }
+
+    /// Hides the box once another window is in front, with its words kept. It looks at what is really in front, because a box that
+    /// never got the focus is never told that it lost it, and would stay on top of everything.
+    fn hide_when_left(w: &WebviewWindow) {
+        static OPENED: AtomicUsize = AtomicUsize::new(0);
+        let this = OPENED.fetch_add(1, Ordering::SeqCst) + 1;
+        let mut behind = 0;
+        while OPENED.load(Ordering::SeqCst) == this && w.is_visible().unwrap_or(false) {
+            std::thread::sleep(Duration::from_millis(200));
+            let front = unsafe { GetForegroundWindow() }.0 as isize;
+            // Nothing is in front for a moment while Windows switches.
+            behind = if front == 0 || w.hwnd().is_ok_and(|h| h.0 as isize == front) { 0 } else { behind + 1 };
+            if behind == 2 {
+                let _ = w.hide();
+            }
+        }
     }
 
     /// The box is as tall as what it holds, which grows with the text size.

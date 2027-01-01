@@ -84,6 +84,8 @@ Away 'the box goes away after adding'
 [void](Until 'the task is in the planner' 30 { Planned 'Call Sam' })
 Shortcut
 [void](Until 'the box opens again' 15 { Box })
+Start-Sleep 2
+if (!(Box)) { throw 'the box went away by itself' }
 (New-Object -ComObject WScript.Shell).AppActivate((Get-Process notepad | Select-Object -First 1).Id) | Out-Null
 Away 'going back to the other program closes the box'
 Start-Process $app
