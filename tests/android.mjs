@@ -8,10 +8,11 @@ const APP = "planner.help.phone", WIRE = "src-tauri/target/debug/examples/wire",
 const adb = (...a) => execFileSync("adb", a, { maxBuffer: 1e8 });
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 mkdirSync("android-screens", { recursive: true });
-let failed = 0;
+let failed = 0, hide = false;
 const check = (name, ok, more = "") => { console.log(`${ok ? "ok" : "FAILED"}: ${name}${ok ? "" : ` ${more}`}`); if (!ok) failed++; };
 const until = async (fn, ms = 20_000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(300)) { try { const v = await fn(); if (v) return v; } catch {} } return null; };
 const shot = (name) => {
+  if (hide) return;
   adb("shell", "screencap", "-p", "/sdcard/s.png");
   adb("pull", "/sdcard/s.png", `android-screens/${name}.png`);
 };
@@ -110,6 +111,35 @@ try {
   await wait(1500);
   shot("opened");
 
+  // Syncing anywhere, through the server that is really online. Another device joins with the recovery code, and the planner is erased afterwards.
+  const invite = (process.env.INVITE ?? "").split(",")[0].trim();
+  if (invite) {
+    const online = readFileSync("src-tauri/src/relay.rs", "utf8").match(/SERVER: &str = "(.+?)"/)[1];
+    const other = (what, more = [], body = "") => { const r = spawnSync(WIRE, ["relay", what, online, ...more.map(String)], { input: body, encoding: "utf8", maxBuffer: 1e8 }); return r.status ? { bad: r.stderr.trim() } : { out: r.stdout.trim() }; };
+    await phone.evaluate(() => void (location.hash = "#/settings"));
+    await phone.getByRole("button", { name: "Turn On" }).click();
+    // The code is private and this log isn't, so GitHub hides it, and no picture is taken while it is on the screen.
+    console.log(`::add-mask::${invite}`);
+    hide = true;
+    await phone.getByLabel("Invite code").fill(invite);
+    await phone.getByRole("button", { name: "Turn On" }).click();
+    const on = await until(() => phone.getByText("Changes go across on any network.").isVisible());
+    hide = !on;
+    check("the phone syncs through the server", on, await phone.getByRole("region", { name: "Sync" }).innerText());
+    const key = (await phone.getByLabel("Recovery code", { exact: true }).innerText()).replace(/\s/g, "");
+    const got = JSON.parse(other("pull", [key, 0]).out ?? "{}");
+    check("another device can read it with the recovery code", got.parcels?.length && JSON.stringify(got).includes("Ring the bell"), JSON.stringify(got).slice(0, 200));
+    await phone.evaluate(() => void (location.hash = "#/today"));
+    shot("anywhere");
+    other("push", [key], JSON.stringify({ v: 1, fields: 1, changes: [{ seq: 1, at: new Date(Date.now() + 1000).toISOString(), device: "other", tbl: "items", row: "readme", field: "title", value: '"Changed far away"' }] }));
+    check("a change from far away arrives by itself", await until(async () => (await title(phone, "readme")) === "Changed far away", 10_000));
+    check("the safety copy was made first", adb("shell", "run-as", APP, "find", ".", "-name", "before-sync-anywhere.db").toString().trim());
+    await phone.evaluate(() => void (location.hash = "#/settings"));
+    await phone.getByRole("button", { name: "Turn Off", exact: true }).click();
+    await phone.getByRole("button", { name: "Turn Off Everywhere" }).click();
+    check("turning it off erases the server's copy", await until(() => other("pull", [key, 0]).bad === "no planner"));
+  } else console.log("no invite code, so syncing anywhere wasn't tried");
+
   // The day's backup is on the phone, and a copy can be saved somewhere else.
   const kept = () => adb("shell", "run-as", APP, "find", ".", "-name", "planner-*.json").toString().trim();
   check("the day's backup is made", await until(() => phone.evaluate(() => window.help.startBackups()).then(() => wait(1500)).then(kept)), kept());
@@ -157,7 +187,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "today", "calendar", "settings", "notifications", "opened", "save", "allow", "updated", "failed"]) try {
+for (const f of ["release", "code", "today", "calendar", "settings", "notifications", "opened", "anywhere", "save", "allow", "updated", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}
