@@ -24,6 +24,7 @@ jobs:
         working-directory: server
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$INVITE" ]; then echo "::warning::CLOUDFLARE_API_TOKEN or SYNC_INVITES isn't set, so the server isn't online"; exit 0; fi
+          set -o pipefail
           npx --yes wrangler@4 deploy | tee deploy.txt
           printf '%s' "$INVITE" | npx --yes wrangler@4 secret put INVITES
           url=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.txt | head -1)
