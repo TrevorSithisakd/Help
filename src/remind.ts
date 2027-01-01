@@ -23,6 +23,18 @@ const moment = (day: string, mins: number) => {
   const m = ((mins % DAY) + DAY) % DAY;
   return `${addDays(day, Math.floor(mins / DAY))}T${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 };
+/**
+ * Keeps an ordinary reminder out of the quiet hours. It waits until they end. If it would be too late by then, it comes as they begin.
+ * High importance, and reminders set on the item itself, always come on time.
+ */
+function hush(at: string, until: string, i: Item, now: string): string {
+  const s = settings(), { quietFrom: from, quietTo: to } = s;
+  if (!s.quiet || from === to || i.alerts || i.importance === "high") return at;
+  const day = at.slice(0, 10), m = Number(at.slice(11, 13)) * 60 + Number(at.slice(14, 16)), night = from > to;
+  if (night ? m < from && m >= to : m < from || m >= to) return at;
+  const end = moment(night && m >= from ? addDays(day, 1) : day, to), begin = moment(night && m < to ? addDays(day, -1) : day, from);
+  return end < until ? end : begin > now ? begin : at;
+}
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Everything to announce in the next 30 days. The device keeps this list and shows each one on time, even with the app closed. */
@@ -57,12 +69,15 @@ export function plan(): Reminder[] {
       // Something with no time has no "10 minutes before". A day or more before still works, at the time of the morning summary.
       if (o.start === null && m < DAY) continue;
       const day = addDays(o.on, -Math.floor(m / DAY));
-      const at = o.start === null ? moment(day, s.morning) : moment(o.on, o.start - m);
+      const wanted = o.start === null ? moment(day, s.morning) : moment(o.on, o.start - m), until = o.start === null ? moment(o.on, 0) : moment(o.on, o.start + (m ? 0 : 15));
+      const at = hush(wanted, until, o.item, now);
+      // Two that end up at the same moment say the same thing.
+      if (at !== wanted && out.some((r) => r.ref === `${o.item.id}/${o.on}` && r.at === at)) continue;
       const when = o.start === null ? "" : timeRange(o.start, o.item.mins);
       const again = `${relativeDay(o.on, at.slice(0, 10))}${when && `, ${when}`}`;
       out.push({
-        id: `${o.item.id}@${o.on}@${m}`, at, until: o.start === null ? moment(o.on, 0) : moment(o.on, o.start + (m ? 0 : 15)), title: titleOf(o.item),
-        body: m === 0 ? `Now, ${when}` : m < DAY ? `In ${m === 60 ? "1 hour" : m % 60 ? `${m} min` : `${m / 60} hours`}, ${when}` : again, go,
+        id: `${o.item.id}@${o.on}@${m}`, at, until, title: titleOf(o.item),
+        body: at !== wanted ? again : m === 0 ? `Now, ${when}` : m < DAY ? `In ${m === 60 ? "1 hour" : m % 60 ? `${m} min` : `${m / 60} hours`}, ${when}` : again, go,
         ref: `${o.item.id}/${o.on}`, task: o.item.kind === "task", again,
       });
     }

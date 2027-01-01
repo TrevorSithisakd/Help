@@ -56,7 +56,7 @@ select.field::picker-icon { content: ""; width: 0.375rem; height: 0.375rem; marg
 .field.drop { display: inline-flex; align-items: center; gap: 0.5rem; text-align: left; min-width: 0; }
 .fields .pick .field.drop, .set-alerts .field.drop { flex: 0 1 auto; }
 .field.drop::after { content: ""; flex: none; width: 0.375rem; height: 0.375rem; margin: -0.1875rem 0.125rem 0; border: solid var(--label-2); border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
-.set-time { width: 7.5rem; }
+.set-time { width: 7rem; }
 .set-alerts { display: flex; }
 .set-alerts .pop { min-width: 12rem; }
 select.field:open { background: var(--fill); }
