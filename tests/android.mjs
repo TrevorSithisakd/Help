@@ -1,6 +1,7 @@
 /** Runs on an Android emulator in GitHub Actions: the released app opens, then the test copy pairs with a PC and syncs both ways. */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { _android, chromium } from "playwright";
 import { GOALS, ITEMS } from "./sample.ts";
 
@@ -32,12 +33,23 @@ try {
   adb("install", "test.apk");
   // Android's question would cover the screen. The released copy above shows it.
   adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
+  // A planner from before planners were locked, as an update would find it.
+  rmSync("old.db", { force: true });
+  const old = new DatabaseSync("old.db");
+  old.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); INSERT INTO meta VALUES ('probe', 'readable words')");
+  old.close();
+  adb("push", "old.db", "/data/local/tmp/old.db");
+  adb("shell", "chmod", "644", "/data/local/tmp/old.db");
+  adb("shell", "run-as", APP, "cp", "/data/local/tmp/old.db", `/data/user/0/${APP}/planner.db`);
   adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
   const [device] = await _android.devices();
   device.setDefaultTimeout(20_000);
   const open = async () => { const p = await (await device.webView({ pkg: APP }, { timeout: 60_000 })).page(); await p.waitForFunction(() => window.help?.store, null, { timeout: 30_000 }); return p; };
   let phone = await open();
   check("the planner opens on the phone", true);
+  const raw = (name) => adb("exec-out", "run-as", APP, "cat", `/data/user/0/${APP}/${name}`).toString("latin1");
+  check("an older planner is locked, with everything in it", (await phone.evaluate(() => window.help.store.note("probe"))) === "readable words" && raw("planner.db").length > 1000 && !/SQLite format 3|readable words|CREATE TABLE/.test(raw("planner.db")), raw("planner.db").slice(0, 16));
+  check("its key is kept locked by Android", raw("planner.key").length === 60, String(raw("planner.key").length));
   await phone.evaluate(() => void (location.hash = "#/settings"));
   await phone.getByRole("button", { name: "Show Code" }).click();
   const code = (await phone.getByLabel("Code", { exact: true }).innerText()).replace(/\D/g, "");
@@ -169,6 +181,7 @@ try {
   // The day's backup is on the phone, and a copy can be saved somewhere else.
   const kept = () => adb("shell", "run-as", APP, "find", ".", "-name", "planner-*.json").toString().trim();
   check("the day's backup is made", await until(() => phone.evaluate(() => window.help.startBackups()).then(() => wait(1500)).then(kept)), kept());
+  check("the backup is locked", raw(kept().split("\n")[0].replace(/^\.\//, "")).startsWith("help-locked-1"));
   const press = async (word) => {
     const at = await until(() => { adb("shell", "uiautomator", "dump", "/sdcard/s.xml"); return adb("shell", "cat", "/sdcard/s.xml").toString().match(new RegExp(`text="${word}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, "i")); });
     const [, a, b, c, d] = at.map(Number);

@@ -58,6 +58,13 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - With the phone app closed, Android runs `scripts/Background.kt` about every 15 minutes. It opens `src/background.ts` without a screen: one sync round, then a new list of notifications. Its calls go to `src-tauri/src/background.rs`. Once the app starts to open, it can't touch the planner any more.
 - `tests/11-anywhere.spec.ts` runs several copies of the screen against a real copy of the server. `.github/workflows/server.yml` puts the server online and tries it there.
 
+## The locked planner file
+
+- `src-tauri/src/db.rs` keeps the planner in SQLCipher, and `vault.rs` keeps its key: Windows locks the key to the Windows account, Android (`scripts/Vault.kt`) to its key store. On Linux, for the checks, the key lies open beside the planner.
+- A readable planner from before 0.5.0 is copied into a locked one, compared row by row, and then replaced in one step. If that fails, the old one stays in use.
+- Backups beside the planner are locked too. Copies saved elsewhere are readable, because they are for the day the device is gone.
+- Without its key, the app shows `src/Locked.tsx`. Starting again moves everything to a `locked-planner-1` folder and deletes nothing. `cargo test --lib` and `tests/13-locked.spec.ts` cover it.
+
 ## Backup
 
 - `src/backup.ts` makes one a day, decides which old ones go, and restores. `src-tauri/src/backup.rs` keeps the files, and `scripts/MainActivity.kt` saves a copy elsewhere on the phone.

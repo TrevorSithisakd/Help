@@ -24,6 +24,8 @@ jobs:
         with: { workspaces: src-tauri }
       - run: npm ci
       - run: echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      # Building the lock for the planner file needs this tool, which isn't found by itself.
+      - run: echo "TARGET_RANLIB=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib" >> "$GITHUB_ENV"
       - run: node scripts/android.mjs
       - run: npx tauri android build --apk --target aarch64 x86_64
       # Without the owner's key, the app is signed with a throwaway one. It installs, but can't replace a copy signed with another.
@@ -58,6 +60,8 @@ jobs:
         with: { workspaces: src-tauri }
       - run: npm ci
       - run: echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      # Building the lock for the planner file needs this tool, which isn't found by itself.
+      - run: echo "TARGET_RANLIB=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib" >> "$GITHUB_ENV"
       - run: node scripts/android.mjs
       # The copy for the tests answers to the test script. It is never released.
       - run: npx tauri android build --debug --apk --target x86_64
