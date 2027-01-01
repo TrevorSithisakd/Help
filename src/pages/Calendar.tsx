@@ -9,6 +9,7 @@ import { setUi, useUi } from "../ui";
 import { Check, Extras, goalClass, goalName, Icon, titleOf } from "../components/bits";
 import { minutesAt, SNAP, snap, startDrag, useDrag, whenHeld } from "../components/drag";
 import { DraftCard, pressIsFree } from "../components/Draft";
+import { DayLoad } from "../components/DayLoad";
 import { QuickAdd, TaskRow } from "../components/TaskRow";
 
 /** One hour is 2.75rem tall, so half an hour is just tall enough to click and to hold a title. */
@@ -254,7 +255,7 @@ export function Day({ date }: { date: string }) {
     <div className="body day-body">
       <main className="cal"><Grid days={[date]} single /></main>
       <aside ref={list} onScroll={(e) => scrolls.set("tasks", e.currentTarget.scrollTop)} className="day-list" aria-label={`Tasks for ${longDate(date)}`}>
-        <div style={{ display: "grid", gap: "0.75rem" }}><h2 className="t-title2">Tasks</h2><QuickAdd /></div>
+        <div style={{ display: "grid", gap: "0.75rem" }}><div className="list-head"><h2 className="t-title2">Tasks</h2><DayLoad day={date} /></div><QuickAdd /></div>
         {t.overdue.length > 0 && (
           <section aria-label="Overdue"><h3 className="late"><span>Overdue</span><button type="button" className="plain" onClick={() => setUi({ settling: true })}>Settle</button><span>{t.overdue.length}</span></h3>
             <ul data-list="overdue">{late.map((i) => <TaskRow key={i.id} i={i} late />)}</ul>

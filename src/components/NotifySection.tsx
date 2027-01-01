@@ -7,7 +7,7 @@ import { toast } from "../ui";
 import { AlertsField } from "./AlertsField";
 import { TimeField } from "./pickers";
 
-const OnOff = ({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) => (
+export const OnOff = ({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) => (
   <div className="segment" role="group" aria-label={label}>
     <button type="button" aria-pressed={on} onClick={() => set(true)}>On</button>
     <button type="button" aria-pressed={!on} onClick={() => set(false)}>Off</button>

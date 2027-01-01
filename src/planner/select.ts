@@ -73,6 +73,9 @@ export function occurrences(from: string, to: string, f: Filter = NO_FILTER): Oc
 
 export const unscheduled = (f: Filter = NO_FILTER) => getIndex().loose.filter((i) => passes(i, f));
 
+/** The minutes a day holds: every task and timed event, done or not. An all-day event has no length, and a task over several days counts on its first. */
+export const dayLoad = (day: string) => occurrences(day, day).reduce((n, o) => n + (o.start !== null ? o.mins : o.item.kind === "task" && !o.continued ? o.item.mins : 0), 0);
+
 /** The Day view's lists. Overdue work shows on today only. */
 export function dayTasks(day: string, f: Filter = NO_FILTER) {
   const mine = occurrences(day, day, f).filter((o) => o.item.kind === "task" && !o.continued).map((o) => o.item);

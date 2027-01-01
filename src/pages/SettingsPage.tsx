@@ -1,6 +1,7 @@
 import { BackupSection } from "../components/BackupSection";
-import { NotifySection } from "../components/NotifySection";
+import { NotifySection, OnOff } from "../components/NotifySection";
 import { SyncSection } from "../components/SyncSection";
+import { LengthField } from "../components/pickers";
 import { useRef } from "react";
 import { setPhoto, settings, setSettings } from "../data/settings";
 import { useStore } from "../data/store";
@@ -39,6 +40,16 @@ export function SettingsPage() {
         <div className="set-row">
           <div className="about"><b>Name</b><span className="t-callout dim">{phone ? "Your name and picture show at the top of Today" : "Your name and picture show in the sidebar"}{canLink() ? " and go to your other device when you sync." : " and stay on this device."}</span></div>
           <DraftInput label="Name" className="set-name" placeholder="Your name" maxLength={60} autoComplete="off" value={s.name} save={(name) => setSettings({ name })} />
+        </div>
+      </section>
+      <section aria-label="Planning">
+        <div className="sect-head"><h2 className="t-title3">Planning</h2></div>
+        <div className="set-row">
+          <div className="about"><b>Daily limit</b><span className="t-callout dim">{phone ? "Today" : "The Day view"} tells you when a day holds more than this. You can still add to it.</span></div>
+          <div className="row">
+            {s.limit > 0 && <div className="set-time"><label className="sr" htmlFor="limit">Hours a day</label><LengthField id="limit" value={s.limit} onChange={(limit) => setSettings({ limit })} /></div>}
+            <OnOff label="Daily limit" on={s.limit > 0} set={(on) => setSettings({ limit: on ? 480 : 0 })} />
+          </div>
         </div>
       </section>
       <NotifySection />
