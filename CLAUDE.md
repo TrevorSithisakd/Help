@@ -20,7 +20,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
-- Settings has User (name), Planning (daily limit), Notifications, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Settings has User (name), Planning (daily limit), Notifications, Add from Anywhere, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
 - Clicking the calendar starts a task and dragging starts an event, and the small card (`src/components/Draft.tsx`) switches between the two. Without a name it adds nothing.
 - A card is deleted without opening it by right-click (press and hold on the phone), or with Delete or Backspace while it has the focus (`src/components/CardMenu.tsx`).
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
@@ -69,6 +69,13 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 ## Daily limit
 
 - `dayLoad` in `src/planner/select.ts` adds up a day's tasks and timed events, done or not. `src/components/DayLoad.tsx` shows it beside Tasks in the Day view and under the date on the phone's Today, and turns red over the limit from Settings. It starts with no limit and never stops anything. `tests/16-limit.spec.ts` covers it.
+
+## Add from anywhere
+
+- Windows (`src-tauri/src/anywhere.rs`): a shortcut opens a small window over any program, and closing the planner only hides it behind an icon near the clock. Whether it is on, its keys and starting with Windows are kept per device. Started by Windows, the app gets `--tucked` and shows no window.
+- The small window runs the same page and shows `src/components/AddBox.tsx`. It never touches the planner: it sends the words to the main window, which saves them and answers (`src/anywhere.ts`).
+- Android (`scripts/AddTile.kt`): a button in Quick Settings, sharing text or a link to Help, and holding its icon. All open the Add sheet, and the app before comes back afterwards. Shared words stay a title as they are.
+- `tests/19-add-anywhere.spec.ts` covers the screens, `tests/notify-on-windows.ps1` and `tests/android.mjs` the real thing.
 
 ## Updates
 
