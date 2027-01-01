@@ -7,7 +7,8 @@ import { expect, item, items, sample, start, test } from "./helpers";
 /** Two copies of the app, a PC and a phone, joined by the real encrypted link from the Rust side. */
 const WIRE = join(import.meta.dirname, "../src-tauri/target/debug/examples/wire");
 const PHONE = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36" };
-let port = 47950 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 20;
+// Below the numbers that the system hands out to ordinary connections, so that none of those can be in the way.
+let port = 21000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 20;
 
 type Pair = { pc: Page; phone: Page; host: ChildProcess; pcContext: BrowserContext; phoneContext: BrowserContext; state: { online: boolean } };
 async function pairUp(browser: Browser, opts: { empty?: boolean } = {}): Promise<Pair> {
