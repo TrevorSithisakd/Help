@@ -288,6 +288,10 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .set-row b { display: block; font-weight: 600; }
 .pair .code { width: 8rem; font-variant-numeric: tabular-nums; }
 .pair .err { flex-basis: 100%; padding: 0; }
+.recovery { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+output.recovery { display: block; padding-bottom: 0.25rem; user-select: text; }
+.set-row .set-name.recovery { width: 24rem; }
+.phone .set-row .set-name.recovery { width: 100%; font-size: 0.875rem; }
 .offer { display: grid; justify-items: end; gap: 0.25rem; font-variant-numeric: tabular-nums; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .set-row .set-name { width: 15rem; max-width: 100%; min-height: 2rem; padding: 0 0.625rem; border-radius: 0.5625rem; background: var(--fill); }

@@ -4,6 +4,7 @@ import { addDueRepeats, keepToMaxActive } from "./data/actions";
 import { store } from "./data/store";
 import type { Change } from "./data/types";
 import { native, phone } from "./desktop";
+import { relayCode, relayFromLink } from "./relay";
 import { getUi, setUi, toast } from "./ui";
 import { goalName } from "./components/bits";
 
@@ -33,7 +34,7 @@ export const canLink = () => !!wire;
 
 /** Goes up when an older app couldn't understand the messages any more. */
 const VERSION = 1;
-type Message = { v: number; device: string; /** The last of your changes that I have */ since: number; changes?: Change[]; upTo?: number };
+type Message = { v: number; device: string; /** The last of your changes that I have */ since: number; changes?: Change[]; upTo?: number; /** The key for syncing anywhere, so turning it on here turns it on there too */ relay?: string };
 type Paired = { key: string; address: string; device: string | null; at: string | null };
 const SECOND = 1000, EVERY = 5 * SECOND, AWAY = 15 * SECOND;
 
@@ -44,8 +45,10 @@ const seen = async (device: string) => Number((await store.note(`seen:${device}`
 
 async function take(m: Message) {
   if (!m.changes || m.upTo === undefined) return;
-  const taken = await store.receive(m.changes, { key: `seen:${m.device}`, value: String(m.upTo) });
-  if (!taken) return;
+  if (await store.receive(m.changes, { key: `seen:${m.device}`, value: String(m.upTo) })) tidy();
+}
+/** What has to be put right after another device's changes came in. */
+export function tidy() {
   const moved = keepToMaxActive();
   if (moved.length) toast(`You had more than three active goals, so “${goalName(moved[0].id)}” moved to Later.`);
   addDueRepeats();
@@ -54,9 +57,10 @@ const read = (body: string): Message => {
   const m = JSON.parse(body) as Message;
   if (m.v !== VERSION) (show("old"), toast("Update Help on both your phone and your PC so they can sync."));
   if (m.v !== VERSION || !m.device || m.device === store.device) throw new Error("These two apps can’t sync");
+  if (m.relay) void relayFromLink(m.relay);
   return m;
 };
-const write = (m: Omit<Message, "v" | "device">) => JSON.stringify({ v: VERSION, device: store.device, ...m });
+const write = (m: Omit<Message, "v" | "device">) => JSON.stringify({ v: VERSION, device: store.device, relay: relayCode() ?? undefined, ...m });
 
 /** The phone's half: takes in what the PC sent and answers with what the PC is missing. */
 export async function answer(body: string) {

@@ -108,8 +108,16 @@ export class Store {
     return { changes: (rows as unknown as Change[]).filter((c) => travels(c.tbl, c.field)), upTo };
   }
 
-  /** Takes in another device's changes. Each one counts only if it is newer than what is here. The note is saved in the same step. */
-  async receive(changes: Change[], note: { key: string; value: string }) {
+  /** The number of the newest change here. */
+  get newest() {
+    return this.seq;
+  }
+
+  /**
+   * Takes in another device's changes. Each one counts only if it is newer than what is here. The note is saved in the same step.
+   * "sent" is how far this device's own changes have gone to the same place. If that is all of them, these don't need to go back either.
+   */
+  async receive(changes: Change[], note: { key: string; value: string }, sent?: { key: string; upTo: number }) {
     const mine = new Map<string, Change>();
     const wanted = changes.filter((c) => travels(c.tbl, c.field));
     const rows = JSON.stringify([...new Set(wanted.map((c) => c.row))]);
@@ -122,6 +130,7 @@ export class Store {
       if (wanted.length) for (const r of (await this.driver.select("SELECT tbl, row, field, at, device FROM changes WHERE row IN (SELECT value FROM json_each(?)) ORDER BY seq", [rows])) as unknown as Change[]) mine.set(`${r.tbl} ${r.row} ${r.field}`, r);
     }
     let taken = 0;
+    const allSent = sent?.upTo === this.seq;
     for (const c of wanted) {
       const key = `${c.tbl} ${c.row} ${c.field}`;
       if (!beats(c, mine.get(key))) continue;
@@ -133,6 +142,10 @@ export class Store {
       taken++;
     }
     this.queue.push({ sql: "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", args: [note.key, note.value] });
+    if (sent && allSent && taken) {
+      sent.upTo = this.seq;
+      this.queue.push({ sql: "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", args: [sent.key, String(sent.upTo)] });
+    }
     if (taken) this.emit();
     await this.flush();
     if (this.failed) throw new Error(this.failed);

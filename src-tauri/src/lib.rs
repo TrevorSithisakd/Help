@@ -1,6 +1,8 @@
 mod db;
 pub mod link;
 mod link_app;
+pub mod relay;
+mod relay_app;
 mod remind;
 mod update;
 
@@ -15,6 +17,12 @@ async fn db_batch(db: State<'_, db::Db>, statements: Vec<db::Statement>) -> Resu
 #[tauri::command]
 async fn db_select(db: State<'_, db::Db>, sql: String, args: Vec<Value>) -> Result<Vec<Map<String, Value>>, String> {
     db::select(&db, &sql, &args).map_err(|e| e.to_string())
+}
+
+/// Saves a whole copy of the planner beside it, in a folder called "copies". An earlier copy with the same name is replaced.
+#[tauri::command]
+async fn db_copy(app: tauri::AppHandle, db: State<'_, db::Db>, name: String) -> Result<(), String> {
+    db::copy(&db, &app.path().app_data_dir().map_err(|e| e.to_string())?.join("copies"), &name)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -39,14 +47,16 @@ pub fn run() {
             app.manage(db::open(&folder.join("planner.db"))?);
             app.manage(update::Ready::default());
             app.manage(link_app::Link::default());
+            app.manage(relay_app::Live::default());
             app.manage(remind::Opened(std::sync::Mutex::new(remind::page_in(&std::env::args().collect::<Vec<_>>()))));
             #[cfg(windows)]
             let _ = remind::register(&app.config().identifier);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            db_batch, db_select, update::update_find, update::update_install, remind::remind_set, remind::remind_opened,
-            link_app::link_wait, link_app::link_offer, link_app::link_stop_offer, link_app::link_answer, link_app::link_pair, link_app::link_ask
+            db_batch, db_select, db_copy, update::update_find, update::update_install, remind::remind_set, remind::remind_opened,
+            link_app::link_wait, link_app::link_offer, link_app::link_stop_offer, link_app::link_answer, link_app::link_pair, link_app::link_ask,
+            relay_app::relay_ready, relay_app::relay_code, relay_app::relay_make, relay_app::relay_pull, relay_app::relay_push, relay_app::relay_erase, relay_app::relay_live
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");

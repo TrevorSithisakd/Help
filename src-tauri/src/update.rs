@@ -40,11 +40,11 @@ fn matches_sum(bytes: &[u8], sha256: &str) -> bool {
 }
 
 #[cfg(not(target_os = "android"))]
-fn tls() -> TlsConfig {
+pub fn tls() -> TlsConfig {
     TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build()
 }
 #[cfg(target_os = "android")]
-fn tls() -> TlsConfig {
+pub fn tls() -> TlsConfig {
     TlsConfig::builder().provider(TlsProvider::Rustls).root_certs(RootCerts::WebPki).build()
 }
 

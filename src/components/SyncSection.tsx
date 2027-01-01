@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { phone } from "../desktop";
 import { canLink, connect, disconnect, offer, stopOffer, syncNow } from "../link";
-import { setUi, useUi } from "../ui";
+import { join, syncAnywhere, turnOff, turnOn } from "../relay";
+import { setUi, toast, useUi } from "../ui";
 
 const other = phone ? "PC" : "phone";
 
@@ -59,20 +60,104 @@ function ShowCode() {
   );
 }
 
+const inFours = (code: string) => code.match(/.{4}/g)!.join(" ");
+const TROUBLE: Record<string, string> = {
+  invite: "That invite code didn’t work. Check it with the person who gave it to you.",
+  code: "That isn’t a whole recovery code. It has 8 groups of 4 letters and numbers.",
+  "no planner": "Nothing was found for that recovery code. Sync Anywhere may have been turned off and on again since, which makes a new code.",
+};
+
+/** Syncing through the server: off, being set up, or on. */
+function Anywhere({ state, at, code }: NonNullable<ReturnType<typeof useUi>["relay"]>) {
+  const [how, setHow] = useState<"" | "invite" | "code">("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState("");
+  const [shown, setShown] = useState(false);
+  const pick = (h: typeof how) => (setHow(h), setText(""), setBad(""));
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setBad("");
+    try {
+      if (how === "code") await join(text);
+      else (await turnOn(text), setShown(true));
+      pick("");
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      setBad(TROUBLE[why] ?? "The sync server couldn’t be reached. Check your internet connection and try again.");
+    }
+    setBusy(false);
+  };
+  const off = (everywhere: boolean) => {
+    setUi({ ask: null });
+    setShown(false);
+    turnOff(everywhere).catch(() => toast("The sync server couldn’t be reached, so nothing was turned off. Try again in a moment."));
+  };
+  const askToTurnOff = () => setUi({
+    ask: {
+      title: "Turn off Sync Anywhere?", text: "Your tasks and goals stay on every device. Turning it off everywhere also erases the locked copy on the server, and the recovery code stops working.",
+      choices: [{ label: "Turn Off Here", pick: () => off(false) }, { label: "Turn Off Everywhere", danger: true, pick: () => off(true) }],
+    },
+  });
+  if (state === "off") return (
+    <form className="set-row pair" onSubmit={go}>
+      <div className="about"><b>Sync Anywhere</b><span className="t-callout dim">{how === "code" ? "On a device that has it on, open Settings, then Recovery Code." : "Keeps your devices the same on any network. Everything is locked before it leaves, so the server can’t read it."}</span></div>
+      {how ? (
+        <div className="row">
+          <input key={how} autoFocus className={`set-name${how === "code" ? " recovery" : ""}`} aria-label={how === "code" ? "Recovery code" : "Invite code"} placeholder={how === "code" ? "Recovery code" : "Invite code"} autoComplete="off" autoCapitalize="off" spellCheck={false} value={text} onChange={(e) => (setText(e.target.value), setBad(""))} />
+          <button type="button" className="btn" disabled={busy} onClick={() => pick("")}>Cancel</button>
+          <button className="btn main" disabled={busy || !text.trim()}>{busy ? "Turning On" : "Turn On"}</button>
+        </div>
+      ) : (
+        <div className="row">
+          <button type="button" className="btn" onClick={() => pick("code")}>Use Recovery Code</button>
+          <button type="button" className="btn main" onClick={() => pick("invite")}>Turn On</button>
+        </div>
+      )}
+      {bad && <p className="err t-callout" role="alert">{bad}</p>}
+    </form>
+  );
+  return (
+    <>
+      <div className="set-row">
+        <div className="about">
+          <b>Sync Anywhere is on</b>
+          <span className="t-callout dim" role="status">{state === "old" ? "Update Help on this device so it can sync again." : `${at ? `Last synced ${ago(at)}. ` : ""}${state === "ok" ? "Changes go across on any network." : "The server can’t be reached right now. Changes go across when it can."}`}</span>
+        </div>
+        <div className="row">
+          {state !== "ok" && <button type="button" className="btn" onClick={() => void syncAnywhere()}>Try Again</button>}
+          <button type="button" className="btn" aria-expanded={shown} onClick={() => setShown(!shown)}>{shown ? "Hide Code" : "Recovery Code"}</button>
+          <button type="button" className="btn" onClick={askToTurnOff}>Turn Off</button>
+        </div>
+      </div>
+      {shown && code && (
+        <div className="set-row">
+          <div className="about">
+            <output className="recovery" aria-label="Recovery code">{inFours(code)}</output>
+            <span className="t-callout dim">Keep this somewhere safe and private. It adds another device, or brings your planner back if you lose this one. Anyone who has it can read your planner.</span>
+          </div>
+          <button type="button" className="btn" onClick={() => void navigator.clipboard.writeText(inFours(code)).then(() => toast("Recovery code copied"), () => toast("Couldn’t copy it. Write it down instead."))}>Copy</button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function SyncSection() {
-  const { link } = useUi();
+  const { link, relay } = useUi();
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 30_000);
     return () => clearInterval(t);
   }, []);
-  if (!canLink()) return null;
+  if (!canLink() && !relay) return null;
   // The phone only hears from the PC while both are open, so a quiet minute means the PC has gone.
   const away = link?.state === "away" || (phone && !!link && (!link.at || Date.now() - Date.parse(link.at) > 60_000));
   return (
     <section aria-label="Sync">
       <div className="sect-head"><h2 className="t-title3">Sync</h2></div>
-      {!link ? (phone ? <ShowCode /> : <EnterCode />) : (
+      {!canLink() ? null : !link ? (phone ? <ShowCode /> : <EnterCode />) : (
         <div className="set-row">
           <div className="about">
             <b>{link.state === "old" ? "One app needs an update" : !away ? `Connected to your ${other}` : `Waiting for your ${other}`}</b>
@@ -84,6 +169,7 @@ export function SyncSection() {
           </div>
         </div>
       )}
+      {relay && <Anywhere {...relay} />}
     </section>
   );
 }
