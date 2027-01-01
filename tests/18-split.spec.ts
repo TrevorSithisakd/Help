@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
+import type { Item } from "../src/data/types";
 import { expect, GOALS, sample, test } from "./helpers";
 
-const BIG = { id: "big", title: "Write the essay", goal: "app", date: "2027-01-06", start: 600, mins: 185, notes: "<p>Use three sources</p>", doneWhen: "Handed in", importance: "high", energy: "high", subtasks: [{ id: "s", title: "Outline", done: false }], links: [{ id: "l", url: "https://example.com/", title: "Brief" }] };
+const BIG: Partial<Item> = { id: "big", title: "Write the essay", goal: "app", date: "2027-01-06", start: 600, mins: 185, notes: "<p>Use three sources</p>", doneWhen: "Handed in", importance: "high", energy: "high", subtasks: [{ id: "s", title: "Outline", done: false }], links: [{ id: "l", url: "https://example.com/", title: "Brief" }] };
 const parts = (page: Page) => page.evaluate(() => [...window.help.store.items.values()].filter((i) => i.part && !i.deleted).map((i) => ({ id: i.id, title: i.title, goal: i.goal, date: i.date, start: i.start, mins: i.mins, notes: i.notes, importance: i.importance, done: i.done })));
 const row = (page: Page, n: number) => page.getByRole("region", { name: "Parts" }).getByRole("listitem").nth(n - 1);
 
