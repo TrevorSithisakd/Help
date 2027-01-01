@@ -12,7 +12,7 @@ test("L1 A planner that can't be unlocked is explained, and starting again asks 
       Object.assign(window, { isTauri: true, calls, Phone: { newKey: () => note("newKey"), top: () => 0, bottom: () => 0, light: () => {} }, __TAURI_INTERNALS__: { transformCallback: () => 0, invoke: async (c: string) => {
         if (c === "db_batch" && !calls.includes("db_restart")) throw "planner-locked: the key is damaged";
         if (c === "db_batch") throw "opened a new planner";
-        note(c);
+        if (c !== "remind_quiet") note(c);
       } } });
     });
     await page.goto("/");
