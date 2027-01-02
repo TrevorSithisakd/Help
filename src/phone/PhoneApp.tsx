@@ -11,6 +11,8 @@ import { store, useStore } from "../data/store";
 import { Carry, Grid } from "../pages/Calendar";
 import { GoalPage } from "../pages/GoalPage";
 import { GoalsPage } from "../pages/GoalsPage";
+import { GpsPage } from "../components/Gps";
+import { CheckPage } from "../pages/checkins/CheckPage";
 import { ItemPage } from "../pages/ItemPage";
 import { Month } from "../pages/Month";
 import { SettingsPage } from "../pages/SettingsPage";
@@ -111,7 +113,7 @@ function Head({ route, search }: { route: Route; search: () => void }) {
   return (
     <header className="phone-head toolbar">
       <Round n="left" label="Back" onClick={back} />
-      <span className="grow">{(live || goal) && <Saved />}</span>
+      {route.page === "check" && !route.kind ? <h1 className="t-large grow">Check-Ins</h1> : <span className="grow">{(live || goal || route.page === "check" || route.page === "gps") && <Saved />}</span>}
       {(live || (goal && !goal.deleted)) && <Round n="trash" label={live ? `Delete ${live.kind === "task" ? "Task" : "Event"}` : "Delete Goal"} onClick={() => removeOpen(route)} />}
       {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : partsOf(live).length ? "Mark Part Done" : "Mark Done"}</button>}
     </header>
@@ -156,6 +158,8 @@ export function PhoneApp() {
         {route.page === "goal" && <GoalPage key={route.id} id={route.id} />}
         {route.page === "goals" && <GoalsPage />}
         {route.page === "settings" && <SettingsPage />}
+        {route.page === "gps" && <GpsPage key={route.id} id={route.id} step={route.step} />}
+        {route.page === "check" && <CheckPage key={route.kind} kind={route.kind} step={route.step} />}
       </div>
       {tab && (
         <div className="tabs">

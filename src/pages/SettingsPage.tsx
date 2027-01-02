@@ -2,7 +2,7 @@ import { AnywhereSection } from "../components/AnywhereSection";
 import { BackupSection } from "../components/BackupSection";
 import { NotifySection, OnOff } from "../components/NotifySection";
 import { SyncSection } from "../components/SyncSection";
-import { LengthField } from "../components/pickers";
+import { LengthField, TimeField } from "../components/pickers";
 import { useRef } from "react";
 import { setPhoto, settings, setSettings } from "../data/settings";
 import { useStore } from "../data/store";
@@ -10,7 +10,8 @@ import type { TextSize, Theme } from "../data/types";
 import { phone } from "../desktop";
 import { canLink } from "../link";
 import { toast } from "../ui";
-import { Avatar, DraftInput } from "../components/bits";
+import { DAYS } from "../planner/dates";
+import { Avatar, Choice, DraftInput } from "../components/bits";
 import { version } from "../../package.json";
 
 const THEMES: [Theme, string][] = [["system", phone ? "Match Phone" : "Match Windows"], ["light", "Light"], ["dark", "Dark"]];
@@ -50,6 +51,26 @@ export function SettingsPage() {
           <div className="row">
             {s.limit > 0 && <div className="set-time"><label className="sr" htmlFor="limit">Hours a day</label><LengthField id="limit" value={s.limit} onChange={(limit) => setSettings({ limit })} /></div>}
             <OnOff label="Daily limit" on={s.limit > 0} set={(on) => setSettings({ limit: on ? 480 : 0 })} />
+          </div>
+        </div>
+      </section>
+      <section aria-label="Check-ins">
+        <div className="sect-head"><h2 className="t-title3">Check-Ins</h2></div>
+        <div className="set-row">
+          <div className="about"><b>Daily Check-In</b><span className="t-callout dim">{phone ? "Shows on Today" : "Shows in the sidebar"} from this time, with a notification if this {phone ? "phone" : "PC"} has them on.</span></div>
+          <div className="row">
+            {s.daily && <div className="set-time"><label className="sr" htmlFor="evening">Daily Check-In time</label><TimeField id="evening" value={s.evening} onChange={(evening) => evening !== null && setSettings({ evening })} /></div>}
+            <OnOff label="Daily Check-In" on={s.daily} set={(daily) => setSettings({ daily })} />
+          </div>
+        </div>
+        <div className="set-row">
+          <div className="about"><b>Weekly Reset</b><span className="t-callout dim">Pick a day when you can look back and plan for 10 minutes.</span></div>
+          <div className="row">
+            {s.weekly && <>
+              <div className="set-day"><Choice label="Weekly Reset day" value={String(s.resetDay)} options={DAYS.map((d, k) => [String(k), d])} onChange={(v) => setSettings({ resetDay: Number(v) })} /></div>
+              <div className="set-time"><label className="sr" htmlFor="reset-at">Weekly Reset time</label><TimeField id="reset-at" value={s.resetAt} onChange={(resetAt) => resetAt !== null && setSettings({ resetAt })} /></div>
+            </>}
+            <OnOff label="Weekly Reset" on={s.weekly} set={(weekly) => setSettings({ weekly })} />
           </div>
         </div>
       </section>

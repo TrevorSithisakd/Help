@@ -195,12 +195,13 @@ export function deleteItem(id: string, on: string | null, scope: Scope) {
 export const liveGoals = () => [...store.goals.values()].filter((g) => !g.deleted).sort((a, b) => a.rank - b.rank);
 export const activeGoals = () => liveGoals().filter((g) => g.status === "active");
 
+export const blankGoal = (p: Partial<Goal>): Goal => ({
+  id: newId(), name: "", colour: "blue", measure: "", due: null, why: "", hurdle: null, plan: null, keep: null, small: null, works: null, doIt: null, checker: null, checkWhen: null,
+  status: "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false, ...p,
+});
 export function addGoal(p: Partial<Goal> = {}) {
   const used = new Set(activeGoals().map((g) => g.colour));
-  const g: Goal = {
-    id: newId(), name: "", colour: COLOURS.find((c) => !used.has(c)) ?? "blue", measure: "", due: null, why: "", hurdle: null, plan: null,
-    status: activeGoals().length < MAX_ACTIVE ? "active" : "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false, ...p,
-  };
+  const g = blankGoal({ colour: COLOURS.find((c) => !used.has(c)) ?? "blue", status: activeGoals().length < MAX_ACTIVE ? "active" : "later", ...p });
   store.save([{ tbl: "goals", id: g.id, set: g }], { undo: "Added" });
   return g;
 }

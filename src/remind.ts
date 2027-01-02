@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { addFromOutside } from "./anywhere";
-import { addDueRepeats, finishOn, itemOn } from "./data/actions";
+import { activeGoals, addDueRepeats, finishOn, itemOn } from "./data/actions";
 import { settings } from "./data/settings";
 import { store } from "./data/store";
 import type { Item } from "./data/types";
 import { phone } from "./desktop";
 import { titleOf } from "./components/bits";
 import { DAY, usualFor } from "./planner/alerts";
+import { checkDay, eveningMins, isDone, nextDate, oneThing, resetDate, weekToClose } from "./planner/checkins";
 import { addDays, dayName, nowMins, pad, relativeDay, time, timeRange, today } from "./planner/dates";
 import { comingTasks } from "./planner/repeat";
 import { occurrences } from "./planner/select";
@@ -81,6 +82,20 @@ export function plan(): Reminder[] {
         body: at !== wanted ? again : m === 0 ? `Now, ${when}` : m < DAY ? `In ${m === 60 ? "1 hour" : m % 60 ? `${m} min` : `${m / 60} hours`}, ${when}` : again, go,
         ref: `${o.item.id}/${o.on}`, task: o.item.kind === "task", again,
       });
+    }
+  }
+  // Check-ins come at the time the person chose for them, also in quiet hours. Without a goal there is nothing to check.
+  if (activeGoals().length) {
+    const say = (kind: "day" | "week" | "quarter" | "life", day: string, mins: number, title: string, body: string) =>
+      out.push({ id: `check-${kind}@${day}`, at: moment(day, mins), until: moment(day, mins + 180), title, body, go: href({ page: "check", kind, step: 1 }) });
+    for (let week = weekToClose(); s.weekly && resetDate(week) <= to; week = addDays(week, 7)) if (!isDone("week", week)) say("week", resetDate(week), s.resetAt, "Weekly Reset", "10 minutes: how each goal went, and its next move.");
+    for (let day = checkDay(); s.daily && day <= to; day = addDays(day, 1)) {
+      const one = oneThing(day);
+      if (!isDone("day", day)) say("day", day, eveningMins(), "Daily Check-In", one && !one.done ? `Did it happen? ${titleOf(one)}` : "2 minutes: what went well, and tomorrow’s one thing.");
+    }
+    for (const kind of ["quarter", "life"] as const) {
+      const day = nextDate(kind);
+      if (day && day >= from && day <= to) say(kind, day, s.resetAt, kind === "quarter" ? "Quarterly Quests" : "Life Compass", kind === "quarter" ? "90 days have passed. Did each goal reach its finish line?" : "A year has passed. Is your compass still true?");
     }
   }
   return out.filter((r) => r.at > now).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)).slice(0, MOST);

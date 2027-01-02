@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { applySql, fromSql, TABLES, travels, upgrade, type Driver, type Statement } from "./schema";
-import type { Change, Goal, Item, Settings, Table, Tables } from "./types";
+import type { Answer, Change, Goal, Item, Settings, Table, Tables } from "./types";
 
 export type Edit = { [T in Table]: { tbl: T; id: string; set: Partial<Tables[T]>; /** Made by the app itself, not by a person */ byApp?: boolean } }[Table];
 type UndoStep = { edits: Edit[]; key: string; at: number; label: string };
@@ -17,6 +17,7 @@ export class Store {
   items = new Map<string, Item>();
   goals = new Map<string, Goal>();
   settings = new Map<string, Settings>();
+  answers = new Map<string, Answer>();
   version = 0;
   saving = false;
   failed: string | null = null;

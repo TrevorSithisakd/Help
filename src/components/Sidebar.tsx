@@ -3,6 +3,7 @@ import { activeGoals, addGoal, goalWeek, liveGoals } from "../data/actions";
 import { settings } from "../data/settings";
 import { useStore } from "../data/store";
 import { addDays, addMonths, dayNum, duration, longDate, monthName, monthOf, today, weekOf } from "../planner/dates";
+import { dueNow, NAMES } from "../planner/checkins";
 import { goalSignal } from "../planner/signal";
 import { unscheduled } from "../planner/select";
 import { go, href, lastView, type Route } from "../router";
@@ -12,7 +13,7 @@ import { QuickAdd, TaskRow } from "./TaskRow";
 
 export function Goals({ route }: { route: Route }) {
   const goals = activeGoals();
-  const more = liveGoals().length - goals.length;
+  const more = liveGoals().length - goals.length, due = dueNow();
   return (
     <section aria-label="Goals">
       <div className="side-head">
@@ -31,6 +32,7 @@ export function Goals({ route }: { route: Route }) {
         );
       })}
       {liveGoals().length > 0 && <a className="goal-link dim" href="#/goals">{more ? `${more} more ${more === 1 ? "goal" : "goals"}` : "All Goals"}</a>}
+      <a className={`goal-link checks${due ? " is-due" : ""}`} href={href({ page: "check", kind: due, step: 1 })} aria-current={route.page === "check" ? "page" : undefined}><Icon n="check-in" size={14} />{due ? NAMES[due] : "Check-Ins"}</a>
     </section>
   );
 }

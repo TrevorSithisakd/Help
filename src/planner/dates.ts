@@ -50,3 +50,7 @@ export const relativeDay = (d: string, from = today()) => {
   const n = daysBetween(from, d);
   return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : shortDate(d);
 };
+/** The same, inside a sentence. */
+export const dayWord = (d: string) => (Math.abs(daysBetween(today(), d)) < 2 ? relativeDay(d).toLowerCase() : relativeDay(d));
+/** The start of a longer text, ending at a whole word. */
+export const brief = (t: string, most = 60) => (t.length <= most ? t : `${t.slice(0, most).replace(/\s+\S*$/, "")}…`);

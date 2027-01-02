@@ -20,7 +20,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
-- Settings has User (name), Planning (daily limit), Notifications, Add from Anywhere, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Settings has User (name), Planning (daily limit), Check-Ins (times), Notifications, Add from Anywhere, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
 - Clicking the calendar starts a task and dragging starts an event, and the small card (`src/components/Draft.tsx`) switches between the two. Without a name it adds nothing.
 - A card is deleted without opening it by right-click (press and hold on the phone), or with Delete or Backspace while it has the focus (`src/components/CardMenu.tsx`).
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
@@ -29,6 +29,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Up to three active goals show at the top of the sidebar on every page.
 - Every card opens as a full page, and its goal section links to the goal page.
 - Every change goes through one save path that also writes a change log, so sync can be added later.
+- Every goal has one GPS card, and every check-in works on that card. Check-ins never ask for something that has no place on it. They are credited as "Based on Ali Abdaal's GPS method".
 - The "Goals" heading in the sidebar opens All Goals, like the link under the goals.
 - Order set by the owner: the desktop planner, the Android app and same-Wi-Fi sync come first, without AI. AI comes later. Syncing away from home goes through a server on Cloudflare that can't read anything.
 
@@ -59,6 +60,15 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 ## If-then plan
 
 - A goal can hold one: what may get in the way (`hurdle`) and what to do then (`plan`). It stays hidden behind a button beside Why it matters until it is used. `tests/17-plan.spec.ts` covers it.
+
+## GPS and check-ins
+
+- `src/planner/gps.ts` holds the ten steps of a goal's card: what each one asks, when it counts as filled in, and what to say while it's empty. `src/components/Gps.tsx` shows the card on the goal page and the page that goes through it. Most steps are fields the goal had already. The new ones are `keep`, `small`, `works`, `doIt`, `checker` and `checkWhen`.
+- Answers live in the `answers` table, one record for each question. The id says what it answers (`day/2027-01-06/win`), so two devices never end up with two. Anything asked again gets a new date, except the Life Compass, which is one lasting record with no date.
+- `src/planner/checkins.ts` decides which check-in is due (`dueNow`), which week a Weekly Reset closes, and what to offer as the one thing. Before 4 am it is still the day before.
+- A move is an ordinary task that the Weekly Reset picked. It is kept under the week it is for. On its day it is the Daily Check-In's first question.
+- The pages are in `src/pages/checkins/`. The daily one is a single page, and the others go one question at a time (`src/components/Steps.tsx`). Everything saves while typing, so leaving halfway loses nothing.
+- Check-ins are only announced with an active goal, at the times from Settings, also in quiet hours. `tests/20-checkins.spec.ts` covers it.
 
 ## Split tasks
 

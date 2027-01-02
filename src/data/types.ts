@@ -56,6 +56,17 @@ export type Goal = {
   /** The if-then plan: what may get in the way, and what to do then. Empty on anything saved before this existed. */
   hurdle: string | null;
   plan: string | null;
+  /** The rest of the goal's GPS card (src/planner/gps.ts). Empty on anything saved before this existed. */
+  /** What the person won't give up for it */
+  keep: string | null;
+  /** The smallest version of a move, for a bad day */
+  small: string | null;
+  /** How sure the person is, out of 100, that the plan works and that they will do it */
+  works: number | null;
+  doIt: number | null;
+  /** Who checks this goal, and when, in the person's own words */
+  checker: string | null;
+  checkWhen: string | null;
   status: GoalStatus;
   milestones: Milestone[];
   rank: number;
@@ -66,9 +77,25 @@ export type Goal = {
 export type Theme = "system" | "light" | "dark";
 export type TextSize = "default" | "large" | "larger";
 /** One record, "me". Theme, text size, whether to notify and adding from anywhere suit one device, so they never sync. */
-export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; /** Whether this device notifies. Each device has its own answer. */ notify: boolean; /** The morning summary, and its time in minutes after midnight */ summary: boolean; morning: number; /** The usual reminders for each importance, where the person has changed them */ alerts: Partial<Record<Importance, number[]>> | null; /** Whether ordinary reminders wait at night, and from when until when, in minutes after midnight */ quiet: boolean; quietFrom: number; quietTo: number; /** The most minutes a day should hold. 0 means no limit. */ limit: number; /** On Windows: a shortcut that opens a small box over any program, its keys, and whether Help starts with Windows */ anywhere: boolean; keys: string; startup: boolean; deleted: boolean };
+export type Settings = { id: string; name: string; /** A small square picture, kept as a data: address */ photo: string | null; theme: Theme; textSize: TextSize; /** Whether this device notifies. Each device has its own answer. */ notify: boolean; /** The morning summary, and its time in minutes after midnight */ summary: boolean; morning: number; /** The usual reminders for each importance, where the person has changed them */ alerts: Partial<Record<Importance, number[]>> | null; /** Whether ordinary reminders wait at night, and from when until when, in minutes after midnight */ quiet: boolean; quietFrom: number; quietTo: number; /** The Daily Check-In, and when it is due, in minutes after midnight */ daily: boolean; evening: number; /** The Weekly Reset, its day (0 is Monday) and its time */ weekly: boolean; resetDay: number; resetAt: number; /** The most minutes a day should hold. 0 means no limit. */ limit: number; /** On Windows: a shortcut that opens a small box over any program, its keys, and whether Help starts with Windows */ anywhere: boolean; keys: string; startup: boolean; deleted: boolean };
 
-export type Tables = { items: Item; goals: Goal; settings: Settings };
+export type Kind = "day" | "week" | "quarter" | "life";
+/** One answer in a check-in. Its id is made from the fields that say what it answers, so two devices answering the same question write one record. */
+export type Answer = {
+  id: string;
+  kind: Kind;
+  /** The day, the Monday of the week, or the day the quarter's check-in began. Empty for the Life Compass, which is one lasting record. */
+  date: string;
+  /** Which question */
+  q: string;
+  /** What it is about when a question has several answers: a goal, a life area or a task */
+  key: string | null;
+  goal: string | null;
+  text: string;
+  deleted: boolean;
+};
+
+export type Tables = { items: Item; goals: Goal; settings: Settings; answers: Answer };
 export type Table = keyof Tables;
 
 /** One field of one record changing. Replaying these in order rebuilds the database. */

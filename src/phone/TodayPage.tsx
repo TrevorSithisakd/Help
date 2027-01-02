@@ -5,6 +5,7 @@ import { activeGoals, goalWeek } from "../data/actions";
 import { useStore } from "../data/store";
 import { duration, nowMins, time, today } from "../planner/dates";
 import { dayTasks, NO_FILTER, occurrences, unscheduled, type Occ } from "../planner/select";
+import { DueCard } from "../pages/checkins/CheckPage";
 import { href, scrolls } from "../router";
 import { setUi } from "../ui";
 
@@ -74,6 +75,7 @@ export function TodayPage() {
           {goals.map((g) => <a key={g.id} className={`g-${g.colour}`} href={href({ page: "goal", id: g.id })}><strong className="t-callout">{goalName(g.id)}</strong><span><Signal g={g} short /><Bar {...goalWeek(g.id)} /></span></a>)}
         </section>
       ) : <a className="goal-strip empty-goals dim" href="#/goals">Add up to three goals. Your tasks can then count towards them.</a>}
+      <DueCard />
       {t.overdue.length > 0 && (
         <section aria-label="Overdue">
           <div className="row"><h2 className="t-title3 late-head grow">Overdue</h2><button type="button" className="plain settle-now" onClick={() => setUi({ settling: true })}>Settle</button></div>
