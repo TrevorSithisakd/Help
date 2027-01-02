@@ -1,4 +1,7 @@
 {
+  "0.13.0": [
+    "Settings is now a list of short pages, and the list shows how each one is set."
+  ],
   "0.12.2": [
     "Help has a new icon: a compass."
   ],

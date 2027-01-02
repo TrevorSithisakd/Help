@@ -100,7 +100,7 @@ test("R3 Changes made with no connection are merged, also after restarts", async
   await pc.evaluate(() => window.help.store.flush());
   await pc.close();
   await w.up();
-  pc = await start(context, "#/settings");
+  pc = await start(context, "#/settings/sync");
   await connect(pc);
   await expect(on(pc)).toBeVisible();
   await sync(pc);

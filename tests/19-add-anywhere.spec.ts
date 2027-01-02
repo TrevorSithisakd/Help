@@ -93,10 +93,10 @@ test("X1 The small box adds a task through the planner's window", async ({ conte
 });
 
 test("X2 The shortcut is chosen in Settings, and closing the window only hides it", async ({ context }) => {
-  const page = await desktopApp(context, "#/settings");
+  const page = await desktopApp(context, "#/settings/add");
   const last = () => f(page, (w) => w.calls.filter(([c]) => c === "anywhere_set").at(-1)?.[1]);
   const close = () => f(page, (w) => w.tell("tauri://close-requested"));
-  const section = page.getByRole("region", { name: "Add from anywhere" });
+  const section = page.getByRole("region", { name: "Quick Add" });
   await expect.poll(last).toEqual({ on: true, keys: "Ctrl+Alt+KeyA", startup: false });
   await section.scrollIntoViewIfNeeded();
   await section.screenshot({ path: "test-results/anywhere-settings.png" });
@@ -113,7 +113,7 @@ test("X2 The shortcut is chosen in Settings, and closing the window only hides i
   await section.getByRole("button", { name: "Change shortcut, now Ctrl + Shift + Space" }).click();
   await page.keyboard.press("Escape");
   await expect.poll(last).toMatchObject({ keys: "Ctrl+Shift+Space" });
-  await section.getByRole("group", { name: "Start with Windows" }).getByRole("button", { name: "On" }).click();
+  await section.getByRole("switch", { name: "Start with Windows" }).click();
   await expect.poll(last).toMatchObject({ startup: true });
 
   // The first time, a notification says where Help went. Next time it opens on this week.
@@ -123,8 +123,8 @@ test("X2 The shortcut is chosen in Settings, and closing the window only hides i
   // Quit, from the icon.
   await f(page, (w) => w.tell("quit"));
   await expect.poll(() => f(page, (w) => w.calls.at(-1)?.[0])).toBe("anywhere_quit");
-  await page.evaluate(() => void (location.hash = "#/settings"));
-  await section.getByRole("group", { name: "Add a task from any program" }).getByRole("button", { name: "Off" }).click();
+  await page.evaluate(() => void (location.hash = "#/settings/add"));
+  await section.getByRole("switch", { name: "Add a task from any program" }).click();
   await expect.poll(last).toMatchObject({ on: false });
   await expect(section.getByRole("button", { name: /shortcut/ })).toHaveCount(0);
   // None of it reaches another device.
@@ -170,11 +170,11 @@ test("X3 On the phone, a shared link becomes a task, and the app before comes ba
   await sheet.getByRole("button", { name: "Add", exact: true }).tap();
   await expect(page.getByRole("region", { name: "Message" })).toContainText("Added to Unscheduled");
   expect(await left()).toHaveLength(3);
-  await page.evaluate(() => void (location.hash = "#/settings"));
+  await page.evaluate(() => void (location.hash = "#/settings/add"));
   await page.getByRole("button", { name: "Add the Button" }).tap();
   expect((await left()).at(-1)).toBe("tile");
   // Settings says so once Android has added it, and again when it was taken away.
-  const row = page.getByRole("region", { name: "Add from anywhere" });
+  const row = page.getByRole("region", { name: "Quick Add" });
   const heard = (there: boolean) => page.evaluate((t) => { (window as never as { tile: boolean }).tile = t; dispatchEvent(new Event("phone-tile")); }, there);
   await expect(row.getByText("Added", { exact: true })).toHaveCount(0);
   await heard(true);

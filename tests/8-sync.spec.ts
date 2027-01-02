@@ -59,10 +59,10 @@ const joinPc = (page: Page) => page.evaluate(async () => {
   await window.help.startLink({ wait: async () => {}, offer: async () => { throw 0; }, stopOffer: async () => {}, on: async () => {}, pair: async (c) => ({ address: "here", key: ok(await w.wirePair(c)).key }), ask: async (_, k, b) => ({ address: "here", body: ok(await w.wireAsk(k, b)).body }) });
 });
 async function connect({ pc, phone }: Pair) {
-  await phone.evaluate(() => void (location.hash = "#/settings"));
+  await phone.evaluate(() => void (location.hash = "#/settings/sync"));
   await phone.getByRole("button", { name: "Show Code" }).click();
   const code = (await phone.getByLabel("Code", { exact: true }).innerText()).replace(" ", "");
-  await pc.evaluate(() => void (location.hash = "#/settings"));
+  await pc.evaluate(() => void (location.hash = "#/settings/sync"));
   await pc.getByLabel("Code from your phone").fill(code);
   await pc.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(pc.getByText("Connected to your phone")).toBeVisible();
@@ -82,10 +82,10 @@ test("S1 Pairing with a code brings the whole planner across", async ({ browser 
   const p = await pairUp(browser);
   const { pc, phone } = p;
   // A wrong code is refused and says so.
-  await phone.evaluate(() => void (location.hash = "#/settings"));
+  await phone.evaluate(() => void (location.hash = "#/settings/sync"));
   await phone.getByRole("button", { name: "Show Code" }).click();
   const code = (await phone.getByLabel("Code", { exact: true }).innerText()).replace(" ", "");
-  await pc.evaluate(() => void (location.hash = "#/settings"));
+  await pc.evaluate(() => void (location.hash = "#/settings/sync"));
   await pc.getByLabel("Code from your phone").fill(code === "111111" ? "222222" : "111111");
   await pc.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(pc.getByRole("alert")).toContainText("didn’t work");
@@ -114,7 +114,7 @@ test("S2 Changes go both ways, and a restart keeps the pairing", async ({ browse
   await p.phone.evaluate(() => window.help.seed([], [{ id: "auto", title: "Arrives by itself" }]));
   await expect.poll(async () => (await items(p.pc)).some((i) => i.id === "auto"), { timeout: 12_000 }).toBe(true);
   await p.pc.close();
-  p.pc = await start(p.pcContext, "#/settings");
+  p.pc = await start(p.pcContext, "#/settings/sync");
   await joinPc(p.pc);
   await expect(p.pc.getByText("Connected to your phone")).toBeVisible();
   await edit(p.phone, "tutor", { done: false });
@@ -211,12 +211,13 @@ test("S6 Four active goals become three, the same three on both", async ({ brows
 
 test("S7 Theme and text size stay on their own device, the name travels", async ({ browser }) => {
   const p = await pairUp(browser, { empty: true });
-  await p.pc.evaluate(() => void (location.hash = "#/settings"));
+  await p.pc.evaluate(() => void (location.hash = "#/settings/general"));
   await p.pc.getByRole("textbox", { name: "Name" }).fill("Sam");
   await p.pc.waitForTimeout(400);
-  await p.phone.evaluate(() => void (location.hash = "#/settings"));
+  await p.phone.evaluate(() => void (location.hash = "#/settings/general"));
   await p.phone.getByRole("radio", { name: "Dark" }).check({ force: true });
   await connect(p);
+  await p.phone.evaluate(() => void (location.hash = "#/settings/general"));
   await expect(p.phone.getByRole("textbox", { name: "Name" })).toHaveValue("Sam");
   expect(await p.phone.locator("html").getAttribute("data-theme")).toBe("dark");
   expect(await p.pc.locator("html").getAttribute("data-theme")).toBeNull();

@@ -58,7 +58,7 @@ try {
   const raw = (name) => adb("exec-out", "run-as", APP, "cat", `/data/user/0/${APP}/${name}`).toString("latin1");
   check("an older planner is locked, with everything in it", (await phone.evaluate(() => window.help.store.note("probe"))) === "readable words" && raw("planner.db").length > 1000 && !/SQLite format 3|readable words|CREATE TABLE/.test(raw("planner.db")), raw("planner.db").slice(0, 16));
   check("its key is kept locked by Android", raw("planner.key").length === 60, String(raw("planner.key").length));
-  await phone.evaluate(() => void (location.hash = "#/settings"));
+  await phone.evaluate(() => void (location.hash = "#/settings/sync"));
   await phone.getByRole("button", { name: "Show Code" }).click();
   const code = (await phone.getByLabel("Code", { exact: true }).innerText()).replace(/\D/g, "");
   check("the phone shows a code", code.length === 6, code);
@@ -200,7 +200,7 @@ try {
   // As a person does it: the button in Settings, then Android's own question.
   const tiles = () => adb("shell", "settings", "get", "secure", "sysui_qs_tiles").toString().trim();
   adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
-  await phone.evaluate(() => void (location.hash = "#/settings"));
+  await phone.evaluate(() => void (location.hash = "#/settings/add"));
   await phone.getByRole("button", { name: "Add the Button" }).click();
   await wait(1500);
   shot("ask-tile");
@@ -243,7 +243,7 @@ try {
   if (invite) {
     const online = readFileSync("src-tauri/src/relay.rs", "utf8").match(/SERVER: &str = "(.+?)"/)[1];
     const other = (what, more = [], body = "") => { const r = spawnSync(WIRE, ["relay", what, online, ...more.map(String)], { input: body, encoding: "utf8", maxBuffer: 1e8 }); return r.status ? { bad: r.stderr.trim() } : { out: r.stdout.trim() }; };
-    await phone.evaluate(() => void (location.hash = "#/settings"));
+    await phone.evaluate(() => void (location.hash = "#/settings/sync"));
     await phone.getByRole("button", { name: "Turn On" }).click();
     // The code is private and this log isn't, so GitHub hides it, and no picture is taken while it is on the screen.
     console.log(`::add-mask::${invite}`);
@@ -286,7 +286,7 @@ try {
     check("the app in the background hears about a change too", await until(() => list().includes("Bell once more"), 60_000));
     adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
     phone = await open();
-    await phone.evaluate(() => void (location.hash = "#/settings"));
+    await phone.evaluate(() => void (location.hash = "#/settings/sync"));
     await phone.getByRole("button", { name: "Turn Off", exact: true }).click();
     await phone.getByRole("button", { name: "Turn Off Everywhere" }).click();
     check("turning it off erases the server's copy", await until(() => other("pull", [key, 0]).bad === "no planner"));

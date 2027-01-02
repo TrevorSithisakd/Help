@@ -186,7 +186,7 @@ mod real {
         app.tray_by_id(TRAY).ok_or("no icon to come back from")?;
         w.hide().map_err(|e| e.to_string())?;
         if tell {
-            let _ = remind::say(&app.config().identifier, "Help is still running", "Find it near the clock. You can turn this off in Settings, under Add from Anywhere.");
+            let _ = remind::say(&app.config().identifier, "Help is still running", "Find it near the clock. You can turn this off in Settings, under Quick Add.");
         }
         Ok(())
     }

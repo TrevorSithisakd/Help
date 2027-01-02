@@ -59,7 +59,7 @@ export class World {
       page.on("close", () => c.kill());
       createInterface({ input: c.stdout! }).on("line", (l) => void page.evaluate((n) => (window as never as { news(n: number | null): void }).news(n), l === "down" ? null : Number(l)).catch(() => {}));
     });
-    const page = filled ? await sample(context, "#/settings") : await start(context, "#/settings");
+    const page = filled ? await sample(context, "#/settings/sync") : await start(context, "#/settings/sync");
     await connect(page);
     return page;
   }

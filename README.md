@@ -18,7 +18,7 @@ The Android app is signed with the repository secrets `ANDROID_KEY` (a keystore 
 ## Run it
 
 - **Windows app:** download the setup file from the [latest release](https://github.com/TrevorSithisakd/Help/releases/latest). After that the app finds new versions itself and shows an Update button.
-- **Android app:** open the same page on the phone and download the file ending in `android.apk`. To sync, open Settings on both and type the phone's code on the PC.
+- **Android app:** open the same page on the phone and download the file ending in `android.apk`. To sync, open Settings on both, then Sync, and type the phone's code on the PC.
 - **In a browser, for development:** `npm ci`, then `npm run dev`.
 - **Checks:** `npm run check` runs all 46. `npm run check -- C3 D` runs one check and one group.
 

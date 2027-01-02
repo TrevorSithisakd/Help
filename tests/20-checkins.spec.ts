@@ -229,15 +229,15 @@ test("E5 Check-ins are announced at their times, until they are done", async ({ 
   expect((await plan("check-week")).map((r) => r[0])).toEqual(["2027-01-10T17:00", "2027-01-17T17:00", "2027-01-24T17:00", "2027-01-31T17:00"]);
   await page.evaluate(() => window.help.store.save([{ tbl: "answers", id: "day/2027-01-06/done", set: { kind: "day", date: "2027-01-06", q: "done", key: null, goal: null, text: "2027-01-06", deleted: false } }]));
   expect((await plan("check-day"))[0][0]).toBe("2027-01-07T20:00");
-  await goTo(page, "#/settings");
-  const box = section(page, "Check-ins");
+  await goTo(page, "#/settings/planning");
+  const box = section(page, "Planning");
   await box.getByLabel("Weekly Reset day").selectOption("0");
   expect((await plan("check-week"))[0][0]).toBe("2027-01-11T17:00");
   await box.getByLabel("Daily Check-In time").fill("12:30 am");
   await box.getByLabel("Daily Check-In time").blur();
   await expect.poll(async () => (await plan("check-day"))[0][0]).toBe("2027-01-08T00:30");
-  await box.getByRole("group", { name: "Daily Check-In" }).getByRole("button", { name: "Off" }).click();
-  await box.getByRole("group", { name: "Weekly Reset" }).getByRole("button", { name: "Off" }).click();
+  await box.getByRole("switch", { name: "Daily Check-In" }).click();
+  await box.getByRole("switch", { name: "Weekly Reset" }).click();
   expect(await plan("check-")).toEqual([]);
   // With no goals there is nothing to check.
   const fresh = await start(await context.browser()!.newContext({ timezoneId: "Australia/Sydney", locale: "en-AU" }), "", EVENING);

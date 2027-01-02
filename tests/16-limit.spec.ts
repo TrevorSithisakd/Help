@@ -18,10 +18,10 @@ test("H1 The Day view adds up the day and warns over the limit, without stopping
   const page = await sample(context, "#/day", undefined, LIST);
   const load = page.locator(".day-list .load");
   await expect(load).toHaveText("5 hr planned");
-  await page.evaluate(() => void (location.hash = "#/settings"));
+  await page.evaluate(() => void (location.hash = "#/settings/planning"));
   const part = page.getByRole("region", { name: "Planning" });
   await expect(part.getByLabel("Hours a day")).toHaveCount(0);
-  await part.getByRole("button", { name: "On", exact: true }).click();
+  await part.getByRole("switch", { name: "Daily limit" }).click();
   await expect(part.getByLabel("Hours a day")).toHaveValue("8 hr");
   await part.getByLabel("Hours a day").fill("6h");
   await page.keyboard.press("Enter");

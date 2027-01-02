@@ -78,6 +78,8 @@ function Discord() {
   );
 }
 
+// Headings go one level deeper on the PC, where the page also shows the list.
+const Sub = phone ? "h2" : "h3";
 export function NotifySection() {
   const s = settings();
   const { relay } = useUi();
@@ -122,7 +124,7 @@ export function NotifySection() {
           </div>
           <OnOff label="Quiet hours" on={s.quiet} set={(quiet) => setSettings({ quiet })} />
         </div>
-        <h3 className="t-headline set-sub">Usual reminders by importance</h3>
+        <Sub className="set-sub">Usual reminders by importance</Sub>
         {IMPORTANCE.map(([k, name]) => (
           <div className="set-row" key={k}>
             <label className="about" htmlFor={`usual-${k}`}><b>{name}<span className="sr"> importance</span></b></label>

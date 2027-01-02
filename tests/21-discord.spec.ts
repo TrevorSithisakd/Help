@@ -9,6 +9,8 @@ import { edit, fakeDiscord, files, HOOK, joinWith, sync, title, turnOn, World } 
 /** The real server posts to a stand-in for Discord. The screen's clock stands still in January 2027, and the server's doesn't. */
 type Sent = { at: number; until: number; title: string; body: string };
 const lists = (page: Page) => page.evaluate(() => (window as never as { lists: Sent[][] }).lists);
+/** Discord is set up under Notifications, and the devices open on Sync. */
+const go = (page: Page, part = "notifications") => page.evaluate((p) => void (location.hash = `#/settings/${p}`), part);
 const box = (page: Page) => page.getByRole("form", { name: "Discord" });
 async function connect(page: Page, hook = HOOK) {
   await box(page).getByRole("button", { name: "Connect" }).click();
@@ -28,9 +30,13 @@ test("V1 Connecting Discord hands over the reminders, and nothing before that", 
   const w = new World(browser), discord = await fakeDiscord(w);
   await w.up();
   const pc = await w.device("pc", true), phone = await w.device("phone");
+  await go(pc);
   await expect(box(pc)).toContainText("Turn on Sync Anywhere first");
   await expect(box(pc).getByRole("button")).toHaveCount(0);
+  await go(pc, "sync");
   await joinWith(phone, await turnOn(pc));
+  await go(pc);
+  await go(phone);
   await edit(pc, "readme", { title: "Before Discord" });
   await sync(pc);
   expect(await lists(pc)).toEqual([]);
@@ -41,7 +47,7 @@ test("V1 Connecting Discord hands over the reminders, and nothing before that", 
   await pc.screenshot({ path: "test-results/discord-pc.png" });
   await box(pc).getByRole("button", { name: "Cancel" }).click();
   // Notifications on this PC have their own switch, and Discord gets the reminders either way.
-  await pc.getByRole("group", { name: "Notifications on this PC" }).getByRole("button", { name: "Off" }).click();
+  await pc.getByRole("switch", { name: "Notifications on this PC" }).click();
   await expect(pc.getByText("Morning summary", { exact: true })).toHaveCount(0);
   await sync(pc);
   await sync(phone);
@@ -128,6 +134,7 @@ test("V3 Trouble with Discord is told apart, and a deleted webhook is said clear
   await w.up();
   const pc = await w.device("pc", true), code = (await turnOn(pc)).replace(/ /g, "");
   const alert = box(pc).getByRole("alert");
+  await go(pc);
   await box(pc).getByRole("button", { name: "Connect" }).click();
   const tryIt = async (hook: string, says: string) => {
     await box(pc).getByLabel("Webhook URL").fill(hook);
@@ -160,6 +167,7 @@ test("V3 Trouble with Discord is told apart, and a deleted webhook is said clear
   await connect(pc);
   await expect(box(pc)).toContainText("Discord is connected");
   // Sync goes on as before when the server can't take the list.
+  await go(pc, "sync");
   await expect(pc.getByText("Changes go across on any network.")).toBeVisible();
   await w.end();
   discord.close();

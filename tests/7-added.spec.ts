@@ -242,10 +242,10 @@ test("A6 Settings for the person and the look", async ({ context }) => {
 });
 
 test("A7 Profile picture", async ({ context }) => {
-  let page = await sample(context, "#/settings");
+  let page = await sample(context, "#/settings/general");
   const shown = page.locator("main .avatar img");
   const choose = page.getByLabel("Profile picture file");
-  await expect(page.getByText("Profile picture", { exact: true })).toBeVisible();
+  await expect(page.locator("main b", { hasText: "Picture" })).toBeVisible();
   // A wide picture: red on both sides and green in the middle.
   const png = Buffer.from(await page.evaluate(() => {
     const c = Object.assign(document.createElement("canvas"), { width: 900, height: 300 });
@@ -273,7 +273,7 @@ test("A7 Profile picture", async ({ context }) => {
   await choose.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
   await expect(page.getByRole("region", { name: "Message" })).toContainText("couldn’t be opened as a picture");
   expect(await look()).toMatchObject({ green: true });
-  page = await restart(page, "#/settings");
+  page = await restart(page, "#/settings/general");
   await expect(page.locator("main .avatar img")).toBeVisible();
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.locator(".avatar img")).toHaveCount(0);
@@ -283,7 +283,7 @@ test("A7 Profile picture", async ({ context }) => {
     await window.help.store.flush();
     await (window.help.store as unknown as { driver: { batch(s: unknown[]): Promise<void> } }).driver.batch([{ sql: "ALTER TABLE settings DROP COLUMN photo", args: [] }]);
   });
-  page = await restart(page, "#/settings");
+  page = await restart(page, "#/settings/general");
   await expect(page.locator(".side-foot")).toContainText("Sam Lee");
   await page.getByLabel("Profile picture file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
   await expect(page.locator("main .avatar img")).toBeVisible();
@@ -456,9 +456,9 @@ test("A11 The Goals heading opens all goals", async ({ context }) => {
 });
 
 test("A12 Settings says which version this is", async ({ context }) => {
-  const page = await sample(context, "#/settings");
+  const page = await sample(context, "#/settings/general");
   const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
-  await expect(page.getByRole("region", { name: "About" })).toContainText(`${version} for Windows`);
+  await expect(page.locator("main")).toContainText(`${version} for Windows`);
 });
 
 test("A13 Tasks and events share a soft shape: a circle marks a task, a bar marks an event", async ({ context }) => {
@@ -693,4 +693,39 @@ test("A18 An update that needs no installer can wait until the window closes", a
   // A release without notes never gets out.
   const notes = JSON.parse(readFileSync("notes.json", "utf8")) as Record<string, string[]>, { version } = JSON.parse(readFileSync("package.json", "utf8"));
   expect(notes[version]?.length, `notes.json says what is new in ${version}`).toBeGreaterThan(0);
+});
+
+test("A19 Settings is a list of short pages, and the list says how each one is set", async ({ context }) => {
+  const page = await sample(context, "#/settings");
+  const list = page.getByRole("navigation", { name: "Settings" }), line = (name: string) => list.getByRole("link", { name: new RegExp(`^${name}`) });
+  await expect(page.locator("main h2")).toHaveText("General");
+  await line("Planning").click();
+  await expect(page).toHaveURL(/#\/settings\/planning$/);
+  await expect(line("Planning")).toHaveAttribute("aria-current", "page");
+  await expect(line("Planning")).not.toContainText("8 hr");
+  await page.getByRole("switch", { name: "Daily limit" }).click();
+  await expect(line("Planning")).toContainText("8 hr a day");
+  await line("Notifications").focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("switch", { name: "Notifications on this PC" }).press("Space");
+  await expect(line("Notifications")).toContainText("Off");
+  // Every page fits an ordinary window, also in the dark, and nothing is cut off with the largest text in the smallest window.
+  await page.getByRole("switch", { name: "Notifications on this PC" }).click();
+  await page.evaluate(() => window.help.store.save([{ tbl: "settings", id: "me", set: { theme: "dark" } }]));
+  const over = () => page.evaluate(() => { const e = document.querySelector("main.page")!; return [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]; });
+  for (const part of ["general", "planning", "notifications"]) {
+    await goTo(page, `#/settings/${part}`);
+    expect((await over())[0], part).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/settings-${part}-dark.png` });
+  }
+  await page.evaluate(() => window.help.store.save([{ tbl: "settings", id: "me", set: { textSize: "larger" } }]));
+  await page.setViewportSize({ width: 560, height: 480 });
+  for (const part of ["general", "planning", "notifications"]) {
+    await goTo(page, `#/settings/${part}`);
+    expect((await over())[1], part).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/settings-${part}-small.png` });
+  }
+  // An unknown page opens the first one.
+  await goTo(page, "#/settings/nothing");
+  await expect(page.locator("main h2")).toHaveText("General");
 });

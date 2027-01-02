@@ -5,7 +5,7 @@ import { expect, goTo, item, items, sample, test } from "./helpers";
 /** The phone layout, at the size of a common Android phone and used with a finger. */
 const UA = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
 const open = async (browser: Browser, hash = "", more = {}) => sample(await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: UA, timezoneId: "Australia/Sydney", locale: "en-AU", ...more }), hash);
-const PAGES = ["#/today", "#/day/2027-01-06", "#/week/2027-01-06", "#/month/2027-01-06", "#/item/readme", "#/item/due", "#/goals", "#/goal/app", "#/settings"];
+const PAGES = ["#/today", "#/day/2027-01-06", "#/week/2027-01-06", "#/month/2027-01-06", "#/item/readme", "#/item/due", "#/goals", "#/goal/app", "#/settings", "#/settings/general", "#/settings/planning", "#/settings/notifications"];
 
 /** Moves a real finger, with a hold first when asked. */
 async function finger(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, hold = 0) {
@@ -120,6 +120,7 @@ test("M5 Search, back and the largest text", async ({ browser }) => {
   await page.getByRole("button", { name: "Back" }).tap();
   await expect(page.getByRole("heading", { name: "Wednesday" })).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).tap();
+  await page.getByRole("link", { name: /^General/ }).tap();
   await page.getByRole("button", { name: "Larger" }).tap();
   for (const hash of PAGES) {
     await goTo(page, hash);
@@ -210,4 +211,20 @@ test("M9 A milestone's day is chosen on the phone too", async ({ browser }) => {
   await page.screenshot({ path: "test-results/milestone-phone.png" });
   await calendar.getByRole("button", { name: "Thursday 21 January" }).tap();
   await expect(page.getByRole("button", { name: "choose a date for First version online" })).toContainText("Thu 21 Jan");
+});
+
+test("M10 Settings opens one short page at a time", async ({ browser }) => {
+  const page = await open(browser);
+  await page.getByRole("link", { name: "Settings" }).tap();
+  const list = page.getByRole("navigation", { name: "Settings" });
+  await expect(list.getByRole("link")).toHaveCount(3);
+  await list.getByRole("link", { name: /^Planning/ }).tap();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Planning");
+  await expect(list).toHaveCount(0);
+  await page.getByRole("switch", { name: "Daily limit" }).tap();
+  await page.getByRole("button", { name: "Back" }).tap();
+  await expect(list.getByRole("link", { name: /^Planning/ })).toContainText("8 hr a day");
+  await page.screenshot({ path: "test-results/settings-phone.png" });
+  await page.getByRole("button", { name: "Back" }).tap();
+  await expect(page.getByRole("heading", { name: "Wednesday" })).toBeVisible();
 });

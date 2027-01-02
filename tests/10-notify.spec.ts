@@ -149,7 +149,7 @@ test("N5 Importance and reminders are set on the card and in Settings", async ({
   expect(await page.evaluate(() => window.help.store.items.get("tutor")!.alerts)).toBe(null);
   await page.keyboard.press("Escape");
 
-  await goTo(page, "#/settings");
+  await goTo(page, "#/settings/notifications");
   const box = page.getByRole("region", { name: "Notifications" });
   await box.getByLabel("Summary time").fill("7:15am");
   await box.getByLabel("Normal importance").click();
@@ -158,9 +158,9 @@ test("N5 Importance and reminders are set on the card and in Settings", async ({
   await expect(box.getByLabel("Normal importance")).toHaveText("30 min and 10 min before");
   await page.screenshot({ path: "test-results/notify-settings.png" });
   expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0].html}`)).toEqual([]);
-  page = await restart(page, "#/settings");
+  page = await restart(page, "#/settings/notifications");
   await expect(page.getByLabel("Summary time")).toHaveValue("7:15 am");
-  await page.getByRole("group", { name: "Notifications on this PC" }).getByRole("button", { name: "Off" }).click();
+  await page.getByRole("switch", { name: "Notifications on this PC" }).click();
   await expect(page.getByLabel("Summary time")).toHaveCount(0);
   expect(await page.evaluate(() => window.help.plan().length)).toBe(0);
 });
@@ -173,10 +173,10 @@ test("N6 A planner from before notifications opens, and asks its paired device f
     await s.setNote("seen:phone", "40");
     await s.driver.batch(["ALTER TABLE items DROP COLUMN importance", "ALTER TABLE items DROP COLUMN alerts", "ALTER TABLE settings DROP COLUMN morning"].map((sql) => ({ sql, args: [] })));
   });
-  page = await restart(page, "#/settings");
+  page = await restart(page, "#/settings/notifications");
   await expect(page.getByLabel("Summary time")).toHaveValue("8 am");
   expect(await page.evaluate(() => window.help.store.note("seen:phone"))).toBe(null);
-  await page.getByRole("button", { name: "Off" }).first().click();
+  await page.getByRole("switch", { name: "Notifications on this PC" }).click();
   await page.evaluate(() => window.help.store.flush());
   expect(await page.evaluate(() => window.help.store.failed)).toBe(null);
 });
@@ -231,8 +231,8 @@ test("N7 Done and Snooze on a notification reach the right task", async ({ conte
 });
 
 test("N8 In quiet hours ordinary reminders wait, and nothing is lost", async ({ context }) => {
-  const page = await start(context, "#/settings");
-  const box = page.getByRole("region", { name: "Notifications" }), quiet = box.getByRole("group", { name: "Quiet hours" });
+  const page = await start(context, "#/settings/notifications");
+  const box = page.getByRole("region", { name: "Notifications" }), quiet = box.getByRole("switch", { name: "Quiet hours" });
   await expect(box.getByLabel("Quiet from")).toHaveCount(0);
   await seed(page, [
     { id: "call", title: "Call", kind: "event", date: "2027-01-08", start: 425, mins: 30 },
@@ -246,7 +246,7 @@ test("N8 In quiet hours ordinary reminders wait, and nothing is lost", async ({ 
   ]);
   const high = await times(page, "high");
   expect(await times(page, "call")).toEqual(["2027-01-08T06:55 In 10 min, 7:05 to 7:35 am"]);
-  await quiet.getByRole("button", { name: "On" }).click();
+  await quiet.click();
   await expect(box.getByLabel("Quiet from")).toHaveValue("10 pm");
   await expect(box.getByLabel("Quiet until")).toHaveValue("7 am");
   // It waits for the morning when that is early enough, and otherwise comes the evening before.

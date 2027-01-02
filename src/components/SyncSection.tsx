@@ -35,7 +35,7 @@ function EnterCode() {
   };
   return (
     <form className="set-row pair" onSubmit={go}>
-      <div className="about"><b>Connect your phone</b><span className="t-callout dim">On your phone, open Help, then Settings, then Show Code. Both need to be on the same Wi-Fi.</span></div>
+      <div className="about"><b>Connect your phone</b><span className="t-callout dim">On your phone, open Help, then Settings, Sync and Show Code. Both need to be on the same Wi-Fi.</span></div>
       <div className="row">
         <input className="set-name code" aria-label="Code from your phone" placeholder="6-digit code" inputMode="numeric" autoComplete="off" maxLength={7} value={code} onChange={(e) => (setCode(e.target.value), setState(""))} />
         {address !== null && <input className="set-name" aria-label="Phone’s address" placeholder="Address on phone" autoComplete="off" value={address} onChange={(e) => (setAddress(e.target.value), setState(""))} />}
@@ -52,7 +52,7 @@ function ShowCode() {
   useEffect(() => () => void stopOffer(), []);
   return (
     <div className="set-row pair">
-      <div className="about"><b>Connect your PC</b><span className="t-callout dim">{shown ? "On your PC, open Help, then Settings, and type this code. It works for 10 minutes." : "Your tasks and goals stay the same on both. They need to be on the same Wi-Fi."}</span></div>
+      <div className="about"><b>Connect your PC</b><span className="t-callout dim">{shown ? "On your PC, open Help, then Settings and Sync, and type this code. It works for 10 minutes." : "Your tasks and goals stay the same on both. They need to be on the same Wi-Fi."}</span></div>
       {shown ? (
         <div className="offer"><output className="t-large" aria-label="Code">{shown.code.slice(0, 3)} {shown.code.slice(3)}</output>{shown.address && <span className="t-callout dim">Address: {shown.address}</span>}</div>
       ) : <button type="button" className="btn main" onClick={() => void offer()}>Show Code</button>}
@@ -102,7 +102,7 @@ function Anywhere({ state, at, code, discord }: NonNullable<ReturnType<typeof us
   });
   if (state === "off") return (
     <form className="set-row pair" onSubmit={go}>
-      <div className="about"><b>Sync Anywhere</b><span className="t-callout dim">{how === "code" ? "On a device that has it on, open Settings, then Recovery Code." : how === "invite" ? "Only on your first device. On the others, use the recovery code it gives you, or they get a planner of their own." : "Keeps your devices the same on any network. Everything is locked before it leaves, so the server can’t read it."}</span></div>
+      <div className="about"><b>Sync Anywhere</b><span className="t-callout dim">{how === "code" ? "On a device that has it on, open Settings, then Sync and Recovery Code." : how === "invite" ? "Only on your first device. On the others, use the recovery code it gives you, or they get a planner of their own." : "Keeps your devices the same on any network. Everything is locked before it leaves, so the server can’t read it."}</span></div>
       {how ? (
         <div className="row">
           <input key={how} autoFocus className={`set-name${how === "code" ? " recovery" : ""}`} aria-label={how === "code" ? "Recovery code" : "Invite code"} placeholder={how === "code" ? "Recovery code" : "Invite code"} autoComplete="off" autoCapitalize="off" spellCheck={false} value={text} onChange={(e) => (setText(e.target.value), setBad(""))} />
