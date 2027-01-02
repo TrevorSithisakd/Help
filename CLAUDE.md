@@ -29,7 +29,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Up to three active goals show at the top of the sidebar on every page.
 - Every card opens as a full page, and its goal section links to the goal page.
 - Every change goes through one save path that also writes a change log, so sync can be added later.
-- Every goal has one GPS card, and every check-in works on that card. Check-ins never ask for something that has no place on it. They are credited as "Based on Ali Abdaal's GPS method".
+- Every goal has one GPS card, and every check-in works on that card. Check-ins never ask for something that has no place on it. The screens don't say whose method it is (the owner asked for that). The credit is in the README.
 - The "Goals" heading in the sidebar opens All Goals, like the link under the goals.
 - Order set by the owner: the desktop planner, the Android app and same-Wi-Fi sync come first, without AI. AI comes later. Syncing away from home goes through a server on Cloudflare that can't read anything.
 

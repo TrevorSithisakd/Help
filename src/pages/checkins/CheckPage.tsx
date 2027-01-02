@@ -48,7 +48,7 @@ function List() {
       {won.length > 0 && <section aria-label="Wins"><div className="sect-head"><h2 className="t-title3">Wins</h2><span className="t-callout dim">{won.length}</span></div><WinList list={won} goals /></section>}
       {weeks.length > 0 && <section aria-label="Weeks"><div className="sect-head"><h2 className="t-title3">Weeks</h2></div>
         <ul>{weeks.slice(0, 12).map((w) => <li key={w.id} className="line past-week"><span className="grow"><b>Week of {shortDate(w.date).slice(4)}</b>{lights(w.date) && <span className="sub t-callout dim">{lights(w.date)}</span>}{said("week", w.date, "worked") && <span className="sub">{said("week", w.date, "worked")}</span>}</span></li>)}</ul></section>}
-      <p className="t-callout dim">Based on Ali Abdaal’s GPS method and Life Compass. Times are in <a className="inline" href="#/settings">Settings</a>.</p>
+      <p className="t-callout dim">Times are in <a className="inline" href="#/settings">Settings</a>.</p>
     </article></main>
   );
 }

@@ -53,8 +53,9 @@ test("M2 Adding with words or by hand", async ({ browser }) => {
   await sheet.getByLabel("Add an event").fill("Dinner");
   await sheet.getByLabel("Date", { exact: true }).tap();
   await page.getByRole("button", { name: "Friday 8 January" }).tap();
+  await sheet.getByLabel("Repeat", { exact: true }).selectOption({ label: "Every other day" });
   await sheet.getByRole("button", { name: "Add", exact: true }).tap();
-  expect((await items(page)).at(-1)).toMatchObject({ title: "Dinner", kind: "event", date: "2027-01-08", start: null });
+  expect((await items(page)).at(-1)).toMatchObject({ title: "Dinner", kind: "event", date: "2027-01-08", start: null, repeat: { freq: "day", every: 2 } });
 });
 
 test("M3 A swipe scrolls, and press and hold drags", async ({ browser }) => {

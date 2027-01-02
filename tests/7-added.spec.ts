@@ -596,3 +596,28 @@ test("A15 A card is deleted without opening it", async ({ context }) => {
   await expect(page.getByRole("dialog")).toContainText("Which events");
   await page.getByRole("button", { name: "Cancel" }).click();
 });
+
+test("A16 Every other day, picked or typed", async ({ context }) => {
+  let page = await sample(context, "#/item/stamps", undefined, [{ id: "stamps", title: "Water plants", date: "2027-01-06", start: 540 }, { id: "gym", kind: "event", title: "Gym", date: "2027-01-04", start: 1080, mins: 60, repeat: { freq: "day", every: 2 } }]);
+  await page.getByLabel("Repeat", { exact: true }).selectOption({ label: "Every other day" });
+  expect((await items(page)).find((i) => i.id === "stamps")!.repeat).toEqual({ freq: "day", every: 2 });
+  await goTo(page, "#/week/2027-01-06");
+  for (const [d, n] of [["04", 1], ["05", 0], ["06", 1], ["07", 0], ["08", 1], ["09", 0], ["10", 1]] as const) await expect(page.locator(`[data-col="2027-01-${d}"] [data-block="gym"]`)).toHaveCount(n);
+  await goTo(page, "#/day/2027-01-06");
+  const typed: [string, string, { freq: string; every: number }][] = [
+    ["run every other day 7am", "run", { freq: "day", every: 2 }], ["read every second day", "read", { freq: "day", every: 2 }],
+    ["stretch every 3 days", "stretch", { freq: "day", every: 3 }], ["bins every other monday", "bins", { freq: "week", every: 2 }],
+    ["review every second week", "review", { freq: "week", every: 2 }], ["lift every day", "lift", { freq: "day", every: 1 }],
+  ];
+  for (const [text, title, repeat] of typed) {
+    await page.getByRole("textbox", { name: "Add a task" }).fill(text);
+    await page.keyboard.press("Enter");
+    expect((await items(page)).at(-1), text).toMatchObject({ title, repeat, date: title === "bins" ? "2027-01-11" : "2027-01-06" });
+  }
+  // One that was typed and isn't in the list still shows as what it is.
+  await goTo(page, `#/item/${(await items(page)).find((i) => i.title === "stretch")!.id}`);
+  await expect(page.getByLabel("Repeat", { exact: true }).locator("option:checked")).toHaveText("Every 3 days");
+  // Four days later it has come up every second day, done or not.
+  page = await restart(page, "", "2027-01-11T12:00:00+11:00");
+  expect((await items(page)).filter((i) => i.title === "Water plants").map((i) => i.date).sort()).toEqual(["2027-01-06", "2027-01-08", "2027-01-10"]);
+});

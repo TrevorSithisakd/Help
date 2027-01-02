@@ -7,6 +7,8 @@ A planner that keeps your goals in view. It runs on your own computer and needs 
 - [What the first build must do](docs/checks.md)
 - [Design](docs/design/README.md)
 
+The goal cards and check-ins are based on Ali Abdaal's GPS method and Life Compass. The Odyssey Plan comes from "Designing Your Life" by Bill Burnett and Dave Evans.
+
 ## Release a version
 
 Run `scripts/set-version.sh 0.1.4` with the next number and push. GitHub builds the Windows and Android apps, pairs and syncs the Android one on an emulator, publishes a release, then updates the previous release to it on a real Windows machine. If that update fails, the release is withdrawn.
