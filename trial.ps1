@@ -27,7 +27,7 @@ function Shot($name) {
 function Show($name, $n) {
   $lines = (1..$n | ForEach-Object { "$_ pm: Task number $_" }) -join "`n"
   $x = New-Object Windows.Data.Xml.Dom.XmlDocument
-  $x.LoadXml("<toast><visual><binding template=`"ToastGeneric`"><text>Thursday: $n tasks</text><group><subgroup><text hint-style=`"body`" hint-wrap=`"true`">$lines</text></subgroup></group></binding></visual></toast>")
+  $x.LoadXml("<toast scenario=`"alarm`"><visual><binding template=`"ToastGeneric`"><text>Thursday: $n tasks</text><group><subgroup><text hint-style=`"body`" hint-wrap=`"true`">$lines</text></subgroup></group></binding></visual></toast>")
   [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $x))
   Start-Sleep 3
   "Held: $([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($id).Count)"

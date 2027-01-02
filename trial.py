@@ -18,5 +18,4 @@ def show(name, n):
         m = re.search(r'text="Thursday: %d tasks"[^>]*bounds="\[(\d+),(\d+)\]' % n, x)
         if m: adb("shell", "input", "swipe", "500", m[2], "500", str(int(m[2]) + 900), "500"); time.sleep(2)
     adb("shell", "cmd", "statusbar", "collapse"); adb("shell", "service", "call", "notification", "1"); time.sleep(1)
-show("p8", 8)
 show("p30", 30)
