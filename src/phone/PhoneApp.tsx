@@ -75,8 +75,8 @@ function Head({ route, search }: { route: Route; search: () => void }) {
       <div className="grow">
         <h1 className="t-large">{route.page === "today" ? dayName(now) : "Goals"}</h1>
         {route.page === "today" && <span className="dim head-day"><span>{dayNum(now)} {monthName(now)}</span><DayLoad day={now} /></span>}
+        {upd}
       </div>
-      {upd}
       {route.page === "goals" && <Round n="plus" label="Add Goal" onClick={() => go({ page: "goal", id: addGoal().id })} />}
       <Round n="search" label="Search" onClick={search} />
       <a className="round" href="#/settings" aria-label="Settings">{me.name.trim() || me.photo ? <Avatar name={me.name} photo={me.photo} /> : <Icon n="gear" size={18} />}</a>
@@ -89,8 +89,7 @@ function Head({ route, search }: { route: Route; search: () => void }) {
     return (
       <header className="phone-head toolbar cal-head">
         <div className="row">
-          <h1 className="t-large grow">{page === "day" ? `${dayName(date).slice(0, 3)} ${dayNum(date)} ${monthName(date).slice(0, 3)}` : monthName(date)}</h1>
-          {upd}
+          <div className="grow"><h1 className="t-large">{page === "day" ? `${dayName(date).slice(0, 3)} ${dayNum(date)} ${monthName(date).slice(0, 3)}` : monthName(date)}</h1>{upd}</div>
           <FilterMenu />
           <Round n="search" label="Search" onClick={search} />
         </div>

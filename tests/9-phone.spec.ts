@@ -151,6 +151,27 @@ test("M6 Press and hold opens a card's menu, and a tap can add an event", async 
   }
 });
 
+test("M8 The Update button never covers the title", async ({ browser }) => {
+  // The narrowest phone, the longest names and the largest text.
+  const page = await open(browser, "#/today", { viewport: { width: 360, height: 780 } });
+  await page.evaluate(() => window.help.setUi({ update: "9.9.9", updating: true }));
+  for (const [width, size] of [[360, "default"], [360, "larger"], [412, "default"]] as const) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.evaluate((s) => window.help.store.save([{ tbl: "settings", id: "me", set: { textSize: s } }]), size);
+    for (const hash of ["#/today", "#/goals", "#/day/2027-09-29", "#/month/2027-09-29", "#/week/2027-09-29"]) {
+      await goTo(page, hash);
+      const upd = page.getByRole("button", { name: "Updating…" });
+      await expect(upd).toBeVisible();
+      const range = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".phone-head h1")!); const b = r.getBoundingClientRect(); return { right: b.right, bottom: b.bottom }; });
+      expect((await upd.boundingBox())!.y, `${hash} ${size}`).toBeGreaterThanOrEqual(range.bottom - 2);
+      const search = (await page.locator(".phone-head .round, .phone-head .icon-btn").first().boundingBox())!;
+      expect(range.right, `${hash} ${size}`).toBeLessThanOrEqual(search.x);
+      for (const b of await page.locator(".phone-head :is(a, button)").all()) { const r = (await b.boundingBox())!; expect(r.x + r.width, `${hash} ${size}`).toBeLessThanOrEqual(width); }
+      await page.screenshot({ path: `test-results/update-${hash.split("/")[1]}-${size}-${width}.png`, clip: { x: 0, y: 0, width, height: 260 } });
+    }
+  }
+});
+
 test("M7 The phone downloads an update and hands it to Android", async ({ browser }) => {
   const page = await open(browser);
   await page.evaluate(() => {
