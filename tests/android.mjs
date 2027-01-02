@@ -211,9 +211,21 @@ try {
   shot("added-tile");
   adb("shell", "cmd", "statusbar", "expand-settings");
   await wait(2000);
-  for (let k = 0; k < 4 && !find("Add a Task"); k++) { adb("shell", "input", "swipe", "900", "700", "150", "700", "200"); await wait(1200); }
-  check("it shows in Quick Settings", !!find("Add a Task"));
+  const words1 = () => { adb("shell", "uiautomator", "dump", "/sdcard/s.xml"); return [...adb("shell", "cat", "/sdcard/s.xml").toString().matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(" | "); };
+  for (let k = 0; k < 6 && !find("Add a Task"); k++) { console.log(`Page ${k}:`, words1()); adb("shell", "input", "swipe", "950", "1000", "100", "1000", "350"); await wait(2000); }
+  check("it shows in Quick Settings", !!find("Add a Task"), words1());
   shot("tile");
+  const pen = find("Edit tiles") ?? { x: 969, y: 1501 };
+  tap(pen);
+  await wait(2500);
+  shot("edit-tile");
+  console.log("Editing:", words1());
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  // Asked a second time, Android answers at once, and Settings passes that on.
+  adb("shell", "cmd", "statusbar", "collapse");
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  await phone.getByRole("button", { name: "Add It Again" }).click();
+  check("asking again says it is already there", await until(() => phone.getByText("already there").first().isVisible()));
   adb("shell", "cmd", "statusbar", "collapse");
   await phone.evaluate(() => void (location.hash = "#/today"));
   adb("shell", "am", "start", "-n", "com.android.settings/.Settings");
@@ -327,7 +339,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "shared", "ask-tile", "added-tile", "tile", "anywhere", "save", "allow", "updated", "failed"]) try {
+for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "shared", "ask-tile", "added-tile", "tile", "edit-tile", "anywhere", "save", "allow", "updated", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}

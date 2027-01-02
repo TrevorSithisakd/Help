@@ -40,7 +40,8 @@ object AddFrom {
     if (!canAsk) return
     c.getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(c, AddTile::class.java), "Add a Task", Icon.createWithResource(c, R.drawable.ic_add), c.mainExecutor) {
       when (it) {
-        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED, StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> heard(c, true)
+        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> heard(c, true)
+        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> { heard(c, true); MainActivity.open?.tell("phone-tile-already") }
         StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> heard(c, false)
         else -> MainActivity.open?.tell("phone-tile-failed")
       }
