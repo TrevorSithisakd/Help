@@ -43,6 +43,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 ## Notifications
 
 - `plan()` in `src/remind.ts` works out everything to announce in the next 30 days: a morning summary, and reminders by importance (`src/planner/alerts.ts`) or the item's own. The device keeps that list, so notifications arrive with the app closed. The list is replaced after every change.
+- The morning summary lists the whole day. When that is more than fits (`ROOM` in `src/remind.ts`), the most important stays, in the order of the day, and the last line counts the rest (the owner asked for importance, not time).
 - Android: `scripts/Reminders.kt`. Windows: `src-tauri/src/remind.rs`, where Windows itself holds the list and `help-planner:` links open the page. Whether a device notifies never syncs.
 - Quiet hours (`hush` in `src/remind.ts`, off to begin with) hold back ordinary reminders until they end, or bring them forward to when they begin if that is too late. High importance and reminders set on a card come on time.
 - Done and Snooze: a reminder's `ref` names its item and day, and `answer()` in `src/remind.ts` carries it out. Android settles Snooze itself and keeps Done until the planner has saved it (`Reminders.pressed`), and with the app closed it starts `Background` at once. On Windows the buttons are `help-planner:done/…` links. With the app closed they start it without a window (`src/quiet.ts`), and it closes again. The window is therefore hidden in `tauri.conf.json` and shown by `remind::show`.

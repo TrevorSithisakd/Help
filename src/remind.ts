@@ -39,12 +39,25 @@ function hush(at: string, until: string, i: Item, now: string): string {
 }
 /** The same order on every device, whatever order things were loaded in. */
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-/** How much of a day fits: lines on the screen, how many letters go on one, and letters in all. Discord cuts a message at 2,000. */
+/**
+ * How much of a day fits: lines on the screen, how many letters go on one, and letters in all.
+ * Measured on Android 15, which shows 10 lines, and Windows 11, which shows 15 (see `xml` in remind.rs). Discord cuts a message at 2,000 letters.
+ */
 type Room = { lines: number; wide: number; letters: number };
 const ROOM: Record<"phone" | "pc" | "discord", Room> = {
-  phone: { lines: Infinity, wide: 42, letters: 1200 },
-  pc: { lines: Infinity, wide: 46, letters: 1200 },
+  phone: { lines: 10, wide: 40, letters: 1200 },
+  pc: { lines: 15, wide: 46, letters: 1200 },
   discord: { lines: Infinity, wide: 80, letters: 1700 },
+};
+/** Lines that a text takes up, when words that don't fit move to the next one. */
+const height = (text: string, wide: number) => {
+  let n = 1, used = 0;
+  for (const w of text.split(" ")) {
+    if (used && used + 1 + w.length > wide) { n += 1; used = 0; }
+    used += (used ? 1 : 0) + w.length;
+    while (used > wide) { n += 1; used -= wide; }
+  }
+  return n;
 };
 const WEIGHT = { high: 0, normal: 1, low: 2 };
 /**
@@ -62,7 +75,7 @@ function wholeDay(all: { item: Item; start: number | null }[], late: number, { l
     if (late) out.push(`${late} overdue`);
     return out;
   };
-  const fits = (t: string[]) => t.join("\n").length <= letters && t.reduce((n, l) => n + Math.ceil(l.length / wide), 0) <= lines;
+  const fits = (t: string[]) => t.join("\n").length <= letters && t.reduce((n, l) => n + height(l, wide), 0) <= lines;
   const keep = new Set<unknown>();
   for (const o of all.map((o, k) => ({ o, k })).sort((a, b) => WEIGHT[a.o.item.importance ?? "normal"] - WEIGHT[b.o.item.importance ?? "normal"] || a.k - b.k).map((x) => x.o)) {
     keep.add(o);

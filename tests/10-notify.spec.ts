@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, goTo, restart, sample, start, test } from "./helpers";
+import { PHONE } from "./world";
 import type { Item, Settings } from "../src/data/types";
 
 /** The sample's "now" is Wednesday 6 January 2027, 12:40 pm. */
@@ -32,13 +33,14 @@ test("N1 The morning summary lists each day", async ({ context }) => {
   expect(await plan(page, "morning@")).toEqual([]);
 });
 
-test("N9 The morning summary holds a whole busy day", async ({ context }) => {
+test("N9 The morning summary holds a whole busy day", async ({ context, browser }) => {
   const page = await start(context);
-  await seed(page, [
+  const items = [
     ...Array.from({ length: 11 }, (_, k) => ({ id: `t${k}`, title: `Task ${k + 1}`, date: "2027-01-07", start: 540 + k * 60 })),
     ...["Buy stamps", "Return parcel", "Book dentist"].map((title, k) => ({ id: `a${k}`, title, date: "2027-01-07" })),
     ...Array.from({ length: 60 }, (_, k) => ({ id: `m${k}`, title: `${"Something long to do ".repeat(k ? 2 : 12)}${k}`, date: "2027-01-08", start: 300 + k * 15, importance: k === 56 || k === 59 ? "high" as const : k === 1 ? "low" as const : null })),
-  ]);
+  ];
+  await seed(page, items);
   const [thursday, friday] = await plan(page, "morning@");
   expect(thursday.title).toBe("Thursday: 14 tasks");
   expect(thursday.body.split("\n")).toEqual([...Array.from({ length: 11 }, (_, k) => `${k < 3 ? `${k + 9} am` : `${k === 3 ? 12 : k - 3} pm`}: Task ${k + 1}`), "Any time: Buy stamps, Return parcel, Book dentist"]);
@@ -51,6 +53,12 @@ test("N9 The morning summary holds a whole busy day", async ({ context }) => {
   expect(lines.at(-2)).toBe(`And ${60 - (lines.length - 2)} more`);
   expect(lines.at(-1)).toBe("14 overdue");
   expect(friday.body).not.toMatch(/ 1$/m);
+  expect(lines.length).toBeLessThanOrEqual(15);
+  // A phone shows ten lines. Task 11 is marked important, so the three without a time and the later ones make way for it.
+  const other = await browser.newContext({ ...PHONE, timezoneId: "Australia/Sydney", locale: "en-AU" }), small = await start(other);
+  await seed(small, items.map((i) => (i.id === "t10" ? { ...i, importance: "high" as const } : i)));
+  expect((await plan(small, "morning@"))[0].body.split("\n")).toEqual([...Array.from({ length: 8 }, (_, k) => `${k < 3 ? `${k + 9} am` : `${k === 3 ? 12 : k - 3} pm`}: Task ${k + 1}`), "7 pm: Task 11", "And 5 more"]);
+  await other.close();
   // Discord has more room.
   const there = await page.evaluate(() => window.help.plan(true).find((r) => r.id === "morning@2027-01-08")!.body);
   expect(there.length).toBeGreaterThan(friday.body.length + 300);

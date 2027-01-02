@@ -1,4 +1,7 @@
 {
+  "0.12.1": [
+    "The morning summary lists your whole day. When that is too much for one notification, the most important tasks stay and the last line counts the rest."
+  ],
   "0.12.0": [
     "Get your morning summary and reminders in a Discord channel, even when all your devices are off. Connect it in Settings, under Notifications. It needs Sync Anywhere."
   ],
