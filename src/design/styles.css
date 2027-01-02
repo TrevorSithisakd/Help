@@ -469,6 +469,8 @@ output.recovery { display: block; padding-bottom: 0.25rem; user-select: text; }
 .scrim { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--scrim); }
 .dialog { width: min(20rem, 92vw); padding: 1.125rem; border-radius: 0.875rem; background: var(--bg-pop); box-shadow: 0 0.75rem 2.5rem var(--shadow); display: flex; flex-direction: column; gap: 0.5rem; }
 .dialog p { margin-bottom: 0.375rem; }
+.news { display: grid; gap: 0.375rem; max-height: 40vh; overflow-y: auto; margin: 0.125rem 0 0.25rem; padding-left: 1rem; list-style: disc; }
+.news li::marker { color: var(--label-2); }
 .settle { gap: 0.75rem; outline: none; }
 .dialog.settle { width: min(42rem, 94vw); max-height: 86vh; }
 .settle p { margin: 0; }

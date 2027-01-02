@@ -105,7 +105,7 @@ test("A3 A waiting update is offered, never forced", async ({ context }) => {
   const page = await sample(context, "#/week/2027-01-06");
   const update = page.getByRole("button", { name: "Update", exact: true });
   await expect(update).toHaveCount(0);
-  await page.evaluate(() => window.help.setUi({ update: "9.9.9" }));
+  await page.evaluate(() => window.help.setUi({ update: { version: "9.9.9", swaps: false, notes: ["Colour your goals.", "Repeat every other day: pick it in the Repeat list, or type it."] } }));
   // It is red, and its label can be read, in light and dark.
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
@@ -114,7 +114,9 @@ test("A3 A waiting update is offered, never forced", async ({ context }) => {
     await page.screenshot({ path: `test-results/update-${colorScheme}.png`, clip: { x: 640, y: 0, width: 640, height: 120 } });
   }
   await update.click();
-  await expect(page.getByRole("dialog")).toContainText("Update to version 9.9.9?");
+  await expect(page.getByRole("dialog")).toContainText("Update to version 9.9.9");
+  await expect(page.getByRole("list", { name: "What’s new" }).getByRole("listitem")).toHaveText(["Colour your goals.", "Repeat every other day: pick it in the Repeat list, or type it."]);
+  await expect(page.getByRole("dialog").getByRole("button")).toHaveText(["Update and Restart", "Cancel"]);
   await page.screenshot({ path: "test-results/update.png" });
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -359,7 +361,7 @@ test("A9 A new version is noticed while the app is open", async ({ context }) =>
   await page.clock.install({ time: new Date("2027-01-06T12:40:00+11:00") });
   await page.evaluate(() => {
     Object.assign(window, { looks: 0, found: null });
-    window.help.watchForUpdates(async () => ((window as never as { looks: number }).looks++, (window as never as { found: string | null }).found));
+    window.help.watchForUpdates(async () => ((window as never as { looks: number }).looks++, (window as never as { found: Awaited<ReturnType<NonNullable<Parameters<typeof window.help.watchForUpdates>[0]>>> }).found));
   });
   const looks = () => page.evaluate(() => (window as never as { looks: number }).looks);
   const update = page.getByRole("button", { name: "Update", exact: true });
@@ -372,7 +374,7 @@ test("A9 A new version is noticed while the app is open", async ({ context }) =>
   expect(await looks()).toBe(2);
   await expect(update).toHaveCount(0);
   // Left open, it notices within 15 minutes.
-  await page.evaluate(() => Object.assign(window, { found: "9.9.9" }));
+  await page.evaluate(() => Object.assign(window, { found: { version: "9.9.9", notes: [], swaps: true } }));
   await page.clock.runFor(15 * 60_000);
   await expect(update).toBeVisible();
 });
@@ -656,4 +658,39 @@ test("A17 A milestone gets a day of its own", async ({ context }) => {
   // Another device on an older version moves only the week, and then the old day no longer counts.
   await page.evaluate(() => { const s = window.help.store, g = s.goals.get("app")!; s.save([{ tbl: "goals", id: "app", set: { milestones: g.milestones.map((m) => (m.id === "m1" ? { ...m, week: "2027-01-11" } : m)) } }]); });
   await expect(when("README finished")).toContainText("Next week");
+});
+
+test("A18 An update that needs no installer can wait until the window closes", async ({ context }) => {
+  const page = await sample(context, "#/day/2027-01-08");
+  await page.evaluate(() => {
+    const w = window as never as Record<string, unknown>;
+    w.asked = [];
+    w.__TAURI_INTERNALS__ = { invoke: async (name: string, args: object) => void (w.asked as unknown[]).push([name, args]) };
+  });
+  const asked = () => page.evaluate(() => (window as never as { asked: unknown[] }).asked), update = page.getByRole("button", { name: "Update", exact: true }), dialog = page.getByRole("dialog");
+  const offer = async (notes: string[]) => {
+    await page.evaluate((notes) => window.help.setUi({ update: { version: "9.9.9", swaps: true, notes } }), notes);
+    await update.click();
+  };
+  // Many notes scroll, and the buttons stay in view.
+  await offer(Array.from({ length: 40 }, (_, k) => `Something new, number ${k + 1}, with enough words to need a second line.`));
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+  expect((await new AxeBuilder({ page: page as never }).include(".dialog").analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await offer(["Choose a date for each milestone.", "On Windows, updates no longer open an installer. Restart right away, or let the new version take over once you close Help."]);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "test-results/update-notes.png" });
+  await expect(dialog.getByRole("button")).toHaveText(["Restart Now", "When I Close It", "Cancel"]);
+  await dialog.getByRole("button", { name: "When I Close It" }).click();
+  await expect(page.getByText("Version 9.9.9 takes over when you close Help").first()).toBeVisible();
+  await expect(update).toHaveCount(0);
+  expect(await asked()).toEqual([["update_install", { later: true, page: "help-planner:day/2027-01-08" }]]);
+  // Right away, it comes back to the same page.
+  await offer([]);
+  await dialog.getByRole("button", { name: "Restart Now" }).click();
+  await expect.poll(asked).toHaveLength(2);
+  expect((await asked())[1]).toEqual(["update_install", { later: false, page: "help-planner:day/2027-01-08" }]);
+  // A release without notes never gets out.
+  const notes = JSON.parse(readFileSync("notes.json", "utf8")) as Record<string, string[]>, { version } = JSON.parse(readFileSync("package.json", "utf8"));
+  expect(notes[version]?.length, `notes.json says what is new in ${version}`).toBeGreaterThan(0);
 });

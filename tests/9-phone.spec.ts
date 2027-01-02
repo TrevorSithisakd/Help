@@ -155,7 +155,7 @@ test("M6 Press and hold opens a card's menu, and a tap can add an event", async 
 test("M8 The Update button never covers the title", async ({ browser }) => {
   // The narrowest phone, the longest names and the largest text.
   const page = await open(browser, "#/today", { viewport: { width: 360, height: 780 } });
-  await page.evaluate(() => window.help.setUi({ update: "9.9.9", updating: true }));
+  await page.evaluate(() => window.help.setUi({ update: { version: "9.9.9", notes: [], swaps: false }, updating: true }));
   for (const [width, size] of [[360, "default"], [360, "larger"], [412, "default"]] as const) {
     await page.setViewportSize({ width, height: 780 });
     await page.evaluate((s) => window.help.store.save([{ tbl: "settings", id: "me", set: { textSize: s } }]), size);
@@ -180,7 +180,7 @@ test("M7 The phone downloads an update and hands it to Android", async ({ browse
     w.given = [];
     w.Phone = { install: (path: string) => (w.given as string[]).push(path) };
     w.__TAURI_INTERNALS__ = { invoke: () => new Promise((ok, no) => Object.assign(w, { ok, no })) };
-    w.help.setUi({ update: "9.9.9" });
+    w.help.setUi({ update: { version: "9.9.9", notes: ["Choose a date for each milestone."], swaps: false } });
   });
   const press = async () => {
     await page.getByRole("button", { name: "Update", exact: true }).tap();

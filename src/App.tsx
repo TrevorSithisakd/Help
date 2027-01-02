@@ -62,6 +62,7 @@ export function Dialog() {
           next.focus();
         }}>
         <h2 id="ask" className="t-title3">{ask.title}</h2>
+        {ask.list && ask.list.length > 0 && <ul className="news" tabIndex={0} aria-label="What’s new">{ask.list.map((l, k) => <li key={k}>{l}</li>)}</ul>}
         <p>{ask.text}</p>
         {ask.choices.map((c) => <button key={c.label} type="button" className={`btn${c.danger ? " danger" : ""}`} onClick={c.pick}>{c.label}</button>)}
         <button type="button" className="btn" onClick={close}>Cancel</button>

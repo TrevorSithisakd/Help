@@ -31,12 +31,31 @@ jobs:
           name: Help-windows-installer
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      # The bare program, which installed copies put in their own place.
+      - uses: actions/upload-artifact@v4
+        with: { name: Help-windows-app, path: src-tauri/target/release/help.exe, if-no-files-found: error }
+  # The same app that thinks it is old. It tries this release's way of updating before anyone depends on it.
+  twin:
+    if: github.ref_name != 'phone'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - shell: bash
+        run: echo '{"version":"0.0.1"}' > twin.json && npx tauri build --config twin.json
+      - uses: actions/upload-artifact@v4
+        with: { name: Help-twin, path: src-tauri/target/release/bundle/nsis/*.exe, if-no-files-found: error }
   android:
     uses: ./.github/workflows/android.yml
     secrets: inherit
   # The phone branch is only tried out, never released.
   release:
-    needs: [build, android]
+    needs: [build, android, twin]
     if: github.ref_name != 'phone'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -51,6 +70,8 @@ jobs:
         with: { name: Help-windows-installer }
       - uses: actions/download-artifact@v4
         with: { name: Help-android }
+      - uses: actions/download-artifact@v4
+        with: { name: Help-windows-app }
       # A new version number becomes a release. Installed copies of the app find it there.
       - id: release
         shell: bash
@@ -62,12 +83,18 @@ jobs:
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released"; exit 0; fi
           previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
-          file="Help_${version}_x64-setup.exe"; phone="Help_${version}_android.apk"
-          mv Help_android.apk "$phone"
+          file="Help_${version}_x64-setup.exe"; phone="Help_${version}_android.apk"; app="Help_${version}_x64.exe"
+          mv Help_android.apk "$phone"; mv help.exe "$app"
           sum=$(sha256sum "$file" | cut -d' ' -f1)
           phonesum=$(sha256sum "$phone" | cut -d' ' -f1)
-          printf '{"version":"%s","sha256":"%s","android":%s,"android_sha256":"%s"}\n' "$version" "$sum" "${KEYED:-false}" "$phonesum" > latest.json
-          gh release create "v$version" "$file" "$phone" latest.json --target "$GITHUB_SHA" --latest --title "Help $version" --notes "On Windows, download the file ending in setup.exe. On an Android phone, download the file ending in android.apk. Installed copies tell you about updates."
+          appsum=$(sha256sum "$app" | cut -d' ' -f1)
+          # notes.json says what is new in each version. The app shows it beside the Update button, and the release page lists it.
+          VERSION="$version" SUM="$sum" APPSUM="$appsum" PHONESUM="$phonesum" node -e '
+            const { VERSION: version, SUM: sha256, APPSUM: app_sha256, PHONESUM: android_sha256, KEYED } = process.env, notes = require("./notes.json"), fs = require("fs");
+            if (!notes[version]?.length) throw new Error(`notes.json says nothing about ${version}`);
+            fs.writeFileSync("latest.json", JSON.stringify({ version, sha256, app_sha256, android: KEYED === "true", android_sha256, notes }));
+            fs.writeFileSync("notes.md", `${notes[version].map((n) => `- ${n}`).join("\n")}\n\nOn Windows, download the file ending in setup.exe. On an Android phone, download the file ending in android.apk. Installed copies tell you about updates.\n`);'
+          gh release create "v$version" "$file" "$app" "$phone" latest.json --target "$GITHUB_SHA" --latest --title "Help $version" --notes-file notes.md
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
   # Updates the previous release to this one from inside the app. If that fails, the release is withdrawn from updates.
@@ -91,6 +118,29 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: update-screens, path: "update-*.png", if-no-files-found: ignore }
+      - if: failure()
+        shell: bash
+        run: gh release edit "v$VERSION" --prerelease
+  # The twin updates to this release by itself, without an installer. If that fails, the release is withdrawn too.
+  swap:
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Help-twin, path: twin }
+      - shell: powershell
+        run: ./tests/swap-on-windows.ps1 (Get-ChildItem twin/*.exe).FullName $env:VERSION
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: swap-screens, path: "update-*.png", if-no-files-found: ignore }
       - if: failure()
         shell: bash
         run: gh release edit "v$VERSION" --prerelease
