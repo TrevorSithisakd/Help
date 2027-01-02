@@ -7,12 +7,12 @@ import { GOALS, ITEMS } from "./sample.ts";
 
 const APP = "planner.help.phone", WIRE = "src-tauri/target/debug/examples/wire", AT = "127.0.0.1:47950";
 const run = (a) => execFileSync("adb", a, { maxBuffer: 1e8 });
-/** The emulator sometimes drops its connection for a second. A command that never reached it is sent again. */
+/** The emulator sometimes drops its connection for a few seconds. A command that never reached it is sent again. */
 const adb = (...a) => {
-  try { return run(a); } catch (e) {
-    if (!/device offline|no devices/.test(String(e.stderr))) throw e;
+  for (let k = 0; ; k++) try { return run(a); } catch (e) {
+    if (k === 8 || !/device offline|no devices/.test(String(e.stderr))) throw e;
     run(["wait-for-device"]);
-    return run(a);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
   }
 };
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
