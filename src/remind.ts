@@ -39,6 +39,40 @@ function hush(at: string, until: string, i: Item, now: string): string {
 }
 /** The same order on every device, whatever order things were loaded in. */
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** How much of a day fits: lines on the screen, how many letters go on one, and letters in all. Discord cuts a message at 2,000. */
+type Room = { lines: number; wide: number; letters: number };
+const ROOM: Record<"phone" | "pc" | "discord", Room> = {
+  phone: { lines: Infinity, wide: 42, letters: 1200 },
+  pc: { lines: Infinity, wide: 46, letters: 1200 },
+  discord: { lines: Infinity, wide: 80, letters: 1700 },
+};
+const WEIGHT = { high: 0, normal: 1, low: 2 };
+/**
+ * Everything on a day, in the order it comes: a line for each time, and what has no time together in one, since a notification has little height.
+ * When it doesn't all fit, the most important stays, and among equals the earliest.
+ */
+function wholeDay(all: { item: Item; start: number | null }[], late: number, { lines, wide, letters }: Room) {
+  const text = (keep: Set<unknown>) => {
+    const mine = all.filter((o) => keep.has(o)), any = mine.filter((o) => o.start === null);
+    // One very long title doesn't push out the rest.
+    const name = (o: (typeof all)[number]) => { const t = titleOf(o.item); return t.length > 120 ? `${t.slice(0, 119)}…` : t; };
+    const out = mine.filter((o) => o.start !== null).map((o) => `${time(o.start!)}: ${name(o)}`);
+    if (any.length) out.push(`Any time: ${any.map(name).join(", ")}`);
+    if (mine.length < all.length) out.push(`And ${all.length - mine.length} more`);
+    if (late) out.push(`${late} overdue`);
+    return out;
+  };
+  const fits = (t: string[]) => t.join("\n").length <= letters && t.reduce((n, l) => n + Math.ceil(l.length / wide), 0) <= lines;
+  const keep = new Set<unknown>();
+  for (const o of all.map((o, k) => ({ o, k })).sort((a, b) => WEIGHT[a.o.item.importance ?? "normal"] - WEIGHT[b.o.item.importance ?? "normal"] || a.k - b.k).map((x) => x.o)) {
+    keep.add(o);
+    if (!fits(text(keep))) {
+      keep.delete(o);
+      break;
+    }
+  }
+  return text(keep);
+}
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
@@ -59,9 +93,7 @@ export function plan(discord = false): Reminder[] {
     for (let day = from; day <= to; day = addDays(day, 1)) {
       const mine = (byDay.get(day) ?? []).sort((a, b) => (a.start ?? DAY) - (b.start ?? DAY) || a.item.rank - b.item.rank || order(a.item.id, b.item.id));
       const tasks = mine.filter((o) => o.item.kind === "task").length, events = mine.length - tasks, late = open.filter((d) => d < day).length;
-      const lines = mine.map((o) => `${o.start === null ? "Any time" : time(o.start)}: ${titleOf(o.item)}`);
-      const shown = lines.length > 6 ? [...lines.slice(0, 5), `And ${lines.length - 5} more`] : lines;
-      if (late) shown.push(`${late} overdue`);
+      const shown = wholeDay(mine, late, ROOM[discord ? "discord" : phone ? "phone" : "pc"]);
       out.push({
         id: `morning@${day}`, at: moment(day, s.morning), until: moment(day, Math.min(DAY - 1, s.morning + 600)),
         title: `${dayName(day)}: ${[tasks && count(tasks, "task"), events && count(events, "event")].filter(Boolean).join(" and ") || "nothing planned"}`,

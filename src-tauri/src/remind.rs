@@ -113,9 +113,19 @@ fn xml(r: &Reminder) -> String {
         let done = if r.task { button("Done", "done", a) } else { String::new() };
         format!("<actions>{done}{}</actions>", button("Snooze 10 min", "snooze", a))
     });
+    // Windows cuts ordinary text after four lines, and refuses a whole notification over 5 KB. Text in a group can be as long as it needs.
+    let mut lines: Vec<String> = r.body.lines().map(clean).collect();
+    while lines.len() > 1 && lines.iter().map(|l| l.len() + 1).sum::<usize>() > 4200 {
+        lines.pop();
+    }
+    let body = if lines.len() > 3 || r.body.chars().count() > 120 {
+        format!(r#"<group><subgroup><text hint-style="body" hint-wrap="true">{}</text></subgroup></group>"#, lines.join("\n"))
+    } else {
+        format!("<text>{}</text>", lines.join("\n"))
+    };
     format!(
-        r#"<toast activationType="protocol" launch="{SCHEME}{}"><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual>{buttons}</toast>"#,
-        clean(page), clean(&r.title), clean(&r.body)
+        r#"<toast activationType="protocol" launch="{SCHEME}{}"><visual><binding template="ToastGeneric"><text>{}</text>{body}</binding></visual>{buttons}</toast>"#,
+        clean(page), clean(&r.title)
     )
 }
 
@@ -221,6 +231,15 @@ mod tests {
     fn titles_cannot_break_the_notification() {
         let x = xml(&Reminder { at: 0, until: 0, title: "a <b> & \"c\"\u{7}".into(), body: "1\n2".into(), go: "#/settings".into(), about: None, task: false });
         assert!(x.contains("<text>a &lt;b&gt; &amp; &quot;c&quot;</text><text>1\n2</text>") && x.contains(r#"launch="help-planner:settings""#));
+    }
+    #[test]
+    fn a_long_summary_is_shown_whole() {
+        let body = (1..=20).map(|k| format!("{k} am: Task & {k}")).collect::<Vec<_>>().join("\n");
+        let x = xml(&Reminder { at: 0, until: 0, title: "Thursday".into(), body, go: "#/today".into(), about: None, task: false });
+        assert!(x.contains("<text>Thursday</text><group><subgroup><text ") && x.contains("\n20 am: Task &amp; 20</text></subgroup></group></binding>"));
+        let long = (0..90).map(|_| "&".repeat(50)).collect::<Vec<_>>().join("\n");
+        let x = xml(&Reminder { at: 0, until: 0, title: "Thursday: 24 tasks".into(), body: long, go: "#/day/2027-01-06".into(), about: None, task: false });
+        assert!(x.len() < 5000 && x.contains("</group>"));
     }
     #[test]
     fn buttons_come_with_an_item() {
