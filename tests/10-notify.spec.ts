@@ -32,6 +32,30 @@ test("N1 The morning summary lists each day", async ({ context }) => {
   expect(await plan(page, "morning@")).toEqual([]);
 });
 
+test("N9 The morning summary holds a whole busy day", async ({ context }) => {
+  const page = await start(context);
+  await seed(page, [
+    ...Array.from({ length: 11 }, (_, k) => ({ id: `t${k}`, title: `Task ${k + 1}`, date: "2027-01-07", start: 540 + k * 60 })),
+    ...["Buy stamps", "Return parcel", "Book dentist"].map((title, k) => ({ id: `a${k}`, title, date: "2027-01-07" })),
+    ...Array.from({ length: 60 }, (_, k) => ({ id: `m${k}`, title: `${"Something long to do ".repeat(k ? 2 : 12)}${k}`, date: "2027-01-08", start: 300 + k * 15, importance: k === 56 || k === 59 ? "high" as const : k === 1 ? "low" as const : null })),
+  ]);
+  const [thursday, friday] = await plan(page, "morning@");
+  expect(thursday.title).toBe("Thursday: 14 tasks");
+  expect(thursday.body.split("\n")).toEqual([...Array.from({ length: 11 }, (_, k) => `${k < 3 ? `${k + 9} am` : `${k === 3 ? 12 : k - 3} pm`}: Task ${k + 1}`), "Any time: Buy stamps, Return parcel, Book dentist"]);
+  // Far more than a notification can hold. The most important stay, in the order of the day, and it says how much is left out.
+  const lines = friday.body.split("\n");
+  expect(friday.body.length).toBeLessThan(1210);
+  expect(lines[0]).toMatch(/^5 am: .{119}…$/);
+  expect(lines.at(-4)).toMatch(/^7 pm: .* 56$/);
+  expect(lines.at(-3)).toMatch(/^7:45 pm: .* 59$/);
+  expect(lines.at(-2)).toBe(`And ${60 - (lines.length - 2)} more`);
+  expect(lines.at(-1)).toBe("14 overdue");
+  expect(friday.body).not.toMatch(/ 1$/m);
+  // Discord has more room.
+  const there = await page.evaluate(() => window.help.plan(true).find((r) => r.id === "morning@2027-01-08")!.body);
+  expect(there.length).toBeGreaterThan(friday.body.length + 300);
+});
+
 test("N2 Reminders follow importance, or the item's own times", async ({ context }) => {
   const page = await start(context);
   await seed(page, [
