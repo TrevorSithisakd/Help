@@ -1,4 +1,7 @@
 {
+  "0.12.2": [
+    "Help has a new icon: a compass."
+  ],
   "0.12.1": [
     "The morning summary lists your whole day. When that is too much for one notification, the most important tasks stay and the last line counts the rest."
   ],
