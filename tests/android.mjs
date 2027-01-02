@@ -197,8 +197,27 @@ try {
   check("the app before comes back", await behind(), front());
   check("the shared page is a task with its link", (await titles()) === "Shared page,https://example.com/a", await titles());
   const tile = `${APP}/planner.help.phone.AddTile`;
-  adb("shell", "cmd", "statusbar", "add-tile", tile);
+  // As a person does it: the button in Settings, then Android's own question.
+  const tiles = () => adb("shell", "settings", "get", "secure", "sysui_qs_tiles").toString().trim();
+  adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+  await phone.evaluate(() => void (location.hash = "#/settings"));
+  await phone.getByRole("button", { name: "Add the Button" }).click();
+  await wait(1500);
+  shot("ask-tile");
+  check("Android asks about the button", await until(() => { const p = find("Add tile"); return p && (tap(p), true); }), front());
+  check("the button is there, after the others", await until(() => tiles().endsWith(`custom(${tile})`) || tiles().endsWith("custom(planner.help.phone/.AddTile)")), tiles());
+  check("Settings says that it was added", await until(() => phone.getByText("Added", { exact: true }).isVisible()));
+  console.log("Tiles:", tiles());
+  shot("added-tile");
+  adb("shell", "cmd", "statusbar", "expand-settings");
   await wait(2000);
+  for (let k = 0; k < 4 && !find("Add a Task"); k++) { adb("shell", "input", "swipe", "900", "700", "150", "700", "200"); await wait(1200); }
+  check("it shows in Quick Settings", !!find("Add a Task"));
+  shot("tile");
+  adb("shell", "cmd", "statusbar", "collapse");
+  await phone.evaluate(() => void (location.hash = "#/today"));
+  adb("shell", "am", "start", "-n", "com.android.settings/.Settings");
+  await until(() => front().includes("settings"));
   adb("shell", "cmd", "statusbar", "click-tile", tile);
   check("the button in Quick Settings opens it too", await until(async () => front().includes(APP) && (await words.isVisible()) && (await words.inputValue()) === "", 20_000), front());
   await words.fill("From the button");
@@ -308,7 +327,7 @@ try {
 }
 // Small copies go into the log, where they can be read without downloading anything.
 const small = await (await chromium.launch()).newPage({ viewport: { width: 412, height: 915 } });
-for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "shared", "anywhere", "save", "allow", "updated", "failed"]) try {
+for (const f of ["release", "code", "settle", "today", "calendar", "settings", "notifications", "opened", "shared", "ask-tile", "added-tile", "tile", "anywhere", "save", "allow", "updated", "failed"]) try {
   await small.setContent(`<body style="margin:0"><img style="width:412px" src="data:image/png;base64,${readFileSync(`android-screens/${f}.png`).toString("base64")}">`);
   console.log(`PICTURE ${f} ${(await small.screenshot({ type: "jpeg", quality: 55 })).toString("base64")}`);
 } catch {}

@@ -130,6 +130,7 @@ class MainActivity : TauriActivity() {
         moveTaskToBack(true)
       }
       @JavascriptInterface fun canTile() = AddFrom.canAsk
+      @JavascriptInterface fun hasTile() = AddFrom.has(applicationContext)
       @JavascriptInterface fun addTile() = runOnUiThread { AddFrom.ask(this@MainActivity) }
       /** Dark text on a light page, and the other way round, also when the app's theme differs from the phone's. */
       @JavascriptInterface fun light(on: Boolean) = runOnUiThread {

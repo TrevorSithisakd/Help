@@ -26,17 +26,36 @@ object AddFrom {
     }
   }
 
+  private fun saved(c: Context) = c.getSharedPreferences("add", Context.MODE_PRIVATE)
+  /** Android never says whether the button is there, so this remembers what it last heard about it. */
+  fun has(c: Context) = saved(c).getBoolean("tile", false)
+  fun heard(c: Context, there: Boolean) {
+    saved(c).edit().putBoolean("tile", there).apply()
+    MainActivity.open?.tell("phone-tile")
+  }
+
   /** Android asks the person itself. Older phones have only their own way to add one: editing Quick Settings. */
   val canAsk get() = Build.VERSION.SDK_INT >= 33
   fun ask(c: Context) {
     if (!canAsk) return
-    c.getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(c, AddTile::class.java), "Add a Task", Icon.createWithResource(c, R.drawable.ic_add), c.mainExecutor) {}
+    c.getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(c, AddTile::class.java), "Add a Task", Icon.createWithResource(c, R.drawable.ic_add), c.mainExecutor) {
+      when (it) {
+        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED, StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> heard(c, true)
+        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> heard(c, false)
+        else -> MainActivity.open?.tell("phone-tile-failed")
+      }
+    }
   }
 }
 
 /** The button in Quick Settings. A locked phone asks to be unlocked first, because the planner is private. */
 class AddTile : TileService() {
+  override fun onTileAdded() = AddFrom.heard(this, true)
+  override fun onTileRemoved() = AddFrom.heard(this, false)
+
   override fun onStartListening() {
+    // Only a button that is there gets this, so it also finds one that was added before this was kept.
+    if (!AddFrom.has(this)) AddFrom.heard(this, true)
     qsTile?.apply { state = Tile.STATE_INACTIVE; updateTile() }
   }
 

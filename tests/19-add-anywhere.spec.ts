@@ -134,11 +134,11 @@ test("X2 The shortcut is chosen in Settings, and closing the window only hides i
 test("X3 On the phone, a shared link becomes a task, and the app before comes back", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140.0.0.0 Mobile Safari/537.36", timezoneId: "Australia/Sydney", locale: "en-AU" });
   const page = await sample(context, "#/today");
-  type Phone = { give: object | null; left: string[] };
+  type Phone = { give: object | null; left: string[]; tile?: boolean };
   await page.evaluate(() => {
     const w = window as never as Phone & Record<string, unknown>;
     w.left = [];
-    w.Phone = { top: () => 0, bottom: () => 0, light: () => {}, canTile: () => true, addTile: () => w.left.push("tile"), leave: (s: string) => w.left.push(s), shared: () => (w.give ? JSON.stringify(w.give) : "") };
+    w.Phone = { top: () => 0, bottom: () => 0, light: () => {}, canTile: () => true, hasTile: () => !!w.tile, addTile: () => void w.left.push("tile"), leave: (s: string) => w.left.push(s), shared: () => (w.give ? JSON.stringify(w.give) : "") };
     return window.help.startReminders({ set: () => {}, allowed: () => true, ask: () => {}, opened: (go) => void (w.press = go) });
   });
   const open = (give: object | null) => page.evaluate((g) => { const w = window as never as Phone & { press(h: string): void }; w.give = g; w.press("#/add"); }, give);
@@ -173,4 +173,16 @@ test("X3 On the phone, a shared link becomes a task, and the app before comes ba
   await page.evaluate(() => void (location.hash = "#/settings"));
   await page.getByRole("button", { name: "Add the Button" }).tap();
   expect((await left()).at(-1)).toBe("tile");
+  // Settings says so once Android has added it, and again when it was taken away.
+  const row = page.getByRole("region", { name: "Add from anywhere" });
+  const heard = (there: boolean) => page.evaluate((t) => { (window as never as { tile: boolean }).tile = t; dispatchEvent(new Event("phone-tile")); }, there);
+  await expect(row.getByText("Added", { exact: true })).toHaveCount(0);
+  await heard(true);
+  await expect(row.getByText("Added", { exact: true })).toBeVisible();
+  await expect(row.getByRole("status")).toContainText("last page");
+  await row.scrollIntoViewIfNeeded();
+  await row.screenshot({ path: "test-results/tile.png" });
+  expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await heard(false);
+  await expect(row.getByRole("button", { name: "Add the Button" })).toBeVisible();
 });
