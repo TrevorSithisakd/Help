@@ -22,8 +22,8 @@ export function DateField({ id, value, min, onChange }: { id: string; value: str
   );
 }
 
-export function Month({ value, min, enter, pick }: { value: string; min?: string; enter: boolean; pick: (d: string) => void }) {
-  const [at, setAt] = useState(isDate(value) ? value : today());
+export function Month({ value, min, at: from, enter, pick }: { value: string; min?: string; /** Where to open without a value */ at?: string | null; enter: boolean; pick: (d: string) => void }) {
+  const [at, setAt] = useState(isDate(value) ? value : (from ?? today()));
   const [keys, setKeys] = useState(enter);
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => void (isDate(value) && setAt(value)), [value]);

@@ -621,3 +621,39 @@ test("A16 Every other day, picked or typed", async ({ context }) => {
   page = await restart(page, "", "2027-01-11T12:00:00+11:00");
   expect((await items(page)).filter((i) => i.title === "Water plants").map((i) => i.date).sort()).toEqual(["2027-01-06", "2027-01-08", "2027-01-10"]);
 });
+
+test("A17 A milestone gets a day of its own", async ({ context }) => {
+  const page = await sample(context, "#/gps/app/2");
+  const list = async () => Object.fromEntries((await page.evaluate(() => window.help.store.goals.get("app")!.milestones)).map((m) => [m.id, [m.week, m.date ?? null]]));
+  const when = (name: string) => page.getByRole("button", { name: `choose a date for ${name}` }), calendar = page.getByRole("dialog", { name: "Calendar" });
+  // One with only a week opens on that week. Any month can be reached.
+  await expect(when("First version online")).toContainText("Week of 18 Jan");
+  await when("First version online").click();
+  await expect(calendar.getByText("January 2027")).toBeVisible();
+  await page.screenshot({ path: "test-results/milestone-date.png" });
+  await calendar.getByRole("button", { name: "Next month" }).click();
+  await calendar.getByRole("button", { name: "Friday 12 February" }).click();
+  await expect(calendar).toHaveCount(0);
+  await expect(when("First version online")).toContainText("Fri 12 Feb");
+  expect((await list()).m2).toEqual(["2027-02-08", "2027-02-12"]);
+  await page.keyboard.press("Control+z");
+  expect((await list()).m2).toEqual(["2027-01-18", null]);
+  // The keyboard alone is enough, and the goal page has the same.
+  await goTo(page, "#/goal/app");
+  await when("README finished").focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(when("README finished")).toBeFocused();
+  await expect(when("README finished")).toContainText(/Late, yesterday/);
+  expect((await list()).m1).toEqual(["2027-01-04", "2027-01-05"]);
+  await expect(page.locator(".sidebar")).toContainText("Behind");
+  await page.screenshot({ path: "test-results/milestone-late.png" });
+  // A new one follows the last, and typing its name still works.
+  await page.getByRole("button", { name: "Add Milestone" }).click();
+  await page.keyboard.type("Ten people use it");
+  await expect(when("Ten people use it")).toContainText("Week of 25 Jan");
+  // Another device on an older version moves only the week, and then the old day no longer counts.
+  await page.evaluate(() => { const s = window.help.store, g = s.goals.get("app")!; s.save([{ tbl: "goals", id: "app", set: { milestones: g.milestones.map((m) => (m.id === "m1" ? { ...m, week: "2027-01-11" } : m)) } }]); });
+  await expect(when("README finished")).toContainText("Next week");
+});

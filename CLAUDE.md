@@ -55,7 +55,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 
 ## Goal signals
 
-- `goalSignal` in `src/planner/signal.ts` decides what an active goal says under its bar: "Behind" when a milestone from an earlier week isn't done, or "Nothing planned" when this week holds no task or event for it. The time left is added to those, and stands alone in the last 30 days. A goal that is fine says nothing. `tests/15-signals.spec.ts` covers it.
+- `goalSignal` in `src/planner/signal.ts` decides what an active goal says under its bar: "Behind" when a milestone's day or week has passed and it isn't done, or "Nothing planned" when this week holds no task or event for it. The time left is added to those, and stands alone in the last 30 days. A goal that is fine says nothing. `tests/15-signals.spec.ts` covers it.
 
 ## If-then plan
 
@@ -64,6 +64,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 ## GPS and check-ins
 
 - `src/planner/gps.ts` holds the ten steps of a goal's card: what each one asks, when it counts as filled in, and what to say while it's empty. `src/components/Gps.tsx` shows the card on the goal page and the page that goes through it. Most steps are fields the goal had already. The new ones are `keep`, `small`, `works`, `doIt`, `checker` and `checkWhen`.
+- A milestone always has the Monday of its `week`, and a `date` once a day was chosen. Read the day with `dayOf`, because an older version moves only the week.
 - Answers live in the `answers` table, one record for each question. The id says what it answers (`day/2027-01-06/win`), so two devices never end up with two. Anything asked again gets a new date, except the Life Compass, which is one lasting record with no date.
 - `src/planner/checkins.ts` decides which check-in is due (`dueNow`), which week a Weekly Reset closes, and what to offer as the one thing. Before 4 am it is still the day before.
 - A move is an ordinary task that the Weekly Reset picked. It is kept under the week it is for. On its day it is the Daily Check-In's first question.

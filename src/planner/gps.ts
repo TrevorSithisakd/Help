@@ -1,7 +1,7 @@
-import type { Goal } from "../data/types";
+import type { Goal, Milestone } from "../data/types";
 import { store } from "../data/store";
 import { goalWeek } from "../data/actions";
-import { dayWord, shortDate, today } from "./dates";
+import { dayWord, shortDate, today, weekOf } from "./dates";
 import { titleOf } from "../components/bits";
 
 /** Under this, either number means the plan has to change. */
@@ -11,6 +11,13 @@ export type Part = "Goal" | "Plan" | "System";
 /** What is coming up for a goal: every open task or event with a day that hasn't passed, and anything that repeats. */
 export const booked = (id: string) =>
   [...store.items.values()].filter((i) => i.goal === id && !i.deleted && i.date && ((!i.done && i.date >= today()) || (i.repeat && !i.next && (!i.until || i.until >= today())))).sort((a, b) => (a.date! === b.date! ? (a.start ?? 1440) - (b.start ?? 1440) : a.date! < b.date! ? -1 : 1));
+/** The day a milestone is for. One that an older version moved to another week has only that week left. */
+export const dayOf = (m: Milestone) => (m.date && weekOf(m.date) === m.week ? m.date : null);
+/** In order: by day, and by the start of the week without one. */
+export const inOrder = (list: Milestone[]) => [...list].sort((a, b) => (dayOf(a) ?? a.week ?? "9999").localeCompare(dayOf(b) ?? b.week ?? "9999"));
+/** A day is late once it has passed, and a week once it is over. */
+export const isLate = (m: Milestone) => !m.done && !!m.week && (dayOf(m) ? dayOf(m)! < today() : m.week < weekOf(today()));
+
 const moves = (g: Goal) => g.milestones.filter((m) => m.title.trim());
 type Step = { id: StepId; part: Part; /** On the card */ name: string; ask: string; /** What is wrong while it is empty */ empty: (g: Goal) => string; /** What the card says. Nothing while the step still needs something */ says: (g: Goal) => string };
 /** Goal, Plan, System: the ten steps every goal goes through. Based on Ali Abdaal's GPS method. */

@@ -1,6 +1,7 @@
 import { store } from "../data/store";
 import type { Goal } from "../data/types";
 import { addDays, daysBetween, today, weekOf } from "./dates";
+import { isLate } from "./gps";
 import { nextDate } from "./repeat";
 import { occurrences } from "./select";
 
@@ -11,8 +12,8 @@ export const left = (d: string) => {
 /** With nothing wrong, the time left is only worth saying near the end. */
 const SOON = 30;
 
-/** A goal is behind when a milestone from an earlier week isn't done. */
-export const isBehind = (g: Goal) => g.milestones.some((m) => !m.done && m.week && m.week < weekOf(today()));
+/** A goal is behind when a milestone's day or week has passed and it isn't done. */
+export const isBehind = (g: Goal) => g.milestones.some(isLate);
 /** Whether this week holds anything for the goal. Days already gone by count, and so does a repeating task that hasn't come up yet. */
 function planned(id: string) {
   const mon = weekOf(today()), sun = addDays(mon, 6);

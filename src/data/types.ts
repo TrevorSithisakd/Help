@@ -4,7 +4,7 @@ export type Energy = "low" | "medium" | "high";
 export type Importance = "low" | "normal" | "high";
 export type Subtask = { id: string; title: string; done: boolean };
 export type Link = { id: string; url: string; title: string };
-export type Milestone = { id: string; title: string; /** Monday of its week */ week: string | null; done: boolean };
+export type Milestone = { id: string; title: string; /** Monday of its week */ week: string | null; /** The day itself, once one was chosen. Read it with `dayOf` */ date?: string | null; done: boolean };
 
 /** A task or an event. Dates are local "YYYY-MM-DD" and times are minutes after midnight, so 9 am stays 9 am across clock changes. */
 export type Item = {

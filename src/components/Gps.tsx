@@ -1,39 +1,51 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { addItem, editGoal, goalWeek, moveItem } from "../data/actions";
 import { newId, store, useStore } from "../data/store";
 import type { Goal, Item, Milestone } from "../data/types";
 import { said } from "../planner/checkins";
-import { addDays, brief, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
-import { booked, GPS, PARTS, stepsDone, SURE, type StepId } from "../planner/gps";
+import { addDays, brief, dayWord, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
+import { booked, dayOf, GPS, inOrder, isLate, PARTS, stepsDone, SURE, type StepId } from "../planner/gps";
 import { go, href, swap } from "../router";
-import { Bar, Choice, DraftArea, DraftInput, goalName, Icon, titleOf } from "./bits";
-import { DateField, TimeField } from "./pickers";
+import { Bar, Choice, DraftArea, DraftInput, goalName, Icon, Pop, titleOf } from "./bits";
+import { DateField, Month, TimeField } from "./pickers";
 import { Steps } from "./Steps";
 
+/** When a milestone is due. Pressing it opens the calendar. */
+function When({ m, set }: { m: Milestone; set: (date: string) => void }) {
+  const [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null);
+  const wk = weekOf(today()), day = dayOf(m), late = isLate(m);
+  const says = day ? relativeDay(day) : !m.week ? "Choose a date" : m.week === wk ? "This week" : m.week === addDays(wk, 7) ? "Next week" : `Week of ${shortDate(m.week).slice(4)}`;
+  return (
+    <div className="anchor when">
+      <button ref={button} type="button" className={`t-callout ${late ? "late-week" : m.week === wk && !m.done ? "tag" : "dim"}`} title="Choose a date" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon n="calendar" size={13} /><span>{late ? `Late, ${day ? dayWord(day) : `w${says.slice(1)}`}` : says}<span className="sr">, choose a date for {m.title || "this milestone"}</span></span>
+      </button>
+      {open && <Pop close={() => setOpen(false)} label="Calendar" left><Month value={day ?? ""} at={m.week} enter pick={(d) => (set(d), setOpen(false), button.current?.focus())} /></Pop>}
+    </div>
+  );
+}
+
 export function Milestones({ g }: { g: Goal }) {
-  const id = g.id, wk = weekOf(today());
+  const id = g.id;
   const [focus, setFocus] = useState<string | null>(null);
   const fresh = () => store.goals.get(id)!.milestones;
   const setM = (m: string, p: Partial<Milestone>) => editGoal(id, { milestones: fresh().map((x) => (x.id === m ? { ...x, ...p } : x)) });
+  /** The next one starts a week after the last, on the same day if that one has a day. */
   const addM = () => {
-    const m = newId();
-    const last = fresh().map((x) => x.week).filter(Boolean).sort().at(-1);
-    editGoal(id, { milestones: [...fresh(), { id: m, title: "", week: last ? addDays(last, 7) : wk, done: false }] });
+    const m = newId(), last = inOrder(fresh().filter((x) => x.week)).at(-1), day = last && dayOf(last);
+    editGoal(id, { milestones: [...fresh(), { id: m, title: "", week: last ? addDays(last.week!, 7) : weekOf(today()), ...(day ? { date: addDays(day, 7) } : {}), done: false }] });
     setFocus(m);
   };
-  const weekLabel = (d: string) => (d === wk ? "This week" : d === addDays(wk, 7) ? "Next week" : `Week of ${shortDate(d).slice(4)}`);
   return (
     <>
         <ul>
-          {[...g.milestones].sort((a, b) => (a.week ?? "9999").localeCompare(b.week ?? "9999")).map((m) => (
+          {inOrder(g.milestones).map((m) => (
             <li key={m.id} className={`line link${m.done ? " is-done" : ""}`}>
               <input type="checkbox" className="check" checked={m.done} aria-label={`Complete ${m.title || "milestone"}`} onChange={() => setM(m.id, { done: !m.done })} />
               <span className="stack">
                 <DraftInput label="Milestone" value={m.title} placeholder="Milestone" autoFocus={focus === m.id} save={(title) => setM(m.id, { title })} onEnter={addM} onRemove={() => editGoal(id, { milestones: fresh().filter((x) => x.id !== m.id) })} />
-                <span className={`t-callout ${m.week === wk ? "tag" : !m.done && m.week && m.week < wk ? "late-week" : "dim"}`} style={{ padding: "0 0.25rem" }}>{!m.week ? "No week" : !m.done && m.week < wk ? `Late, w${weekLabel(m.week).slice(1)}` : weekLabel(m.week)}</span>
+                <When m={m} set={(date) => setM(m.id, { date, week: weekOf(date) })} />
               </span>
-              <button type="button" className="icon-btn" aria-label={`Move ${m.title || "milestone"} a week earlier`} title="A week earlier" onClick={() => setM(m.id, { week: addDays(m.week ?? wk, -7) })}><Icon n="left" size={14} /></button>
-              <button type="button" className="icon-btn" aria-label={`Move ${m.title || "milestone"} a week later`} title="A week later" onClick={() => setM(m.id, { week: addDays(m.week ?? wk, 7) })}><Icon n="right" size={14} /></button>
             </li>
           ))}
         </ul>
