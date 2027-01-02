@@ -4,6 +4,7 @@ import { addDays, addMonths, DAYS, daysInMonth, duration, isDate, MONTHS, pad, r
 export type Quick = Pick<Item, "title" | "date" | "start" | "goal" | "repeat"> & { mins: number | null };
 const dayAlt = DAYS.map((d) => `${d}|${d.slice(0, 3)}`).join("|") + "|tues|thur|thurs";
 const monAlt = MONTHS.map((m) => `${m}|${m.slice(0, 3)}`).join("|") + "|sept";
+const second = "(?:other|second|2nd|alternate)";
 const dayIdx = (s: string) => DAYS.findIndex((d) => d.toLowerCase().startsWith(s.toLowerCase().slice(0, 3)));
 const monIdx = (s: string) => MONTHS.findIndex((m) => m.toLowerCase().startsWith(s.toLowerCase().slice(0, 3)));
 
@@ -32,10 +33,10 @@ export function parseQuick(input: string, goals: Pick<Goal, "id" | "name">[], fr
     goal = g.id;
   });
   take(/\s(?:every ?day|daily)(?=\s)/i, () => void ((repeat = { freq: "day", every: 1 }), (date = from)));
-  take(new RegExp(`\\severy (${dayAlt})(?=\\s)`, "i"), (m) => void ((repeat = { freq: "week", every: 1 }), (date = upcoming(dayIdx(m[1])))));
-  take(/\s(?:every (?:(\d+) )?(day|week|month|year)s?|(weekly|monthly|yearly))(?=\s)/i, (m) => {
+  take(new RegExp(`\\severy (${second} )?(${dayAlt})(?=\\s)`, "i"), (m) => void ((repeat = { freq: "week", every: m[1] ? 2 : 1 }), (date = upcoming(dayIdx(m[2])))));
+  take(new RegExp(`\\s(?:every (?:(\\d+|${second}) )?(day|week|month|year)s?|(weekly|monthly|yearly))(?=\\s)`, "i"), (m) => {
     const word = m[2]?.toLowerCase() ?? { weekly: "week", monthly: "month", yearly: "year" }[m[3].toLowerCase()];
-    repeat = { freq: word as Repeat["freq"], every: Number(m[1] ?? 1) || 1 };
+    repeat = { freq: word as Repeat["freq"], every: !m[1] ? 1 : Number(m[1]) || (/^\d+$/.test(m[1]) ? 1 : 2) };
     date ??= from;
   });
   take(/\s(?:for )?(?:(\d+(?:\.\d+)?) ?(?:hours?|hrs?|h)(?: ?(\d+) ?(?:minutes?|mins?|m)?)?|(\d+) ?(?:minutes?|mins?|m))(?=[\s,])/i, (m) => {

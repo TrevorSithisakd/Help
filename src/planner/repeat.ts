@@ -33,5 +33,10 @@ export function comingTasks(all: Iterable<Item>, from: string, to: string) {
   return out;
 }
 
-export const repeatLabel = (r: Repeat | null) =>
-  !r ? "Never" : r.every === 1 ? { day: "Every day", week: "Every week", month: "Every month", year: "Every year" }[r.freq] : `Every ${r.every} ${r.freq}s`;
+const REPEATS: [string, string][] = [["", "Never"], ["day1", "Every day"], ["day2", "Every other day"], ["week1", "Every week"], ["week2", "Every 2 weeks"], ["month1", "Every month"], ["year1", "Every year"]];
+
+/** What the Repeat list shows as chosen: "day2" for every other day. */
+export const repeatKey = (r: Repeat | null) => (r ? `${r.freq}${r.every}` : "");
+/** What the Repeat list offers, and the present one if it was typed and isn't among them, such as every 3 days. */
+export const repeatOptions = (r: Repeat | null): [string, string][] =>
+  !r || REPEATS.some(([k]) => k === repeatKey(r)) ? REPEATS : [...REPEATS, [repeatKey(r), `Every ${r.every} ${r.freq}s`]];

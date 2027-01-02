@@ -146,7 +146,6 @@ export function GpsPage({ id, step }: { id: string; step: number }) {
           <GpsField g={g} step={s.id} />
         </section>
       ))}
-      <p className="t-callout dim">Based on Ali Abdaal’s GPS method: Goal, Plan, System.</p>
     </Steps>
   );
 }

@@ -4,6 +4,7 @@ import { newId, store, useStore } from "../data/store";
 import type { Energy, Freq, Importance, Item } from "../data/types";
 import { addDays, daysBetween, duration, shortDate, today, weekOf } from "../planner/dates";
 import { safeUrl, siteName } from "../planner/links";
+import { repeatKey, repeatOptions } from "../planner/repeat";
 import { bodyOf, NO_GOAL, partsOf } from "../planner/select";
 import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
@@ -14,7 +15,6 @@ import { DateField, EndField, LengthField, TimeField } from "../components/picke
 import { Notes } from "../components/Notes";
 import { openLink, phone } from "../desktop";
 
-const REPEATS: [string, string][] = [["", "Never"], ["day1", "Every day"], ["week1", "Every week"], ["week2", "Every 2 weeks"], ["month1", "Every month"], ["year1", "Every year"]];
 
 function GoalBox({ i, save }: { i: Item; save: (p: Partial<Item>) => void }) {
   const [open, setOpen] = useState(false);
@@ -212,7 +212,6 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
     if (task) repeatTask(i, set);
     else save(set, undefined, scope === "one" ? "later" : scope);
   };
-  const rep = i.repeat ? `${i.repeat.freq}${i.repeat.every}` : "";
   return (
     <main className="page">
       <article>
@@ -239,7 +238,7 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
                 <div className={i.start === null ? undefined : "beside-clear"}><label htmlFor={ids.until}>End time</label><EndField id={ids.until} start={i.start} mins={i.mins} onChange={(p) => save({ ...p, ...(p.start === undefined ? {} : { end: null, ...(i.date ? {} : { date: today() }) }) })} /></div>
               </>
             )}
-            {!inParts && <Choice label="Repeat" value={rep} onChange={setRepeat} options={REPEATS.some(([v]) => v === rep) ? REPEATS : [...REPEATS, [rep, `Every ${i.repeat!.every} ${i.repeat!.freq}s`]]} />}
+            {!inParts && <Choice label="Repeat" value={repeatKey(i.repeat)} onChange={setRepeat} options={repeatOptions(i.repeat)} />}
             {task && <Choice label="Energy" value={i.energy ?? ""} onChange={(v) => save({ energy: (v || null) as Energy | null })} options={[["", "Not set"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]} />}
             <Choice label="Importance" value={i.importance ?? "normal"} onChange={(v) => save({ importance: v as Importance })} options={IMPORTANCE} />
             <div><label htmlFor={ids.alerts}>Reminders</label><AlertsField id={ids.alerts} value={i.alerts} usual={usualFor(i, settings().alerts)} allDay={i.start === null} onChange={(alerts) => save({ alerts })} /></div>

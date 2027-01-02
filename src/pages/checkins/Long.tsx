@@ -96,7 +96,6 @@ export function LifeCheck({ step }: { step: number }) {
       {at === 3 && DREAMS.map(([k, t]) => <Ask key={k} q={`dream-${k}`} label={t} placeholder="One on each line" />)}
       {at === 4 && ODYSSEY.map(([k, t]) => <Ask key={k} q={`odyssey-${k}`} label={t} placeholder="In five years…" tall />)}
       {at === 5 && SKETCH.map(([k, t]) => <Ask key={k} q={`sketch-${k}`} label={t} />)}
-      <p className="t-callout dim">{at === 4 ? "The Odyssey Plan comes from “Designing Your Life” by Bill Burnett and Dave Evans." : "Based on Ali Abdaal’s Life Compass."}</p>
     </Steps>
   );
 }
