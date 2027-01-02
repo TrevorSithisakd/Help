@@ -46,8 +46,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
-      - shell: bash
-        run: echo '{"version":"0.0.1"}' > twin.json && npx tauri build --config twin.json
+      # Not in bash: its own perl can't build the lock for the planner file.
+      - run: |
+          [IO.File]::WriteAllText("$pwd/twin.json", '{"version":"0.0.1"}')
+          npx tauri build --config twin.json
       - uses: actions/upload-artifact@v4
         with: { name: Help-twin, path: src-tauri/target/release/bundle/nsis/*.exe, if-no-files-found: error }
   android:
