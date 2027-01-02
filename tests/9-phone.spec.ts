@@ -200,3 +200,14 @@ test("M7 The phone downloads an update and hands it to Android", async ({ browse
   await expect(page.getByText("The update wasn’t installed").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Update", exact: true })).toBeEnabled();
 });
+
+test("M9 A milestone's day is chosen on the phone too", async ({ browser }) => {
+  const page = await open(browser, "#/gps/app/2");
+  await page.getByRole("button", { name: "choose a date for First version online" }).tap();
+  const calendar = page.getByRole("dialog", { name: "Calendar" });
+  await expect(calendar.getByRole("button", { name: "Next Week" })).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(300); // until it has faded in
+  await page.screenshot({ path: "test-results/milestone-phone.png" });
+  await calendar.getByRole("button", { name: "Thursday 21 January" }).tap();
+  await expect(page.getByRole("button", { name: "choose a date for First version online" })).toContainText("Thu 21 Jan");
+});

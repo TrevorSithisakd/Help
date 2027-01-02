@@ -8,6 +8,7 @@ import { tidy } from "./link";
 import { answersTo, said, wins } from "./planner/checkins";
 import { COMPASS } from "./planner/compass";
 import { addDays, duration, today, time, weekOf } from "./planner/dates";
+import { dayOf } from "./planner/gps";
 import { partName } from "./planner/select";
 import { toast } from "./ui";
 
@@ -197,7 +198,7 @@ export function asMarkdown() {
     if (g.works != null || g.doIt != null) out.push(`How sure: ${g.works ?? "?"}% it works, ${g.doIt ?? "?"}% it gets done`);
     if (g.checker || g.checkWhen) out.push(`Checked by: ${[g.checker, g.checkWhen].filter(Boolean).join(", ")}`);
     out.push("");
-    for (const m of g.milestones) out.push(`- [${m.done ? "x" : " "}] Milestone: ${m.title}${m.week ? ` (week of ${m.week})` : ""}`);
+    for (const m of g.milestones) out.push(`- [${m.done ? "x" : " "}] Milestone: ${m.title}${dayOf(m) ? ` (${dayOf(m)})` : m.week ? ` (week of ${m.week})` : ""}`);
     live.filter((i) => i.goal === g.id).forEach(line);
     out.push("");
   }

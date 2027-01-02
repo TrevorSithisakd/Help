@@ -8,7 +8,7 @@ import { Steps } from "../../components/Steps";
 import { WinList } from "../../components/Wins";
 import { addMove, dropMove, finish, leadOf, lightOf, LIGHTS, movesOf, said, say, weekToClose, wins } from "../../planner/checkins";
 import { addDays, dayWord, duration, shortDate, today } from "../../planner/dates";
-import { firstEmpty, GPS, type StepId } from "../../planner/gps";
+import { dayOf, firstEmpty, GPS, inOrder, type StepId } from "../../planner/gps";
 import { dayLoad, occurrences } from "../../planner/select";
 import { back, href, swap } from "../../router";
 import { toast } from "../../ui";
@@ -50,11 +50,11 @@ function Next({ g, week }: { g: Goal; week: string }) {
   const moves = movesOf(week).filter((m) => m.goal === g.id), lead = leadOf(week) === g.id, from = week < today() ? today() : week;
   const taken = new Set(moves.map((m) => m.item.id)), until = addDays(week, 6);
   const could = [...store.items.values()].filter((i) => i.goal === g.id && i.kind === "task" && !i.deleted && !i.done && !i.repeat && !taken.has(i.id) && (!i.date || i.date <= until)).sort((a, b) => (a.date ?? "0").localeCompare(b.date ?? "0") || a.rank - b.rank).slice(0, 4);
-  const aim = g.milestones.filter((m) => !m.done && m.title).sort((a, b) => (a.week ?? "9").localeCompare(b.week ?? "9"))[0];
+  const aim = inOrder(g.milestones.filter((m) => !m.done && m.title))[0];
   return (
     <section className={`q g-${g.colour}`} aria-label={goalName(g.id)}>
       <div className="row"><span className="grow"><Head g={g} /></span><button type="button" className="btn" aria-pressed={lead} onClick={() => say("week", week, "lead", lead ? "" : g.id)}>{lead && <Icon n="check" size={13} />}{lead ? "Leads the Week" : "Let It Lead"}</button></div>
-      {aim && <p className="t-callout dim">Next milestone: {aim.title}{aim.week ? `, week of ${shortDate(aim.week).slice(4)}` : ""}</p>}
+      {aim && <p className="t-callout dim">Next milestone: {aim.title}{dayOf(aim) ? `, ${shortDate(dayOf(aim)!)}` : aim.week ? `, week of ${shortDate(aim.week).slice(4)}` : ""}</p>}
       {moves.length > 0 && <ul>{moves.map((m) => <Booked key={m.item.id} i={m.item} remove={() => dropMove(week, m)} />)}</ul>}
       {could.length > 0 && <div className="pills" role="group" aria-label="Pick one of its tasks">{could.map((i) => <button key={i.id} type="button" onClick={() => store.save([addMove(week, i, false), ...(!i.date || i.date < from ? [edit(i.id, { date: from })] : [])], { undo: "Picked" })}><Icon n="plus" size={12} />{titleOf(i)}</button>)}</div>}
       <AddBooked goal={g.id} day={from} label={`Next move for ${goalName(g.id)}`} placeholder={moves.length ? "Another one" : "The next thing that moves it forward"} added={(i) => store.save([addMove(week, i, true)], { undo: false })} />
