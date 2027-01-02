@@ -1,6 +1,6 @@
 # Working on this app
 
-A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI. A phone app for Android is built from the same code. The app uses the network for three things only: looking for updates on this repository's releases page, syncing with the paired phone on the same Wi-Fi, and, once the person turns it on, syncing locked changes through the app's own server.
+A local-first planner centred on goals. Build 1 is the calendar with its tasks, goals and card pages. It has no AI. A phone app for Android is built from the same code. The app uses the network for four things only: looking for updates on this repository's releases page, syncing with the paired phone on the same Wi-Fi, and, once the person turns each one on, syncing locked changes through the app's own server, and handing that server the coming reminders for Discord.
 
 ## Before you start
 
@@ -11,6 +11,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 
 - `docs/checks.md` is locked once the owner approves it. Never change, loosen or skip a check without the owner's yes.
 - Work on a branch. `main` only gets app code that passes every check.
+- `build-1` is the branch that releases. Once a release has passed all its jobs, push that same commit to `main` as the last step (the owner asked for this after every release). Nothing builds from `main`.
 - Take the first failing check, fix the app, and re-run only that check. When a group passes, re-run the earlier groups.
 - After five failed fixes on one check, stop and ask the owner.
 - This repository is public. Never commit a personal database, real tasks, names, documents or keys. Sample data only.
@@ -20,7 +21,7 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - There is no separate to-do page. The Day view lists that day's tasks, and tasks with no date sit under Unscheduled in the sidebar.
 - Add sits at the top of Unscheduled, not in the toolbar. A stand-in shows in the toolbar only while the sidebar is hidden.
 - Goals are dragged between Active, Later and Done on the All Goals page. A fourth active goal is refused.
-- Settings has User (name), Planning (daily limit), Check-Ins (times), Notifications, Add from Anywhere, Sync, Backup and Appearance (theme, text size). Accounts, Google Calendar and Discord come there later; do not show them before they work.
+- Settings has User (name), Planning (daily limit), Check-Ins (times), Notifications, Add from Anywhere, Sync, Backup and Appearance (theme, text size). Accounts and Google Calendar come there later; do not show them before they work.
 - Clicking the calendar starts a task and dragging starts an event, and the small card (`src/components/Draft.tsx`) switches between the two. Without a name it adds nothing.
 - A card is deleted without opening it by right-click (press and hold on the phone), or with Delete or Backspace while it has the focus (`src/components/CardMenu.tsx`).
 - Dates, times and choices use the app's own pop-ups (`src/components/pickers.tsx`, and `base-select` for lists), never the system's. Times and lengths can also be typed freely (`src/planner/typed.ts`).
@@ -46,6 +47,14 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - Quiet hours (`hush` in `src/remind.ts`, off to begin with) hold back ordinary reminders until they end, or bring them forward to when they begin if that is too late. High importance and reminders set on a card come on time.
 - Done and Snooze: a reminder's `ref` names its item and day, and `answer()` in `src/remind.ts` carries it out. Android settles Snooze itself and keeps Done until the planner has saved it (`Reminders.pressed`), and with the app closed it starts `Background` at once. On Windows the buttons are `help-planner:done/…` links. With the app closed they start it without a window (`src/quiet.ts`), and it closes again. The window is therefore hidden in `tauri.conf.json` and shown by `remind::show`.
 - `tests/10-notify.spec.ts` covers the list, `tests/notify-on-windows.ps1` and `tests/android.mjs` the real thing. Pushing to the `phone` branch tries both without releasing.
+
+## Discord
+
+- The owner chose this (2 January 2027): reminders reach a Discord channel while every device is off, so the server posts them, and can read their titles and times. Nothing else is ever sent readable. Settings says so before it is turned on. It needs Sync Anywhere.
+- After each sync round, `handOver` in `src/relay.ts` gives the server `plan(true)`, the next 30 days, when its fingerprint differs from the one the server has. `plan` therefore has to give the same words in the same order on every device. The server refuses a list from a device that hasn't seen the newest parcel.
+- `server/worker.js` keeps the list and the webhook address encrypted with `REMINDERS_KEY`, a secret that `server.yml` makes once. An alarm posts each reminder and drops it. Whether a channel is connected is only known by the server, and devices hear of it with each pull.
+- A webhook counts as deleted only when Discord itself says so, with a code. Anything else is tried again until the reminder is too late to be useful.
+- `tests/21-discord.spec.ts` runs the real server against a stand-in for Discord.
 
 ## Overdue tasks
 

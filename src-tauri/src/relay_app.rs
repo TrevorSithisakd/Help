@@ -39,6 +39,14 @@ pub async fn relay_push(code: String, body: String, up_to: Option<u64>) -> Resul
 pub async fn relay_erase(code: String) -> Result<(), String> {
     with(code, |s| relay::erase(SERVER, &s)).await
 }
+#[tauri::command]
+pub async fn relay_discord(code: String, what: String, hook: String) -> Result<(), String> {
+    with(code, move |s| relay::discord(SERVER, &s, &what, &hook)).await
+}
+#[tauri::command]
+pub async fn relay_remind(code: String, at: u64, id: String, list: String) -> Result<(), String> {
+    with(code, move |s| relay::remind(SERVER, &s, at, &id, &list)).await
+}
 /// Starts hearing about changes as they happen, or stops when there is no code.
 #[tauri::command]
 pub fn relay_live(app: AppHandle, live: State<'_, Live>, code: Option<String>) {

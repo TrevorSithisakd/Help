@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { settings, setSettings } from "../data/settings";
 import { phone } from "../desktop";
 import { IMPORTANCE, USUAL } from "../planner/alerts";
+import { connectDiscord, disconnectDiscord, testDiscord } from "../relay";
 import { allowed, askToNotify, sendTest } from "../remind";
-import { toast } from "../ui";
+import { setUi, toast, useUi } from "../ui";
 import { AlertsField } from "./AlertsField";
 import { TimeField } from "./pickers";
 
@@ -15,8 +16,75 @@ export const OnOff = ({ label, on, set }: { label: string; on: boolean; set: (on
 );
 const HINT = { low: "Good to know, not a problem to miss.", normal: "Most tasks and events start here.", high: "Things you can’t miss." };
 
+const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const AWAY = "The sync server couldn’t be reached. Check your internet connection and try again.";
+const TROUBLE: Record<string, string> = {
+  hook: "Discord didn’t accept that webhook URL. Copy it again from the channel’s settings.",
+  discord: "Discord didn’t answer. Try again in a minute.",
+};
+/** The same reminders in a Discord channel. The server posts them, so it is the one part that can read anything. */
+function Discord() {
+  const { relay } = useUi();
+  const [open, setOpen] = useState(false);
+  const [hook, setHook] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState("");
+  if (!relay) return null;
+  const close = () => (setOpen(false), setHook(""), setBad(""));
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setBad("");
+    try {
+      await connectDiscord(hook);
+      close();
+    } catch (e) {
+      setBad(TROUBLE[why(e)] ?? AWAY);
+    }
+    setBusy(false);
+  };
+  const test = async () => {
+    setBusy(true);
+    await testDiscord().then(() => toast("A test is in your Discord channel."), (e) => why(e) !== "hook" && toast(TROUBLE[why(e)] ?? AWAY));
+    setBusy(false);
+  };
+  const ask = () => setUi({
+    ask: {
+      title: "Disconnect Discord?", text: "Reminders stop going to your channel, and the server erases the ones it holds.",
+      choices: [{ label: "Disconnect", danger: true, pick: () => (setUi({ ask: null }), void disconnectDiscord().catch(() => toast(AWAY))) }],
+    },
+  });
+  const on = relay.discord === "ok";
+  return (
+    <form className="set-row pair" aria-label="Discord" onSubmit={go}>
+      <div className="about">
+        <b>{on ? "Discord is connected" : "Discord"}</b>
+        <span className="t-callout dim">{on ? "Your summary and reminders also go to your channel, even when all your devices are off." : relay.discord === "gone" ? "The channel’s webhook was deleted, so reminders have stopped. Connect a new one to go on." : relay.state === "off" ? "Gets your reminders into a Discord channel, even when all your devices are off. Turn on Sync Anywhere first, under Sync." : "Gets your summary and reminders into a Discord channel, even when all your devices are off."}</span>
+      </div>
+      {open ? <>
+        <div className="row">
+          <input autoFocus className="set-name recovery" aria-label="Webhook URL" placeholder="Webhook URL" type="password" autoComplete="off" value={hook} onChange={(e) => (setHook(e.target.value), setBad(""))} />
+          <button type="button" className="btn" disabled={busy} onClick={close}>Cancel</button>
+          <button className="btn main" disabled={busy || !hook.trim()}>{busy ? "Connecting" : "Connect"}</button>
+        </div>
+        <div className="how t-callout">
+          <p>In Discord, on a server of your own, open the channel’s settings, then Integrations, then Webhooks. Make a webhook and copy its URL.</p>
+          <p><b>Who can read them:</b> Discord, and whoever runs Help’s sync server, can read the titles and times of your reminders. The rest of your planner stays locked.</p>
+        </div>
+      </> : on ? (
+        <div className="row">
+          <button type="button" className="btn" disabled={busy} onClick={() => void test()}>Send a Test</button>
+          <button type="button" className="btn" onClick={ask}>Disconnect</button>
+        </div>
+      ) : relay.state !== "off" && <button type="button" className="btn" onClick={() => setOpen(true)}>Connect</button>}
+      {bad && <p className="err t-callout" role="alert">{bad}</p>}
+    </form>
+  );
+}
+
 export function NotifySection() {
   const s = settings();
+  const { relay } = useUi();
   const [ok, setOk] = useState(allowed);
   useEffect(() => {
     const look = () => setOk(allowed());
@@ -39,7 +107,8 @@ export function NotifySection() {
           <OnOff label={`Notifications on this ${device}`} on={s.notify} set={(notify) => setSettings({ notify })} />
         </div>
       </div>
-      {s.notify && <>
+      <Discord />
+      {(s.notify || relay?.discord === "ok") && <>
         <div className="set-row">
           <div className="about"><b>Morning summary</b><span className="t-callout dim">What’s on that day, with a link to it.</span></div>
           <div className="row">

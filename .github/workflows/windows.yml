@@ -1,7 +1,7 @@
 name: Windows app and release
 on:
   push:
-    branches: [main, build-1, phone]
+    branches: [build-1, phone]
   workflow_dispatch:
 permissions:
   contents: read

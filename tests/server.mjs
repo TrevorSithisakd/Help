@@ -3,14 +3,14 @@ import { join } from "node:path";
 import { Miniflare } from "miniflare";
 
 export const INVITE = "sample-invite-1";
-export function options(port, keepIn) {
+export function options(port, keepIn, more = {}) {
   return {
     port, host: "127.0.0.1", modules: true, scriptPath: join(import.meta.dirname, "../server/worker.js"), compatibilityDate: "2026-07-01",
-    durableObjects: { PLANNERS: { className: "Planner", useSQLite: true } }, durableObjectsPersist: keepIn, bindings: { INVITES: `another-code-9, ${INVITE},short` },
+    durableObjects: { PLANNERS: { className: "Planner", useSQLite: true } }, durableObjectsPersist: keepIn, bindings: { INVITES: `another-code-9, ${INVITE},short`, REMINDERS_KEY: "5a".repeat(32), ...more },
   };
 }
-export async function serve(port, keepIn = false) {
-  const server = new Miniflare(options(port, keepIn));
+export async function serve(port, keepIn = false, more = {}) {
+  const server = new Miniflare(options(port, keepIn, more));
   await server.ready;
   return { url: `http://127.0.0.1:${port}`, stop: () => server.dispose() };
 }

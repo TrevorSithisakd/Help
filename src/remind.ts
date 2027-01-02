@@ -37,12 +37,17 @@ function hush(at: string, until: string, i: Item, now: string): string {
   const end = moment(night && m >= from ? addDays(day, 1) : day, to), begin = moment(night && m < to ? addDays(day, -1) : day, from);
   return end < until ? end : begin > now ? begin : at;
 }
+/** The same order on every device, whatever order things were loaded in. */
+const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** Everything to announce in the next 30 days. The device keeps this list and shows each one on time, even with the app closed. */
-export function plan(): Reminder[] {
+/**
+ * Everything to announce in the next 30 days. The device keeps this list and shows each one on time, even with the app closed.
+ * Discord gets the same list, whether or not this device notifies.
+ */
+export function plan(discord = false): Reminder[] {
   const s = settings();
-  if (!s.notify) return [];
+  if (!s.notify && !discord) return [];
   const now = moment(today(), nowMins()), from = today(), to = addDays(from, AHEAD), far = addDays(to, 14);
   const out: Reminder[] = [];
   type One = { item: Item; on: string; day: string; start: number | null; continued: boolean; coming?: boolean };
@@ -52,7 +57,7 @@ export function plan(): Reminder[] {
   if (s.summary) {
     const open = [...store.items.values()].filter((i) => i.kind === "task" && !i.deleted && !i.done && i.date).map((i) => i.end ?? i.date!);
     for (let day = from; day <= to; day = addDays(day, 1)) {
-      const mine = (byDay.get(day) ?? []).sort((a, b) => (a.start ?? DAY) - (b.start ?? DAY));
+      const mine = (byDay.get(day) ?? []).sort((a, b) => (a.start ?? DAY) - (b.start ?? DAY) || a.item.rank - b.item.rank || order(a.item.id, b.item.id));
       const tasks = mine.filter((o) => o.item.kind === "task").length, events = mine.length - tasks, late = open.filter((d) => d < day).length;
       const lines = mine.map((o) => `${o.start === null ? "Any time" : time(o.start)}: ${titleOf(o.item)}`);
       const shown = lines.length > 6 ? [...lines.slice(0, 5), `And ${lines.length - 5} more`] : lines;
@@ -98,7 +103,7 @@ export function plan(): Reminder[] {
       if (day && day >= from && day <= to) say(kind, day, s.resetAt, kind === "quarter" ? "Quarterly Quests" : "Life Compass", kind === "quarter" ? "90 days have passed. Did each goal reach its finish line?" : "A year has passed. Is your compass still true?");
     }
   }
-  return out.filter((r) => r.at > now).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)).slice(0, MOST);
+  return out.filter((r) => r.at > now).sort((a, b) => order(a.at, b.at) || order(a.id, b.id)).slice(0, MOST);
 }
 
 /** Hands reminders to the device. */

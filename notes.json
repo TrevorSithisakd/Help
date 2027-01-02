@@ -1,4 +1,7 @@
 {
+  "0.12.0": [
+    "Get your morning summary and reminders in a Discord channel, even when all your devices are off. Connect it in Settings, under Notifications. It needs Sync Anywhere."
+  ],
   "0.11.0": [
     "This window shows what’s new in an update.",
     "On Windows, updates no longer open an installer. Restart right away, or let the new version take over once you close Help."

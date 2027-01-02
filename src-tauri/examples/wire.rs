@@ -70,6 +70,12 @@ fn main() {
                     stdin().read_to_string(&mut body).unwrap();
                     finish(relay::push(server, &secret, &body, n(4)).map(|n| n.to_string()))
                 }
+                "discord" => finish(relay::discord(server, &secret, &a[4], a.get(5).map_or("", |h| h)).map(|_| String::new())),
+                "remind" => {
+                    let mut list = String::new();
+                    stdin().read_to_string(&mut list).unwrap();
+                    finish(relay::remind(server, &secret, n(4).unwrap(), &a[5], &list).map(|_| String::new()))
+                }
                 "erase" => finish(relay::erase(server, &secret).map(|_| String::new())),
                 _ => relay::live(server, &secret, || false, |n| out(&n.map_or("down".into(), |n| n.to_string()))),
             }

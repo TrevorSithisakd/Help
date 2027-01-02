@@ -25,6 +25,15 @@ r = await ask("PUT", "", {}, randomBytes(5_000_000));
 check("a big parcel is kept", r[1]?.n === 2, r);
 r = await ask("GET", "?after=0");
 check("parcels come back", Buffer.from(r[1]?.parcels?.[0]?.body ?? "", "base64").toString() === "locked", r[0]);
+// Discord itself says that there is no such webhook. So the server can reach it, and has its key.
+for (let k = 0; k < 6; k++) {
+  r = await ask("PUT", "/discord", {}, `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(68)}`);
+  if (r[0] === 422) break;
+  await wait(8000);
+}
+check("Discord answers the server", r[0] === 422 && r[1]?.why === "hook", r);
+r = await ask("PUT", "/reminders?at=2&id=ab", {}, "[]");
+check("reminders are refused without a channel", r[0] === 404 && r[1]?.why === "no channel", r);
 r = await ask("DELETE");
 check("the planner is erased", r[0] === 200 && (await ask("GET"))[0] === 404, r);
 process.exit(failed ? 1 : 0);

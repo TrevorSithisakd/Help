@@ -68,7 +68,7 @@ const TROUBLE: Record<string, string> = {
 };
 
 /** Syncing through the server: off, being set up, or on. */
-function Anywhere({ state, at, code }: NonNullable<ReturnType<typeof useUi>["relay"]>) {
+function Anywhere({ state, at, code, discord }: NonNullable<ReturnType<typeof useUi>["relay"]>) {
   const [how, setHow] = useState<"" | "invite" | "code">("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -96,7 +96,7 @@ function Anywhere({ state, at, code }: NonNullable<ReturnType<typeof useUi>["rel
   };
   const askToTurnOff = () => setUi({
     ask: {
-      title: "Turn off Sync Anywhere?", text: "Your tasks and goals stay on every device. Turning it off everywhere also erases the locked copy on the server, and the recovery code stops working.",
+      title: "Turn off Sync Anywhere?", text: "Your tasks and goals stay on every device. Turning it off everywhere also erases the locked copy on the server, and the recovery code stops working." + (discord === "ok" ? " Discord reminders stop too." : ""),
       choices: [{ label: "Turn Off Here", pick: () => off(false) }, { label: "Turn Off Everywhere", danger: true, pick: () => off(true) }],
     },
   });

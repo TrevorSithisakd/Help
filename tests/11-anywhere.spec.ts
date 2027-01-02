@@ -1,101 +1,12 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { createInterface } from "node:readline";
-import { tmpdir } from "node:os";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { expect, item, items, NOW, sample, start, test } from "./helpers";
+import type { Page } from "@playwright/test";
+import { expect, item, items, NOW, start, test } from "./helpers";
 // @ts-expect-error It has no types.
-import { INVITE, serve } from "./server.mjs";
-
-/** Several copies of the app, a real copy of the sync server, and the app's own locking in between. */
-const WIRE = join(import.meta.dirname, "../src-tauri/target/debug/examples/wire");
-const PHONE = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36" };
-// Below the numbers that the system hands out to ordinary connections, so that none of those can be in the way.
-let port = 22000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 20;
-
-class World {
-  folder = mkdtempSync(join(tmpdir(), "help-server-"));
-  port = ++port;
-  url = `http://127.0.0.1:${this.port}`;
-  server: { stop(): Promise<void> } | null = null;
-  contexts: BrowserContext[] = [];
-  live: ChildProcess[] = [];
-  constructor(private browser: Browser) {}
-  async up() { this.server = await serve(this.port, this.folder); }
-  async down() { await this.server?.stop(); this.server = null; }
-  async end() {
-    this.live.forEach((l) => l.kill());
-    for (const c of this.contexts) await c.close();
-    await this.down();
-    rmSync(this.folder, { recursive: true, force: true });
-  }
-  /** The app's own locking, run as a program. */
-  talk(what: string, more: (string | number)[] = [], body = ""): Promise<{ bad?: string; out?: string }> {
-    return new Promise((ok) => {
-      const c = spawn(WIRE, ["relay", what, this.url, ...more.map(String)]);
-      let out = "", bad = "";
-      c.stdout.on("data", (d) => (out += d));
-      c.stderr.on("data", (d) => (bad += d));
-      c.on("close", (n) => ok(n ? { bad: bad.trim() } : { out: out.trim() }));
-      c.stdin.on("error", () => {}); // it may finish without reading
-      c.stdin.end(body);
-    });
-  }
-  async device(kind: "pc" | "phone", filled = false) {
-    const context = await this.browser.newContext({ ...(kind === "phone" ? PHONE : {}), timezoneId: "Australia/Sydney", locale: "en-AU" });
-    this.contexts.push(context);
-    await context.exposeFunction("talk", (what: string, more: (string | number)[], body?: string) => this.talk(what, more, body));
-    await context.exposeBinding("listenTo", ({ page }, code: string | null) => {
-      const old = (page as never as { heard?: ChildProcess }).heard;
-      old?.kill();
-      if (!code) return;
-      const c = spawn(WIRE, ["relay", "live", this.url, code]);
-      Object.assign(page, { heard: c });
-      this.live.push(c);
-      page.on("close", () => c.kill());
-      createInterface({ input: c.stdout! }).on("line", (l) => void page.evaluate((n) => (window as never as { news(n: number | null): void }).news(n), l === "down" ? null : Number(l)).catch(() => {}));
-    });
-    const page = filled ? await sample(context, "#/settings") : await start(context, "#/settings");
-    await connect(page);
-    return page;
-  }
-}
-/** Gives the page a way to the server, and remembers the copies it asked for. */
-const connect = (page: Page) => page.evaluate(async () => {
-  const w = window as never as { talk(what: string, more: unknown[], body?: string): Promise<{ bad?: string; out?: string }>; listenTo(c: string | null): Promise<void>; news: unknown; copies: string[] };
-  w.copies = [];
-  const go = async (what: string, more: unknown[], body?: string) => { const r = await w.talk(what, more, body); if (r.bad !== undefined) throw r.bad; return r.out!; };
-  await window.help.startRelay({
-    ready: async () => true, code: (c) => go("code", c === undefined ? [] : [c]), make: async (c, i) => void (await go("make", [c, i])),
-    pull: async (c, n) => JSON.parse(await go("pull", [c, n])), push: async (c, b, n) => Number(await go("push", n === undefined ? [c] : [c, n], b)),
-    erase: async (c) => void (await go("erase", [c])), live: (c) => w.listenTo(c), on: async (news) => void (w.news = news), copy: async (n) => void w.copies.push(n),
-  });
-});
-const edit = (page: Page, id: string, set: object, tbl = "items") => page.evaluate(([id, set, tbl]) => window.help.store.save([{ tbl, id, set } as never]), [id, set, tbl] as const);
-const sync = (page: Page) => page.evaluate(() => window.help.syncAnywhere());
-const all = (page: Page) => page.evaluate(async () => {
-  const d = await window.help.dump();
-  return { items: d.items, goals: d.goals, me: d.settings.map(({ theme: _, textSize: __, notify: ___, ...s }) => s) };
-});
-const same = async (a: Page, b: Page) => expect(await all(b)).toEqual(await all(a));
-const on = (page: Page) => page.getByText("Changes go across on any network.");
-async function turnOn(page: Page) {
-  await page.getByRole("button", { name: "Turn On" }).click();
-  await page.getByLabel("Invite code").fill(INVITE);
-  await page.getByRole("button", { name: "Turn On" }).click();
-  await expect(on(page)).toBeVisible();
-  return page.getByLabel("Recovery code", { exact: true }).innerText();
-}
-async function joinWith(page: Page, code: string) {
-  await page.getByRole("button", { name: "Use Recovery Code" }).click();
-  await page.getByLabel("Recovery code").fill(code);
-  await page.getByRole("button", { name: "Turn On" }).click();
-  await expect(on(page)).toBeVisible();
-}
-const title = async (page: Page, id: string) => (await item(page, id))?.title;
-const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
+import { INVITE } from "./server.mjs";
+import { fakeDiscord, HOOK, WIRE, PHONE, World, connect, edit, sync, same, on, turnOn, joinWith, title, files } from "./world";
 
 test("R1 The PC and phone meet through the server, which can read nothing", async ({ browser }) => {
   const w = new World(browser);
@@ -289,7 +200,7 @@ test("R6 A server that lost everything is filled again", async ({ browser }) => 
 });
 
 test("R7 The closed phone app gets changes, sends its own, and works out the notifications again", async ({ browser }) => {
-  const w = new World(browser);
+  const w = new World(browser), discord = await fakeDiscord(w);
   await w.up();
   const pc = await w.device("pc", true), code = (await turnOn(pc)).replace(/ /g, "");
   const file = join(w.folder, "phone.db"), script = readFileSync(join(import.meta.dirname, "../dist-background/background.js"), "utf8");
@@ -348,8 +259,18 @@ test("R7 The closed phone app gets changes, sends its own, and works out the not
   expect(kept.answers).toEqual([]);
   await sync(pc);
   expect(await pc.evaluate(() => window.help.store.items.get("climb1")!.done)).toBe(true);
+  // With Discord connected, the server hears of a change made on the closed phone.
+  const has = async () => JSON.parse((await w.talk("pull", [code, 0])).out!).discord;
+  await w.talk("discord", [code, "connect", HOOK]);
+  await sync(pc);
+  const before = await has();
+  expect(before).toEqual({ state: "ok", list: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  kept.answers.push({ ref: "readme/2027-01-07", at: NOW });
+  await look();
+  expect((await has()).list).not.toBe(before.list);
   // With no connection the list is still made, from what the phone has.
   await w.down();
-  expect(await look()).toContain("Moved on the PC");
+  discord.close();
+  expect(await look()).toContain("Left on the phone");
   await w.end();
 });
