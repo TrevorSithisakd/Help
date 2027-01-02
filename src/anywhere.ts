@@ -66,9 +66,11 @@ export async function tuck() {
   go({ page: "week", date: today() });
 }
 
-type Bridge = { shared(): string; leave(said: string): void; canTile(): boolean; addTile(): void };
+type Bridge = { shared(): string; leave(said: string): void; canTile(): boolean; hasTile(): boolean; addTile(): void };
 const bridge = () => (window as never as { Phone?: Bridge }).Phone;
 export const canTile = () => bridge()?.canTile?.() ?? false;
+/** Whether the button is in Quick Settings, as far as Android has said. */
+export const hasTile = () => bridge()?.hasTile?.() ?? false;
 export const addTile = () => bridge()!.addTile();
 
 /** A link, button or share from outside the app. */
