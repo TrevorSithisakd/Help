@@ -326,10 +326,13 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .phone .set-list a { min-height: 3.5rem; padding: 0.5rem 0; border-radius: 0; border-bottom: 1px solid var(--line); }
 .set-row > .row:empty { display: none; }
 .set-row > .switch { margin-left: auto; }
-.switch { flex: none; width: 2.5rem; height: 1.5rem; padding: 2px; border-radius: 0.75rem; background: var(--control-line); }
+.switch { flex: none; width: 2.5rem; height: 1.5rem; padding: 2px; border-radius: 1rem; background: var(--control-line); }
 .switch i { display: block; width: calc(1.5rem - 4px); height: calc(1.5rem - 4px); border-radius: 50%; background: var(--on-accent); }
 .switch[aria-checked="true"] { background: var(--accent); }
 .switch[aria-checked="true"] i { translate: 1rem 0; }
+.phone .switch { position: relative; width: 2.625rem; height: 1.625rem; }
+.phone .switch i { width: calc(1.625rem - 4px); height: calc(1.625rem - 4px); }
+.phone .switch::after { content: ""; position: absolute; inset: -0.375rem; }
 .phone .set-row:has(> .switch) { flex-wrap: wrap; }
 .phone .set-row:has(> .switch) > .about { flex: 1 1 0; }
 .phone .set-row:has(> .switch) > .switch { order: 1; }
