@@ -168,7 +168,7 @@ export function PhoneApp() {
         </div>
       )}
       {ui.toast && (
-        <div role="region" aria-label="Message" className={`toast glass${tab ? " above-tabs" : ""}`} key={ui.toast.id}><span className="grow">{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
+        <div role="region" aria-label="Message" className={`toast glass${tab ? " above-tabs" : ""}`} key={`message ${ui.toast.id}`}><span className="grow">{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
           <button type="button" className="icon-btn" aria-label="Close message" onClick={() => setUi({ toast: null })}><Icon n="x" size={14} /></button></div>
       )}
       <span className="sr" aria-live="polite">{ui.toast?.text}</span>

@@ -127,7 +127,7 @@ function DesktopApp() {
         {route.page === "gps" && <GpsPage key={route.id} id={route.id} step={route.step} />}
         {route.page === "check" && <CheckPage key={route.kind} kind={route.kind} step={route.step} />}
         {ui.toast && (
-          <div role="region" aria-label="Message" className="toast glass" key={ui.toast.id}><span>{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
+          <div role="region" aria-label="Message" className="toast glass" key={`message ${ui.toast.id}`}><span>{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
             <button type="button" className="icon-btn" aria-label="Close message" onClick={() => setUi({ toast: null })}><Icon n="x" size={14} /></button></div>
         )}
       </div>

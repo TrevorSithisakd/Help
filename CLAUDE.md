@@ -68,6 +68,12 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - `moved` on a task counts new days given after its day had passed (`counted` in `src/data/actions.ts`). From 3, the app asks whether the task still matters.
 - Missed days of a repeating task are one line. Moving one leaves a single copy on the new day, so the series keeps its own days (`settleTo`). `tests/14-settle.spec.ts` covers it.
 
+## History of repeating tasks
+
+- The owner wanted a habit tracker for repeating tasks, on each task and as a list on Check-Ins (2 January 2027). It needs no records of its own: `timesOf` in `src/planner/history.ts` reads what came of each copy. `src/components/History.tsx` draws both.
+- It says "8 of the last 12" and never counts a streak, so that one missed day resets nothing. A day that was deleted doesn't count. A day that was moved counts by what happened on its new day. Skip in the overdue window only tidies up, so those days stay missed.
+- `tests/22-history.spec.ts` covers it.
+
 ## Goal signals
 
 - `goalSignal` in `src/planner/signal.ts` decides what an active goal says under its bar: "Behind" when a milestone's day or week has passed and it isn't done, or "Nothing planned" when this week holds no task or event for it. The time left is added to those, and stands alone in the last 30 days. A goal that is fine says nothing. `tests/15-signals.spec.ts` covers it.

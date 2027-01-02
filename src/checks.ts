@@ -16,6 +16,7 @@ export { parseQuick } from "./planner/quickadd";
 export { typedLength, typedTime } from "./planner/typed";
 export { answer as pressed, listFor, plan, sendTest, startReminders, takeAnswers } from "./remind";
 export { search } from "./planner/select";
+export { timesOf } from "./planner/history";
 
 export async function seed(goals: Partial<Goal>[], items: Partial<Item>[]) {
   let n = 0;

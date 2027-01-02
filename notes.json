@@ -1,4 +1,9 @@
 {
+  "0.14.0": [
+    "Repeating tasks show their history: the days you did and missed. Press a missed day to tick it after all.",
+    "Check-Ins lists all your repeating tasks, with how the last seven times went.",
+    "Fixed: a card could stay on the screen under the next one you opened."
+  ],
   "0.13.0": [
     "Settings is now a list of short pages, and the list shows how each one is set."
   ],

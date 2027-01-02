@@ -296,6 +296,24 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .link { min-height: 3.25rem; }
 .link .stack { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .goal-box strong { display: block; margin-top: 0.25rem; }
+/* What came of a repeating task */
+.past { max-width: 22rem; }
+.past .row { min-height: 2rem; }
+.past-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem 0; place-items: center; font-variant-numeric: tabular-nums; }
+.past-days > :is(button, .day-none, .day-skipped) { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; }
+.day-none, .day-skipped { color: var(--label-2); }
+.day-skipped { text-decoration: line-through; }
+/* A little darker than the goal, so that the number can be read on every colour. */
+.day-done { background: color-mix(in srgb, var(--g) 80%, var(--g-text)); color: var(--bg); font-weight: 600; }
+.day-missed, .day-open { box-shadow: inset 0 0 0 1.5px var(--control-line); }
+.day-open { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
+.past-key { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.625rem; }
+.past-key i, .dots i { width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+.past-key i + i, .past-key .day-missed { margin-left: 0.75rem; }
+.habit { display: flex; align-items: center; gap: 1rem; padding: 0.625rem 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.habit .sub { display: block; }
+.tally { display: grid; justify-items: end; gap: 0.25rem; }
+.dots { display: flex; gap: 0.25rem; }
 /* Settings */
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
 .set-row > .about { flex: 1 1 12rem; }

@@ -113,8 +113,11 @@ export function settleTo(ids: string[], date: string | null) {
   else edits.push(edit(i.id, set));
   store.save(edits, { undo: "Moved" });
 }
-/** Takes one day out of a repeating task. Later ones still come. */
-const skipEdit = (id: string) => edit(id, { deleted: true, skip: [store.items.get(id)!.date!] });
+/** Takes one day out of a repeating task. Later ones still come. Once its day has passed it stays missed in the history, and the second day says so. */
+const skipEdit = (id: string) => {
+  const date = store.items.get(id)!.date!;
+  return edit(id, { deleted: true, skip: date < today() ? [date, today()] : [date] });
+};
 export const skipTasks = (ids: string[]) => store.save(ids.map(skipEdit), { undo: "Skipped" });
 export const finishTasks = (ids: string[]) => store.save(ids.map((id) => edit(id, { done: true, doneAt: new Date().toISOString() })), { undo: "Marked done" });
 

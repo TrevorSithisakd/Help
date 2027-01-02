@@ -10,6 +10,7 @@ import { href, swap } from "../router";
 import { Bar, Choice, DraftArea, DraftInput, goalClass, goalName, Icon, Pop, titleOf } from "../components/bits";
 import { AlertsField } from "../components/AlertsField";
 import { IMPORTANCE, usualFor } from "../planner/alerts";
+import { History } from "../components/History";
 import { settings } from "../data/settings";
 import { DateField, EndField, LengthField, TimeField } from "../components/pickers";
 import { Notes } from "../components/Notes";
@@ -247,6 +248,7 @@ export function ItemPage({ id, on }: { id: string; on: string | null }) {
           {i.until && series && <p className="t-callout dim" style={{ paddingTop: "0.5rem" }}>Repeats until {shortDate(i.until)}</p>}
         </div>
         {inParts && <Parts i={i} />}
+        {task && i.repeat && <History i={i} />}
         <Notes value={body.notes} save={(notes) => save({ notes }, "notes")} />
         <div className="two">
           {task && <Subtasks i={body} save={save} />}
