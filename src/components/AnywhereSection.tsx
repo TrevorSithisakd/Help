@@ -51,13 +51,15 @@ function Tile() {
     const look = () => setThere(hasTile());
     const failed = () => toast("Android couldn’t add the button. Try again in a moment.");
     addEventListener("phone-tile", look);
+    const already = () => toast("Android says the button is already there. Look for Add a Task on the last page of Quick Settings.");
     addEventListener("phone-tile-failed", failed);
-    return () => (removeEventListener("phone-tile", look), removeEventListener("phone-tile-failed", failed));
+    addEventListener("phone-tile-already", already);
+    return () => (removeEventListener("phone-tile", look), removeEventListener("phone-tile-failed", failed), removeEventListener("phone-tile-already", already));
   }, []);
   return (
     <div className="set-row">
       <div className="about"><b>Button in Quick Settings</b><span className="t-callout dim" role="status">{there
-        ? "Android puts it after your other buttons. Swipe down twice from the top of the screen, then swipe left to the last page. The pencil there lets you drag it to the front."
+        ? "It’s called Add a Task, and Android puts it after your other buttons. Swipe down twice from the top of the screen, then left to the last page. Press the pencil there to drag it to the front."
         : "Add a task from any app by swiping down. Sharing text or a link to Help works too."}</span></div>
       <div className="row">
         {there && <span className="row"><Icon n="check" size={15} />Added</span>}

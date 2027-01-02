@@ -183,6 +183,8 @@ test("X3 On the phone, a shared link becomes a task, and the app before comes ba
   await row.scrollIntoViewIfNeeded();
   await row.screenshot({ path: "test-results/tile.png" });
   expect((await new AxeBuilder({ page: page as never }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.evaluate(() => void dispatchEvent(new Event("phone-tile-already")));
+  await expect(page.getByRole("region", { name: "Message" })).toContainText("already there");
   await heard(false);
   await expect(row.getByRole("button", { name: "Add the Button" })).toBeVisible();
 });
