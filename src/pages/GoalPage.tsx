@@ -1,10 +1,13 @@
 import { useId, useMemo, useState } from "react";
 import { activeGoals, addItem, COLOURS, editGoal, goalWeek, MAX_ACTIVE, toggleDone } from "../data/actions";
-import { newId, useStore } from "../data/store";
-import type { GoalStatus, Milestone } from "../data/types";
+import { useStore } from "../data/store";
+import type { GoalStatus } from "../data/types";
 import { left } from "../planner/signal";
-import { addDays, relativeDay, shortDate, time, today, weekOf } from "../planner/dates";
+import { relativeDay, time } from "../planner/dates";
+import { wins } from "../planner/checkins";
 import { href } from "../router";
+import { GpsCard, Milestones } from "../components/Gps";
+import { WinList } from "../components/Wins";
 import { phone } from "../desktop";
 import { DateField } from "../components/pickers";
 import { Bar, Check, Choice, DraftArea, DraftInput, goalName, Icon, titleOf } from "../components/bits";
@@ -14,26 +17,15 @@ export const LABEL: Record<GoalStatus, string> = { active: "Active", later: "Lat
 export function GoalPage({ id }: { id: string }) {
   const s = useStore();
   const due = useId();
-  const [focus, setFocus] = useState<string | null>(null);
   const [newTask, setNewTask] = useState(false);
   const [planning, setPlanning] = useState(false);
   const g = s.goals.get(id);
   const tasks = useMemo(() => [...s.items.values()].filter((i) => i.goal === id && !i.deleted && i.kind === "task").sort((a, b) => Number(a.done) - Number(b.done) || (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.rank - b.rank), [s.version, id]);
   if (!g || g.deleted) return <main className="page"><article><p className="dim">This goal was deleted.{phone ? "" : " Press Ctrl+Z to bring it back."}</p></article></main>;
   const w = goalWeek(id);
-  const wk = weekOf(today());
   const ifThen = planning || !!g.hurdle || !!g.plan;
   const full = g.status !== "active" && activeGoals().length >= MAX_ACTIVE;
-  const fresh = () => s.goals.get(id)!.milestones;
-  const setM = (m: string, p: Partial<Milestone>) => editGoal(id, { milestones: fresh().map((x) => (x.id === m ? { ...x, ...p } : x)) });
-  const addM = () => {
-    const m = newId();
-    const last = fresh().map((x) => x.week).filter(Boolean).sort().at(-1);
-    editGoal(id, { milestones: [...fresh(), { id: m, title: "", week: last ? addDays(last, 7) : wk, done: false }] });
-    setFocus(m);
-  };
-  const weekLabel = (d: string) => (d === wk ? "This week" : d === addDays(wk, 7) ? "Next week" : `Week of ${shortDate(d).slice(4)}`);
-  const shown = tasks.slice(0, 100);
+  const shown = tasks.slice(0, 100), won = wins(id);
   return (
     <main className="page">
       <article className={`g-${g.colour}`}>
@@ -53,6 +45,7 @@ export function GoalPage({ id }: { id: string }) {
           </div>
           {full && <p className="t-callout dim" style={{ paddingTop: "0.5rem" }}>You already have {MAX_ACTIVE} active goals. Move one to Later or Done to make room for this one.</p>}
         </div>
+        <GpsCard g={g} />
         <section aria-label="Why it matters"><div className="sect-head"><h2 className="t-title3">Why it matters</h2>{!ifThen && <button type="button" className="plain add-plan t-callout" onClick={() => setPlanning(true)}><Icon n="plus" size={12} />If-Then Plan</button>}</div>
           <DraftArea className="why" label="Why it matters" placeholder="What changes for you when this is done?" value={g.why} save={(why) => editGoal(id, { why }, `${id}.why`)} />
         </section>
@@ -65,20 +58,7 @@ export function GoalPage({ id }: { id: string }) {
         <div className="two">
           <section aria-label="Milestones">
             <div className="sect-head"><h2 className="t-title3">Milestones</h2>{g.milestones.length > 0 && <span className="t-callout dim">{g.milestones.filter((m) => m.done).length} of {g.milestones.length}</span>}</div>
-            <ul>
-              {[...g.milestones].sort((a, b) => (a.week ?? "9999").localeCompare(b.week ?? "9999")).map((m) => (
-                <li key={m.id} className={`line link${m.done ? " is-done" : ""}`}>
-                  <input type="checkbox" className="check" checked={m.done} aria-label={`Complete ${m.title || "milestone"}`} onChange={() => setM(m.id, { done: !m.done })} />
-                  <span className="stack">
-                    <DraftInput label="Milestone" value={m.title} placeholder="Milestone" autoFocus={focus === m.id} save={(title) => setM(m.id, { title })} onEnter={addM} onRemove={() => editGoal(id, { milestones: fresh().filter((x) => x.id !== m.id) })} />
-                    <span className={`t-callout ${m.week === wk ? "tag" : !m.done && m.week && m.week < wk ? "late-week" : "dim"}`} style={{ padding: "0 0.25rem" }}>{!m.week ? "No week" : !m.done && m.week < wk ? `Late, w${weekLabel(m.week).slice(1)}` : weekLabel(m.week)}</span>
-                  </span>
-                  <button type="button" className="icon-btn" aria-label={`Move ${m.title || "milestone"} a week earlier`} title="A week earlier" onClick={() => setM(m.id, { week: addDays(m.week ?? wk, -7) })}><Icon n="left" size={14} /></button>
-                  <button type="button" className="icon-btn" aria-label={`Move ${m.title || "milestone"} a week later`} title="A week later" onClick={() => setM(m.id, { week: addDays(m.week ?? wk, 7) })}><Icon n="right" size={14} /></button>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="plain" onClick={addM}><Icon n="plus" size={14} />Add Milestone</button>
+            <Milestones g={g} />
           </section>
           <section aria-label="Tasks">
             <div className="sect-head"><h2 className="t-title3">Tasks</h2>{tasks.length > 0 && <span className="t-callout dim">{tasks.filter((t) => t.done).length} of {tasks.length}</span>}</div>
@@ -99,6 +79,12 @@ export function GoalPage({ id }: { id: string }) {
             ) : <button type="button" className="plain" onClick={() => setNewTask(true)}><Icon n="plus" size={14} />Add Task</button>}
           </section>
         </div>
+        {won.length > 0 && (
+          <section aria-label="Wins">
+            <div className="sect-head"><h2 className="t-title3">Wins</h2><span className="t-callout dim">{won.length}</span></div>
+            <WinList list={won} />
+          </section>
+        )}
       </article>
     </main>
   );

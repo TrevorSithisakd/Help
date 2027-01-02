@@ -8,9 +8,12 @@ import { CardMenu, removeFocused } from "./components/CardMenu";
 import { Carry, Day, Grid } from "./pages/Calendar";
 import { GoalPage } from "./pages/GoalPage";
 import { GoalsPage } from "./pages/GoalsPage";
+import { GpsPage } from "./components/Gps";
+import { CheckPage } from "./pages/checkins/CheckPage";
 import { ItemPage } from "./pages/ItemPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { Month } from "./pages/Month";
+import { NAMES } from "./planner/checkins";
 import { addDays, monthName, today, weekday, weekOf } from "./planner/dates";
 import { phone } from "./desktop";
 import { PhoneApp } from "./phone/PhoneApp";
@@ -79,7 +82,7 @@ function DesktopApp() {
 
   useEffect(() => void setUi({ sidebar: null }), [over]);
   useEffect(() => {
-    const name = cal ? `${monthName(cal.date)} ${cal.date.slice(0, 4)}` : route.page === "item" ? store.items.get(route.id)?.title : route.page === "goal" ? store.goals.get(route.id)?.name : route.page === "settings" ? "Settings" : "Goals";
+    const name = cal ? `${monthName(cal.date)} ${cal.date.slice(0, 4)}` : route.page === "item" ? store.items.get(route.id)?.title : route.page === "goal" ? store.goals.get(route.id)?.name : route.page === "settings" ? "Settings" : route.page === "check" ? (route.kind ? NAMES[route.kind] : "Check-Ins") : route.page === "gps" ? "GPS" : "Goals";
     document.title = `${name || "Help"} · Help`;
   });
   useEffect(() => {
@@ -120,6 +123,8 @@ function DesktopApp() {
         {route.page === "goal" && <GoalPage key={route.id} id={route.id} />}
         {route.page === "goals" && <GoalsPage />}
         {route.page === "settings" && <SettingsPage />}
+        {route.page === "gps" && <GpsPage key={route.id} id={route.id} step={route.step} />}
+        {route.page === "check" && <CheckPage key={route.kind} kind={route.kind} step={route.step} />}
         {ui.toast && (
           <div role="region" aria-label="Message" className="toast glass" key={ui.toast.id}><span>{ui.toast.text}</span>{ui.toast.undo && <button type="button" className="btn" onClick={undo}>Undo</button>}
             <button type="button" className="icon-btn" aria-label="Close message" onClick={() => setUi({ toast: null })}><Icon n="x" size={14} /></button></div>

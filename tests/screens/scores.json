@@ -17,7 +17,7 @@
   },
   "goal-light": {
     "score": 9,
-    "note": "Edges: milestone rows are taller than the task rows beside them, so the two lists don't line up."
+    "note": "Edges: milestone rows are taller than the task rows beside them, so the two lists don't line up. The GPS card pushes their last rows below the fold on a 1280 by 800 screen, where the page scrolls."
   },
   "week-dark": {
     "score": 10,
@@ -37,6 +37,6 @@
   },
   "goal-dark": {
     "score": 9,
-    "note": "Edges: milestone rows are taller than the task rows beside them, so the two lists don't line up."
+    "note": "Edges: milestone rows are taller than the task rows beside them, so the two lists don't line up. The GPS card pushes their last rows below the fold on a 1280 by 800 screen, where the page scrolls."
   }
 }

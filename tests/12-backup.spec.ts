@@ -16,7 +16,7 @@ const shelve = (page: Page, files: Record<string, string> = {}) => page.evaluate
 const shelf = (page: Page) => page.evaluate(() => (window as never as { shelf: Fake }).shelf);
 /** Settings reads the list when it opens, so it opens after the shelf is there. */
 const settings = async (page: Page) => { await page.evaluate(() => void (location.hash = "#/settings")); return page.getByRole("region", { name: "Backup" }); };
-const all = async (page: Page) => { const { items, goals, settings } = await records(page); return { items, goals, settings }; };
+const all = async (page: Page) => { const { items, goals, settings, answers } = await records(page); return { items, goals, settings, answers }; };
 
 test("B1 A backup is made each day, and restoring brings everything back", async ({ context }) => {
   const page = await sample(context);

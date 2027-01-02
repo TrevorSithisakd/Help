@@ -1,5 +1,5 @@
 /** Used only by the automated checks (npm run check). */
-import { blankItem } from "./data/actions";
+import { blankGoal, blankItem } from "./data/actions";
 import { browserDriver } from "./data/browser";
 import { SCHEMA } from "./data/schema";
 import { replay, store, type Edit } from "./data/store";
@@ -19,7 +19,7 @@ export { search } from "./planner/select";
 
 export async function seed(goals: Partial<Goal>[], items: Partial<Item>[]) {
   let n = 0;
-  const edits: Edit[] = goals.map((g) => ({ tbl: "goals", id: g.id!, set: { name: "", colour: "blue", measure: "", due: null, why: "", hurdle: null, plan: null, status: "active", milestones: [], rank: n++, created: "2027-01-01T00:00:00Z", deleted: false, ...g } as Goal }));
+  const edits: Edit[] = goals.map((g) => ({ tbl: "goals", id: g.id!, set: blankGoal({ status: "active", rank: n++, created: "2027-01-01T00:00:00Z", ...g }) }));
   for (const p of items) {
     const i = blankItem({ rank: n++, ...p });
     edits.push({ tbl: "items", id: i.id, set: i });
@@ -34,7 +34,7 @@ export async function log(): Promise<Change[]> {
 const driverOf = () => (store as unknown as { driver: Awaited<ReturnType<typeof browserDriver>> }).driver;
 export async function dump() {
   await store.flush();
-  return { items: await driverOf().select("SELECT * FROM items ORDER BY id"), goals: await driverOf().select("SELECT * FROM goals ORDER BY id"), settings: await driverOf().select("SELECT * FROM settings ORDER BY id") };
+  return { items: await driverOf().select("SELECT * FROM items ORDER BY id"), goals: await driverOf().select("SELECT * FROM goals ORDER BY id"), settings: await driverOf().select("SELECT * FROM settings ORDER BY id"), answers: await driverOf().select("SELECT * FROM answers ORDER BY id") };
 }
 /** Replays the log into a brand new SQLite database and returns its records. */
 export async function replayed() {
@@ -50,5 +50,5 @@ export async function replayed() {
     return rows;
   };
   await replay(await log(), { select: select as never, batch: async (all) => all.forEach((s) => db.run(s.sql, s.args)) });
-  return { items: await select("SELECT * FROM items ORDER BY id"), goals: await select("SELECT * FROM goals ORDER BY id"), settings: await select("SELECT * FROM settings ORDER BY id") };
+  return { items: await select("SELECT * FROM items ORDER BY id"), goals: await select("SELECT * FROM goals ORDER BY id"), settings: await select("SELECT * FROM settings ORDER BY id"), answers: await select("SELECT * FROM answers ORDER BY id") };
 }

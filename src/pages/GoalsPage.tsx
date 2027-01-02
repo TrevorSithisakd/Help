@@ -5,7 +5,7 @@ import type { Goal, GoalStatus } from "../data/types";
 import { shortDate } from "../planner/dates";
 import { href } from "../router";
 import { toast } from "../ui";
-import { goalName, Signal } from "../components/bits";
+import { goalName, Icon, Signal } from "../components/bits";
 import { whenHeld } from "../components/drag";
 import { phone } from "../desktop";
 import { LABEL } from "./GoalPage";
@@ -88,6 +88,7 @@ export function GoalsPage() {
   return (
     <main className="page"><article>
       {!phone && <h1 className="t-large">All Goals</h1>}
+      {phone && <a className="check-row" href="#/check"><Icon n="check-in" /><span className="grow"><b>Check-Ins</b></span><Icon n="right" /></a>}
       {!all.length && <p className="dim">No goals yet. {phone ? "Tap + to add one." : "Add one from the sidebar."}</p>}
       {all.length > 0 && STATES.map((st) => {
         const list = all.filter((g) => g.status === st);

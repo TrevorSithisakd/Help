@@ -3,7 +3,7 @@ import { deleteItem, finishTasks, settleTo, skipTasks } from "../data/actions";
 import { store, useStore } from "../data/store";
 import type { Item } from "../data/types";
 import { phone } from "../desktop";
-import { addDays, relativeDay, today } from "../planner/dates";
+import { addDays, dayWord, relativeDay, today } from "../planner/dates";
 import { dayTasks } from "../planner/select";
 import { setUi } from "../ui";
 import { Extras, titleOf } from "./bits";
@@ -12,7 +12,6 @@ import { Month } from "./pickers";
 const close = () => setUi({ settling: false });
 /** After this many new days, the app asks whether the task still matters. */
 const OFTEN = 3;
-const dayWord = (d: string) => relativeDay(d).replace(/^T/, "t").replace(/^tue/, "Tue").replace(/^thu/, "Thu");
 const series = (id: string) => id.replace(/~\d+$/, "");
 
 /** Overdue tasks, with the missed days of one repeating task together. The newest comes first in each group. */

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { deleteGoal, liveGoals, toggleDone } from "../data/actions";
 import { store, useStore } from "../data/store";
 import { desktop, windowButton } from "../desktop";
+import { NAMES } from "../planner/checkins";
 import { addDays, addMonths, longDate, monthName, relativeDay, time, today } from "../planner/dates";
 import { filterOn, LENGTHS, NO_FILTER, NO_GOAL, partName, partsOf, search, type Filter } from "../planner/select";
 import { back, go, href, type Route, type View } from "../router";
@@ -115,7 +116,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
     const t = setInterval(() => void store.flush(), 3000);
     return () => clearInterval(t);
   }, [store.failed]);
-  const title = cal ? (cal.page === "day" ? longDate(cal.date) : `${monthName(cal.date)} ${cal.date.slice(0, 4)}`) : item ? (item.kind === "task" ? "Task" : "Event") : goal ? "Goal" : route.page === "goals" ? "Goals" : route.page === "settings" ? "Settings" : "Card";
+  const title = cal ? (cal.page === "day" ? longDate(cal.date) : `${monthName(cal.date)} ${cal.date.slice(0, 4)}`) : item ? (item.kind === "task" ? "Task" : "Event") : goal ? "Goal" : route.page === "goals" ? "Goals" : route.page === "settings" ? "Settings" : route.page === "check" ? (route.kind ? NAMES[route.kind] : "Check-Ins") : route.page === "gps" ? "GPS Goal System" : "Card";
   const remove = () => removeOpen(route);
   const word = cal?.page === "day" ? "Day" : cal?.page === "month" ? "Month" : "Week";
   return (
@@ -143,7 +144,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
         </>
       ) : (
         <>
-          {(live || goal) && <Saved />}
+          {(live || goal || route.page === "check" || route.page === "gps") && <Saved />}
           <Search />
           {(live || (goal && !goal.deleted)) && <button type="button" className="icon-btn" aria-label={live ? `Delete ${live.kind === "task" ? "Task" : "Event"}` : "Delete Goal"} title="Delete" onClick={remove}><Icon n="trash" /></button>}
           {live?.kind === "task" && <button type="button" className={`btn${live.done ? "" : " main"}`} onClick={() => (store.settle(), toggleDone(live.id))}>{live.done ? "Mark Not Done" : partsOf(live).length ? "Mark Part Done" : "Mark Done"}</button>}

@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { blankItem, liveGoals } from "./data/actions";
+import { blankGoal, blankItem, liveGoals } from "./data/actions";
 import { COLUMNS } from "./data/schema";
 import { store, type Edit } from "./data/store";
-import type { Goal, Item, Table } from "./data/types";
+import type { Item, Table } from "./data/types";
 import { native, phone } from "./desktop";
 import { tidy } from "./link";
+import { answersTo, said, wins } from "./planner/checkins";
+import { COMPASS } from "./planner/compass";
 import { addDays, duration, today, time, weekOf } from "./planner/dates";
 import { partName } from "./planner/select";
 import { toast } from "./ui";
@@ -44,7 +46,7 @@ const OWN = ["theme", "textSize", "notify", "anywhere", "keys", "startup"];
 
 export function backupText() {
   const rows = (t: Table) => [...(store[t] as Map<string, Row>).values()];
-  return JSON.stringify({ app: "help-planner", version: VERSION, made: new Date().toISOString(), items: rows("items"), goals: rows("goals"), settings: rows("settings").map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !OWN.includes(k))) as Row) } satisfies Backup);
+  return JSON.stringify({ app: "help-planner", version: VERSION, made: new Date().toISOString(), items: rows("items"), goals: rows("goals"), answers: rows("answers"), settings: rows("settings").map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !OWN.includes(k))) as Row) } satisfies Backup);
 }
 
 const LISTS = new Set(["skip", "subtasks", "links", "milestones"]);
@@ -61,7 +63,9 @@ export function readBackup(text: string): Backup {
   try { b = JSON.parse(text); } catch { throw new Error("not a backup"); }
   if (b?.app !== "help-planner" || !Number.isInteger(b.version)) throw new Error("not a backup");
   if (b.version > VERSION) throw new Error("newer");
-  for (const t of ["items", "goals", "settings"] as const) {
+  // A backup from before check-ins existed has none.
+  b.answers ??= [];
+  for (const t of ["items", "goals", "answers", "settings"] as const) {
     if (!Array.isArray(b[t])) throw new Error("not a backup");
     for (const r of b[t]) {
       if (typeof r?.id !== "string" || !r.id) throw new Error("not a backup");
@@ -74,15 +78,14 @@ export function readBackup(text: string): Backup {
 }
 export const countOf = (b: Backup) => ({ items: b.items.filter((i) => !i.deleted).length, goals: b.goals.filter((g) => !g.deleted).length });
 
-const blankGoal = (): Omit<Goal, "id"> => ({ name: "", colour: "blue", measure: "", due: null, why: "", hurdle: null, plan: null, status: "later", milestones: [], rank: Date.now(), created: new Date().toISOString(), deleted: false });
 /** Puts the planner back to how it was. These are ordinary changes, so they can be undone and they sync. What was made since is deleted. */
 export async function restore(b: Backup) {
   store.settle();
   await keepNow("before-restore");
   const edits: Edit[] = [];
-  for (const t of ["items", "goals", "settings"] as const) {
+  for (const t of ["items", "goals", "answers", "settings"] as const) {
     const now = store[t] as Map<string, { deleted: boolean }>, there = new Set(b[t].map((r) => r.id));
-    for (const { id, ...set } of b[t]) edits.push({ tbl: t, id, set: now.has(id) || t === "settings" ? set : t === "items" ? { ...blankItem({ id }), ...set } : { ...blankGoal(), ...set } } as Edit);
+    for (const { id, ...set } of b[t]) edits.push({ tbl: t, id, set: now.has(id) || t === "settings" || t === "answers" ? set : t === "items" ? { ...blankItem({ id }), ...set } : { ...blankGoal({ id }), ...set } } as Edit);
     if (t !== "settings") for (const [id, r] of now) if (!there.has(id) && !r.deleted) edits.push({ tbl: t, id, set: { deleted: true } } as Edit);
   }
   store.save(edits, { undo: "Restored" });
@@ -155,6 +158,23 @@ function plain(html: string) {
   doc.querySelectorAll("p, li, h1, h2, h3, blockquote, pre, br").forEach((e) => e.after("\n"));
   return doc.body.textContent!.split("\n").map((l) => l.trim()).filter(Boolean);
 }
+/** What was answered in check-ins, newest first. */
+function checkLines() {
+  const out: string[] = [], name = (g: string | null) => (g && store.goals.get(g)?.name) || "No goal", flat = (t: string) => t.replace(/\s*\n\s*/g, "; ");
+  const won = wins(), compass = COMPASS.flatMap(([label, q, area]) => { const v = said("life", "", q, area); return v ? [`- ${label}: ${flat(v)}`] : []; });
+  if (won.length) out.push("## Wins", "", ...won.map((w) => `- ${w.date}: ${flat(w.text)} (${name(w.goal)})`), "");
+  const ASKED: ["week" | "quarter", string, [string, string][]][] = [
+    ["week", "Weekly Reset, week of", [["light", "How it’s going"], ["worked", "What worked"], ["didnt", "What didn’t work"]]],
+    ["quarter", "Quarterly Quests,", [["reached", "Reached its finish line"], ["reason", "What held it back"], ["true", "What is true now"], ["must", "What must be true in 90 days"]]],
+  ];
+  for (const [kind, title, asked] of ASKED) {
+    const by = new Map<string, string[]>();
+    for (const [q, label] of asked) for (const a of answersTo(kind, q)) by.set(a.date, [...(by.get(a.date) ?? []), `- ${label}${a.goal ? `, ${name(a.goal)}` : ""}: ${flat(a.text)}`]);
+    for (const date of [...by.keys()].sort().reverse()) out.push(`## ${title} ${date}`, "", ...by.get(date)!, "");
+  }
+  if (compass.length) out.push("## Life Compass", "", ...compass, "");
+  return out;
+}
 /** The whole planner as a file that any notes app can open. */
 export function asMarkdown() {
   const out = [`# Planner, ${today()}`, ""];
@@ -172,6 +192,10 @@ export function asMarkdown() {
     if (g.measure) out.push(`Measured by: ${g.measure}`);
     if (g.why) out.push(`Why: ${g.why}`);
     if (g.hurdle || g.plan) out.push(`If ${g.hurdle || "something gets in the way"}, then ${g.plan || "…"}`);
+    if (g.keep) out.push(`Won’t give up: ${g.keep}`);
+    if (g.small) out.push(`On a bad day: ${g.small}`);
+    if (g.works != null || g.doIt != null) out.push(`How sure: ${g.works ?? "?"}% it works, ${g.doIt ?? "?"}% it gets done`);
+    if (g.checker || g.checkWhen) out.push(`Checked by: ${[g.checker, g.checkWhen].filter(Boolean).join(", ")}`);
     out.push("");
     for (const m of g.milestones) out.push(`- [${m.done ? "x" : " "}] Milestone: ${m.title}${m.week ? ` (week of ${m.week})` : ""}`);
     live.filter((i) => i.goal === g.id).forEach(line);
@@ -179,5 +203,6 @@ export function asMarkdown() {
   }
   const rest = live.filter((i) => !i.goal || !store.goals.has(i.goal) || store.goals.get(i.goal)!.deleted);
   if (rest.length) (out.push("## No goal", ""), rest.forEach(line), out.push(""));
+  out.push(...checkLines());
   return out.join("\n");
 }

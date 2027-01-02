@@ -1,17 +1,18 @@
-import type { Goal, Item, Settings, Table } from "./types";
+import type { Answer, Goal, Item, Settings, Table } from "./types";
 
 type Kind = "text" | "int" | "bool" | "json";
-export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: Record<Exclude<keyof Goal, "id">, Kind>; settings: Record<Exclude<keyof Settings, "id">, Kind> } = {
+export const COLUMNS: { items: Record<Exclude<keyof Item, "id">, Kind>; goals: Record<Exclude<keyof Goal, "id">, Kind>; settings: Record<Exclude<keyof Settings, "id">, Kind>; answers: Record<Exclude<keyof Answer, "id">, Kind> } = {
   items: {
     kind: "text", title: "text", goal: "text", date: "text", end: "text", start: "int", mins: "int", done: "bool", doneAt: "text",
     energy: "text", importance: "text", alerts: "json", doneWhen: "text", notes: "text", rank: "int", repeat: "json", until: "text", skip: "json", next: "text", moved: "int", part: "text",
     subtasks: "json", links: "json", created: "text", deleted: "bool",
   },
   goals: {
-    name: "text", colour: "text", measure: "text", due: "text", why: "text", hurdle: "text", plan: "text", status: "text", milestones: "json", rank: "int",
+    name: "text", colour: "text", measure: "text", due: "text", why: "text", hurdle: "text", plan: "text", keep: "text", small: "text", works: "int", doIt: "int", checker: "text", checkWhen: "text", status: "text", milestones: "json", rank: "int",
     created: "text", deleted: "bool",
   },
-  settings: { name: "text", photo: "text", theme: "text", textSize: "text", notify: "bool", summary: "bool", morning: "int", alerts: "json", limit: "int", quiet: "bool", quietFrom: "int", quietTo: "int", anywhere: "bool", keys: "text", startup: "bool", deleted: "bool" },
+  settings: { name: "text", photo: "text", theme: "text", textSize: "text", notify: "bool", summary: "bool", morning: "int", alerts: "json", limit: "int", quiet: "bool", quietFrom: "int", quietTo: "int", daily: "bool", evening: "int", weekly: "bool", resetDay: "int", resetAt: "int", anywhere: "bool", keys: "text", startup: "bool", deleted: "bool" },
+  answers: { kind: "text", date: "text", q: "text", key: "text", goal: "text", text: "text", deleted: "bool" },
 };
 export const TABLES = Object.keys(COLUMNS) as Table[];
 const sqlType: Record<Kind, string> = { text: "TEXT", int: "REAL", bool: "INTEGER", json: "TEXT" };
