@@ -1,7 +1,8 @@
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
 $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
-$id = '{1AC14E77-02E7-4E5D-B744-2EB1AF0CD7E0}\WindowsPowerShell\v1.0\powershell.exe'
+$id = 'trial.help'
+New-Item -Force "HKCU:\Software\Classes\AppUserModelId\$id" | New-ItemProperty -Name DisplayName -Value 'Trial' -Force | Out-Null
 "Windows $([Environment]::OSVersion.Version)"
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -29,6 +30,7 @@ function Show($name, $n) {
   $x.LoadXml("<toast><visual><binding template=`"ToastGeneric`"><text>Thursday: $n tasks</text><group><subgroup><text hint-style=`"body`" hint-wrap=`"true`">$lines</text></subgroup></group></binding></visual></toast>")
   [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $x))
   Start-Sleep 3
+  "Held: $([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($id).Count)"
   Shot $name
   [K]::Win(0x4E); Start-Sleep 3
   Shot "$name-center"

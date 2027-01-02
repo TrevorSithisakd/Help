@@ -1,5 +1,4 @@
 import sys, subprocess, time, base64, re, io
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True)
 from PIL import Image
 def adb(*a): return subprocess.run(["adb", *a], capture_output=True).stdout
 print(adb("shell", "wm", "size"), adb("shell", "wm", "density"))
