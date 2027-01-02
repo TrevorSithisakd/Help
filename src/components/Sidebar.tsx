@@ -101,7 +101,7 @@ export function Sidebar({ route, over }: { route: Route; over: boolean }) {
         </ul>
         {loose.length > shown.length && <button type="button" className="plain" style={{ paddingLeft: "0.5rem" }} onClick={() => setAll(true)}>Show {loose.length - shown.length} More</button>}
       </section>
-      <div className="side-foot"><a href={href({ page: "settings" })} title="Settings (Ctrl+,)" aria-current={route.page === "settings" ? "page" : undefined}>
+      <div className="side-foot"><a href={href({ page: "settings", part: null })} title="Settings (Ctrl+,)" aria-current={route.page === "settings" ? "page" : undefined}>
         {name || me.photo ? <><Avatar name={name} photo={me.photo} /><span className="grow">{name || "Settings"}</span><Icon n="gear" />{name && <span className="sr">, Settings</span>}</> : <><Icon n="gear" /><span className="grow">Settings</span></>}
       </a></div>
     </aside>

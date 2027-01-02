@@ -243,7 +243,7 @@ export const sendReminders = () => (last = last.then(async () => {
 }));
 /** A real notification a few seconds from now, by the same road as the others. */
 export async function sendTest() {
-  test = { id: `test@${Date.now()}`, at: localNow(5000), until: localNow(605_000), title: "Notifications work", body: "Your summary and reminders will look like this.", go: href({ page: "settings" }) };
+  test = { id: `test@${Date.now()}`, at: localNow(5000), until: localNow(605_000), title: "Notifications work", body: "Your summary and reminders will look like this.", go: href({ page: "settings", part: "notifications" }) };
   await sendReminders();
 }
 

@@ -40,14 +40,13 @@ export function BackupSection() {
   const save = (what: () => Promise<boolean>, done: string) => what().then((ok) => ok && toast(done), () => toast("Couldn’t save the file there. Try another place."));
   return (
     <section aria-label="Backup">
-      <div className="sect-head"><h2 className="t-title3">Backup</h2></div>
       <div className="set-row">
-        <div className="about"><b>Automatic backups</b><span className="t-callout dim" role="status">{last ? `Last one: ${when(last)}. ` : ""}Help keeps one a day for a week, then one a week for a month.</span></div>
+        <div className="about"><b>Automatic backups</b><span className="t-callout dim" role="status">{last ? `Last one: ${when(last)}. ` : ""}Made every day and kept for a month.</span></div>
         <button type="button" className="btn" onClick={() => void keepNow().then(() => toast("Backed up"), () => toast("Couldn’t save a backup. Check that this device has free space."))}>Back Up Now</button>
       </div>
       {phone ? (
         <div className="set-row">
-          <div className="about"><b>Keep a copy elsewhere</b><span className="t-callout dim">Automatic backups go if you remove Help or lose your phone. Save a copy in a place like Google Drive. Anyone who can open that file can read it.</span></div>
+          <div className="about"><b>Keep a copy elsewhere</b><span className="t-callout dim">For when you lose this phone. Anyone who can open the file can read it.</span></div>
           <button type="button" className="btn" onClick={() => save(saveCopy, "Copy saved")}>Save a Copy</button>
         </div>
       ) : (
@@ -82,7 +81,7 @@ export function BackupSection() {
         </ul>
       )}
       <div className="set-row">
-        <div className="about"><b>Export</b><span className="t-callout dim">Everything as a plain file to read in any notes app. Help can’t restore from it.</span></div>
+        <div className="about"><b>Export</b><span className="t-callout dim">A plain file to read in any notes app. Help can’t restore from it.</span></div>
         <button type="button" className="btn" onClick={() => save(exportText, "Exported")}>Export</button>
       </div>
     </section>

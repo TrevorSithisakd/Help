@@ -300,6 +300,31 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
 .set-row > .about { flex: 1 1 12rem; }
 .set-row b { display: block; font-weight: 600; }
+.set-split { display: grid; grid-template-columns: 16rem minmax(0, 1fr); max-width: 62rem; margin: 0 auto; }
+.set-split article { width: 100%; max-width: none; margin: 0; padding-left: 1.5rem; gap: 0.5rem; }
+.set-side { padding: 1.75rem 0 2.5rem 1.5rem; }
+.set-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; margin-top: 1rem; }
+.set-list a { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.625rem; border-radius: 0.5625rem; color: inherit; text-decoration: none; }
+.set-list a:hover { background: var(--fill); }
+.set-list a[aria-current] { background: var(--fill-strong); }
+.set-list b { display: block; font-weight: 600; }
+.set-list .grow { min-width: 0; }
+.set-list .grow > .dim { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-version { margin: 1rem 0.625rem 0; }
+.set-sub { margin: 1.25rem 0 0; }
+.phone .set-list { margin: 0; gap: 0; }
+.phone .set-list a { min-height: 3.5rem; padding: 0.5rem 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+.set-row > .row:empty { display: none; }
+.switch { flex: none; width: 2.5rem; height: 1.5rem; padding: 2px; border-radius: 0.75rem; background: var(--control-line); transition: background 0.15s; }
+.switch i { display: block; width: calc(1.5rem - 4px); height: calc(1.5rem - 4px); border-radius: 50%; background: var(--on-accent); transition: translate 0.15s; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"] i { translate: 1rem 0; }
+.phone .set-row:has(> .switch) { flex-wrap: wrap; }
+.phone .set-row:has(> .switch) > .about { flex: 1 1 0; }
+.phone .set-row:has(> .switch) > .switch { order: 1; }
+.phone .set-row:has(> .switch) > .row { order: 2; flex: 1 0 100%; }
+.phone .set-row:has(> .set-alerts) > .about { flex: 1 1 4rem; }
+.phone .set-version { margin: 1rem 0 0; }
 .pair .code { width: 8rem; font-variant-numeric: tabular-nums; }
 .pair .err { flex-basis: 100%; padding: 0; }
 .pair .how { flex: 0 0 100%; color: var(--label-2); }

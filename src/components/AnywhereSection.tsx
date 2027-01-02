@@ -69,12 +69,11 @@ function Tile() {
   );
 }
 
+export const canAdd = () => desktop || canTile();
 export function AnywhereSection() {
   const s = settings();
-  if (!desktop && !canTile()) return null;
   return (
-    <section aria-label="Add from anywhere">
-      <div className="sect-head"><h2 className="t-title3">Add from Anywhere</h2></div>
+    <section aria-label="Quick Add">
       {desktop ? <>
         <div className="set-row">
           <div className="about"><b>Add a task from any program</b><span className="t-callout dim">{s.anywhere ? "Closing the window keeps Help running near the clock. To stop it, right-click its icon there and choose Quit Help." : "Closing the window quits Help."}</span></div>

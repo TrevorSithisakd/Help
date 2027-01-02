@@ -92,7 +92,7 @@ function DesktopApp() {
       const typing = el.matches?.("input:not([type=checkbox]), textarea, select") || el.isContentEditable;
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "z" && !typing) return e.preventDefault(), undo();
-      if ((e.ctrlKey || e.metaKey) && k === ",") return e.preventDefault(), go({ page: "settings" });
+      if ((e.ctrlKey || e.metaKey) && k === ",") return e.preventDefault(), go({ page: "settings", part: null });
       if ((e.ctrlKey || e.metaKey) && k === "f") return e.preventDefault(), document.getElementById("search")?.focus();
       if (typing || e.ctrlKey || e.metaKey || e.altKey || getUi().ask) return;
       const r = parse(location.hash);
@@ -123,7 +123,7 @@ function DesktopApp() {
         {route.page === "item" && <ItemPage key={visit} id={route.id} on={route.on} />}
         {route.page === "goal" && <GoalPage key={route.id} id={route.id} />}
         {route.page === "goals" && <GoalsPage />}
-        {route.page === "settings" && <SettingsPage />}
+        {route.page === "settings" && <SettingsPage part={route.part} />}
         {route.page === "gps" && <GpsPage key={route.id} id={route.id} step={route.step} />}
         {route.page === "check" && <CheckPage key={route.kind} kind={route.kind} step={route.step} />}
         {ui.toast && (

@@ -144,6 +144,13 @@ function Anywhere({ state, at, code, discord }: NonNullable<ReturnType<typeof us
   );
 }
 
+type Now = Pick<ReturnType<typeof useUi>, "link" | "relay">;
+export const canSync = ({ relay }: Now) => canLink() || !!relay;
+/** In a few words, for the list of settings */
+export function syncState({ link, relay }: Now) {
+  const last = [link?.at, relay?.at].filter((t) => !!t).sort().at(-1);
+  return (relay && relay.state !== "off") || link ? (last ? `Synced ${ago(last!)}` : "On") : "Off";
+}
 export function SyncSection() {
   const { link, relay } = useUi();
   const [, tick] = useState(0);
@@ -156,7 +163,6 @@ export function SyncSection() {
   const away = link?.state === "away" || (phone && !!link && (!link.at || Date.now() - Date.parse(link.at) > 60_000));
   return (
     <section aria-label="Sync">
-      <div className="sect-head"><h2 className="t-title3">Sync</h2></div>
       {!canLink() ? null : !link ? (phone ? <ShowCode /> : <EnterCode />) : (
         <div className="set-row">
           <div className="about">

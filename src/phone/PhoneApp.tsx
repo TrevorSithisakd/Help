@@ -157,7 +157,7 @@ export function PhoneApp() {
         {route.page === "item" && <ItemPage key={visit} id={route.id} on={route.on} />}
         {route.page === "goal" && <GoalPage key={route.id} id={route.id} />}
         {route.page === "goals" && <GoalsPage />}
-        {route.page === "settings" && <SettingsPage />}
+        {route.page === "settings" && <SettingsPage part={route.part} />}
         {route.page === "gps" && <GpsPage key={route.id} id={route.id} step={route.step} />}
         {route.page === "check" && <CheckPage key={route.kind} kind={route.kind} step={route.step} />}
       </div>
