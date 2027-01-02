@@ -3,6 +3,16 @@ $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notificat
 $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
 $id = '{1AC14E77-02E7-4E5D-B744-2EB1AF0CD7E0}\WindowsPowerShell\v1.0\powershell.exe'
 "Windows $([Environment]::OSVersion.Version)"
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class K { [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+public static void Win(byte k) { keybd_event(0x5B,0,0,UIntPtr.Zero); keybd_event(k,0,0,UIntPtr.Zero); keybd_event(k,0,2,UIntPtr.Zero); keybd_event(0x5B,0,2,UIntPtr.Zero); } }
+"@
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+function Words($name) {
+  $all = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($e in $all) { $c = $e.Current; if ($c.Name -match 'Task number|tasks|disturb|Show more|Expand|more') { "UI $name [$($c.ControlType.ProgrammaticName)] $($c.Name -replace '\s+', ' ') @ $($c.BoundingRectangle)" } }
+}
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $w = [Math]::Min(440, $b.Width)
@@ -20,6 +30,12 @@ function Show($name, $n) {
   [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $x))
   Start-Sleep 3
   Shot $name
+  [K]::Win(0x4E); Start-Sleep 3
+  Shot "$name-center"
+  Words $name
+  $b = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^(Show more|Expand|See more)' } | Select-Object -First 1
+  if ($b) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { "press: $_" }; Start-Sleep 2; Shot "$name-open" }
+  [K]::Win(0x4E); Start-Sleep 2
   [Windows.UI.Notifications.ToastNotificationManager]::History.Clear($id)
   Start-Sleep 7
 }
