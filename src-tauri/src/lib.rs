@@ -97,7 +97,7 @@ pub fn run() {
             update::update_find, update::update_install, update::update_switch, remind::remind_set, remind::remind_opened, remind::remind_quiet, remind::remind_close, remind::remind_show,
             anywhere::anywhere_set, anywhere::anywhere_tuck, anywhere::anywhere_quit, anywhere::anywhere_fit, anywhere::anywhere_hide,
             link_app::link_wait, link_app::link_offer, link_app::link_stop_offer, link_app::link_answer, link_app::link_pair, link_app::link_ask,
-            relay_app::relay_ready, relay_app::relay_code, relay_app::relay_make, relay_app::relay_pull, relay_app::relay_push, relay_app::relay_erase, relay_app::relay_live
+            relay_app::relay_ready, relay_app::relay_code, relay_app::relay_make, relay_app::relay_pull, relay_app::relay_push, relay_app::relay_erase, relay_app::relay_discord, relay_app::relay_remind, relay_app::relay_live
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");

@@ -302,6 +302,9 @@ select.field option::checkmark { content: ""; flex: none; width: 0.3125rem; heig
 .set-row b { display: block; font-weight: 600; }
 .pair .code { width: 8rem; font-variant-numeric: tabular-nums; }
 .pair .err { flex-basis: 100%; padding: 0; }
+.pair .how { flex: 0 0 100%; color: var(--label-2); }
+.pair .how p { margin: 0 0 0.375rem; max-width: 38rem; }
+.pair .how b { display: inline; }
 .recovery { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
 output.recovery { display: block; padding-bottom: 0.25rem; user-select: text; }
 .set-row .set-name.recovery { width: 24rem; }

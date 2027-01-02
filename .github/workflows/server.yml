@@ -1,7 +1,7 @@
 name: Sync server
 on:
   push:
-    branches: [main, build-1]
+    branches: [build-1]
     paths: ["server/**", "tests/server-online.mjs", ".github/workflows/server.yml"]
   workflow_dispatch:
 permissions:
@@ -27,6 +27,9 @@ jobs:
           set -o pipefail
           npx --yes wrangler@4 deploy | tee deploy.txt
           printf '%s' "$INVITE" | npx --yes wrangler@4 secret put INVITES
+          # The key for reminders is made once and never shown. A new one would make the server forget everyone's Discord channel.
+          names=$(npx --yes wrangler@4 secret list)
+          if ! grep -q REMINDERS_KEY <<< "$names"; then openssl rand -hex 32 | tr -d '\n' | npx --yes wrangler@4 secret put REMINDERS_KEY; fi
           url=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.txt | head -1)
           echo "The server's address is $url"
           SERVER="$url" INVITE="${INVITE%%,*}" node ../tests/server-online.mjs

@@ -27,6 +27,12 @@ pub fn call(db: &db::Db, server: &str, command: &str, args: &str) -> Result<Stri
         #[serde(default)]
         body: String,
         up_to: Option<u64>,
+        #[serde(default)]
+        at: u64,
+        #[serde(default)]
+        id: String,
+        #[serde(default)]
+        list: String,
     }
     let a: Args = serde_json::from_str(args).map_err(say)?;
     let secret = || Secret::read(&a.code).ok_or_else(|| "code".to_string());
@@ -35,6 +41,7 @@ pub fn call(db: &db::Db, server: &str, command: &str, args: &str) -> Result<Stri
         "db_select" => db::select(db, &a.sql, &a.args).and_then(give),
         "relay_pull" => relay::pull(server, &secret()?, a.after).and_then(give),
         "relay_push" => relay::push(server, &secret()?, &a.body, a.up_to).and_then(give),
+        "relay_remind" => relay::remind(server, &secret()?, a.at, &a.id, &a.list).and_then(give),
         _ => Err(format!("{command} isn't there while the app is closed")),
     }
 }

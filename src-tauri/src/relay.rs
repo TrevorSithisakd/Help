@@ -2,6 +2,7 @@
 //!
 //! Everything is locked here before it leaves, with a key that only the person's devices have. The server gets a number that stands for
 //! the planner, proof that the sender holds the key, and locked parcels. The key is the recovery code, so one code is all a new device needs.
+//! The one exception is `remind`: once the person has connected Discord, the server gets their coming reminders in a form it can read.
 
 use crate::{link::random, update::tls};
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -118,15 +119,24 @@ pub struct Pulled {
     more: bool,
     last: u64,
     count: u64,
+    /// The Discord channel, if one is connected.
+    discord: Option<Channel>,
+}
+#[derive(Serialize, Deserialize)]
+pub struct Channel {
+    /// "ok", or "gone" when Discord says that the webhook was deleted.
+    state: String,
+    /// The fingerprint of the reminders that the server has.
+    list: Option<String>,
 }
 pub fn pull(server: &str, secret: &Secret, after: u64) -> Res<Pulled> {
     #[derive(Deserialize)]
     struct Locked { n: u64, body: String }
     #[derive(Deserialize)]
-    struct Got { parcels: Vec<Locked>, more: bool, last: u64, count: u64 }
+    struct Got { parcels: Vec<Locked>, more: bool, last: u64, count: u64, #[serde(default)] discord: Option<Channel> }
     let got: Got = serde_json::from_slice(&ask(server, secret, "GET", &format!("?after={after}"), "", b"")?).map_err(say)?;
     let parcels = got.parcels.into_iter().map(|p| Parcel { n: p.n, body: STANDARD.decode(&p.body).ok().and_then(|b| secret.open(&b)) }).collect();
-    Ok(Pulled { parcels, more: got.more, last: got.last, count: got.count })
+    Ok(Pulled { parcels, more: got.more, last: got.last, count: got.count, discord: got.discord })
 }
 /// Adds a parcel and returns its number. With `up_to`, it takes the place of everything up to that number.
 pub fn push(server: &str, secret: &Secret, body: &str, up_to: Option<u64>) -> Res<u64> {
@@ -135,6 +145,19 @@ pub fn push(server: &str, secret: &Secret, body: &str, up_to: Option<u64>) -> Re
     let more = up_to.map_or(String::new(), |n| format!("?upTo={n}"));
     let put: Put = serde_json::from_slice(&ask(server, secret, "PUT", &more, "", &secret.lock(body)?)?).map_err(say)?;
     Ok(put.n)
+}
+
+/// Connects the Discord channel with this webhook address ("connect"), sends a test there ("test"), or forgets it ("off").
+pub fn discord(server: &str, secret: &Secret, what: &str, hook: &str) -> Res<()> {
+    let method = match what { "connect" => "PUT", "test" => "POST", _ => "DELETE" };
+    ask(server, secret, method, "/discord", "", hook.as_bytes()).map(|_| ())
+}
+/// Hands over the coming reminders, as plain text. Only used once the person has connected Discord, because the server has to post them by itself.
+pub fn remind(server: &str, secret: &Secret, at: u64, id: &str, list: &str) -> Res<()> {
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("not a fingerprint".into());
+    }
+    ask(server, secret, "PUT", &format!("/reminders?at={at}&id={id}"), "", list.as_bytes()).map(|_| ())
 }
 
 const BEAT: Duration = Duration::from_secs(45);
