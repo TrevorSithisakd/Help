@@ -34,6 +34,11 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 - The "Goals" heading in the sidebar opens All Goals, like the link under the goals.
 - Order set by the owner: the desktop planner, the Android app and same-Wi-Fi sync come first, without AI. AI comes later. Syncing away from home goes through a server on Cloudflare that can't read anything.
 
+## App icon
+
+- A compass needle on white, in the app's own purple and blue. The owner picked it on 2 January 2027. The drawings are in `src-tauri/icons/source/`. After changing one, run `npx tauri icon src-tauri/icons/source/icon.json -o /tmp/icons` and copy the six files that `src-tauri/icons/` holds.
+- Android gets its own layers from the same `icon.json`, with a one-colour one for phones that tint their icons. `scripts/ic_reminder.xml` is the same compass for the status bar.
+
 ## Phone layout
 
 - `src/phone/` holds what only the phone has: Today, the tabs, the Add sheet and search. The other pages are shared, with a `.phone` block at the end of `src/design/styles.css`.

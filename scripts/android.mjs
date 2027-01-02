@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const run = (c) => execSync(c, { stdio: "inherit" });
 run("npx tauri android init --ci");
-run("npx tauri icon src-tauri/icons/128x128@2x.png");
+run("npx tauri icon src-tauri/icons/source/icon.json");
 run("git checkout -- src-tauri/icons");
 
 const main = "src-tauri/gen/android/app/src/main";
