@@ -27,10 +27,10 @@ function Shot($name) {
   for ($k = 0; $k -lt $t.Length; $k += 2000) { "PIC $name " + $t.Substring($k, [Math]::Min(2000, $t.Length - $k)) }
 }
 function Show($name, $n, $as = "", $buttons = "") {
-  $first = (1..3 | ForEach-Object { "$_ pm: Task number $_" }) -join "`n"
-  $lines = (4..$n | ForEach-Object { "$_ pm: Task number $_" }) -join "`n"
+  $first = (1..2 | ForEach-Object { "<text>$_ pm: Task number $_</text>" }) -join ""
+  $lines = (3..$n | ForEach-Object { "<text hint-style=`"bodySubtle`" hint-wrap=`"true`">$_ pm: Task number $_</text>" }) -join ""
   $x = New-Object Windows.Data.Xml.Dom.XmlDocument
-  $x.LoadXml("<toast$as><visual><binding template=`"ToastGeneric`"><text>Thursday: $n tasks</text><text>$first</text><group><subgroup><text hint-style=`"body`" hint-wrap=`"true`">$lines</text></subgroup></group></binding></visual>$buttons</toast>")
+  $x.LoadXml("<toast$as><visual><binding template=`"ToastGeneric`"><text>Thursday: $n tasks</text>$first<group><subgroup>$lines</subgroup></group></binding></visual>$buttons</toast>")
   [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $x))
   Start-Sleep 3
   "Held: $([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($id).Count)"
