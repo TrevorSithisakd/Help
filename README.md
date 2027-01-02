@@ -11,7 +11,7 @@ The goal cards and check-ins are based on Ali Abdaal's GPS method and Life Compa
 
 ## Release a version
 
-Run `scripts/set-version.sh 0.1.4` with the next number and push. GitHub builds the Windows and Android apps, pairs and syncs the Android one on an emulator, publishes a release, then updates the previous release to it on a real Windows machine. If that update fails, the release is withdrawn.
+Run `scripts/set-version.sh 0.1.4` with the next number, say what is new in `notes.json`, and push. GitHub builds the Windows and Android apps, pairs and syncs the Android one on an emulator, publishes a release, then updates the previous release to it on a real Windows machine, and lets a copy replace itself without the installer. If either fails, the release is withdrawn.
 
 The Android app is signed with the repository secrets `ANDROID_KEY` (a keystore in base64) and `ANDROID_KEY_PASSWORD`. Without them it gets a throwaway key: it installs, but it can't replace an older copy, and phones aren't told about it.
 

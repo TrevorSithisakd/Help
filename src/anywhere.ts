@@ -9,6 +9,7 @@ import { parseQuick } from "./planner/quickadd";
 import { readShared } from "./planner/shared";
 import { go } from "./router";
 import { getUi, setUi, toast } from "./ui";
+import { takeOver } from "./update";
 
 /** What the small box needs to know. It has no planner of its own: only the main window writes, so two never write over each other. */
 export type Look = { goals: { id: string; name: string }[]; theme: Theme; textSize: TextSize };
@@ -64,6 +65,7 @@ export async function tuck() {
   if (tell) await store.setNote("tucked", "yes");
   setUi({ ask: null, menu: null, settling: false, adding: false });
   go({ page: "week", date: today() });
+  await takeOver();
 }
 
 type Bridge = { shared(): string; leave(said: string): void; canTile(): boolean; hasTile(): boolean; addTile(): void };

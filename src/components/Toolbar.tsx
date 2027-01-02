@@ -132,7 +132,7 @@ export function Toolbar({ route, sidebar }: { route: Route; sidebar: boolean }) 
         </div>
       )}
       <span className="grow" data-tauri-drag-region style={{ alignSelf: "stretch" }} />
-      {ui.update && <button type="button" className="btn update" title={`Version ${ui.update} is ready to install`} onClick={askToUpdate}>Update</button>}
+      {ui.update && <button type="button" className="btn update" title={`Version ${ui.update.version} is ready to install`} onClick={askToUpdate}>Update</button>}
       {cal ? (
         <>
           <nav className="segment" aria-label="Calendar view">

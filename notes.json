@@ -1,0 +1,25 @@
+{
+  "0.11.0": [
+    "This window shows what’s new in an update.",
+    "On Windows, updates no longer open an installer. Restart right away, or let the new version take over once you close Help."
+  ],
+  "0.10.2": [
+    "Choose a date for each milestone."
+  ],
+  "0.10.1": [
+    "Repeat every other day: pick it in the Repeat list, or type it."
+  ],
+  "0.10.0": [
+    "Every goal has a GPS card.",
+    "Check-ins for the day, week, quarter and year."
+  ],
+  "0.9.1": [
+    "The Update button on the phone no longer covers the day."
+  ],
+  "0.9.0": [
+    "Add a task from any program on Windows, or from any app on the phone."
+  ],
+  "0.8.0": [
+    "Done and Snooze on notifications, quiet hours, if-then plans, and splitting a task into parts."
+  ]
+}

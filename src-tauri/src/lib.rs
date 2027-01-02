@@ -41,6 +41,7 @@ async fn db_restart(app: tauri::AppHandle, db: State<'_, db::Db>) -> Result<(), 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    update::take_over();
     let app = tauri::Builder::default();
     // Opening the app twice brings back the window that is already open, so two copies never write over each other.
     #[cfg(desktop)]
@@ -78,6 +79,7 @@ pub fn run() {
             app.manage(db::start(&folder));
             backup::lock_old(&folder);
             app.manage(update::Ready::default());
+            app.manage(update::Swapped::default());
             app.manage(link_app::Link::default());
             app.manage(relay_app::Live::default());
             let page = remind::page_in(&std::env::args().collect::<Vec<_>>());
@@ -92,7 +94,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             db_batch, db_select, db_copy, db_set_aside, db_restart, backup::backup_save, backup::backup_list, backup::backup_read, backup::backup_forget, backup::backup_folder, backup::file_save,
-            update::update_find, update::update_install, remind::remind_set, remind::remind_opened, remind::remind_quiet, remind::remind_close, remind::remind_show,
+            update::update_find, update::update_install, update::update_switch, remind::remind_set, remind::remind_opened, remind::remind_quiet, remind::remind_close, remind::remind_show,
             anywhere::anywhere_set, anywhere::anywhere_tuck, anywhere::anywhere_quit, anywhere::anywhere_fit, anywhere::anywhere_hide,
             link_app::link_wait, link_app::link_offer, link_app::link_stop_offer, link_app::link_answer, link_app::link_pair, link_app::link_ask,
             relay_app::relay_ready, relay_app::relay_code, relay_app::relay_make, relay_app::relay_pull, relay_app::relay_push, relay_app::relay_erase, relay_app::relay_live

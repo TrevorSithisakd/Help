@@ -17,7 +17,8 @@ Press 'Add Goal'
 [void](Until 'the app offered the update' 180 { Button 'Update' })
 Shot 'offered'
 Press 'Update'
-Press 'Update and Restart'
+# 0.11.0 and later say it differently, because they need no installer.
+Press $(if ([version]$old -ge [version]'0.11.0') { 'Restart Now' } else { 'Update and Restart' })
 
 [void](Until "$Wanted replaced $old" 120 { (Version) -eq $Wanted })
 [void](Until 'the app opened again by itself, with the goal' 90 { Goal })

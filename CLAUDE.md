@@ -90,7 +90,9 @@ A local-first planner centred on goals. Build 1 is the calendar with its tasks, 
 
 ## Updates
 
-- `src-tauri/src/update.rs` finds and checks new versions. Windows downloads early and runs the installer. The phone downloads only after Update is pressed, then `scripts/Updater.kt` hands the file to Android, which closes the app and replaces it.
+- Every release needs an entry in `notes.json`: what is new, in words for the people who use it. The Update window shows all versions since theirs.
+- `src-tauri/src/update.rs` finds and checks new versions. Windows downloads early. The release also holds the bare program, and the app puts that in its own place while it runs (`swap`), then starts it again at once or when the window closes (`takeOver` in `src/update.ts`). The installer, without a window, is only for when that fails, or when a release leaves out `app_sha256` because it needs more than the one file. `tests/swap-on-windows.ps1` tries it after each release, with a copy that thinks it is version 0.0.1.
+- The phone downloads only after Update is pressed, then `scripts/Updater.kt` hands the file to Android, which closes the app and replaces it.
 
 ## Sync
 
