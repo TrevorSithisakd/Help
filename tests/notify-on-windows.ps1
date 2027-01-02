@@ -12,7 +12,7 @@ $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notificat
 $id = 'planner.help.desktop'
 function Waiting { @([Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).GetScheduledToastNotifications()).Count }
 [void](Until 'Windows holds the morning summaries' 20 { (Waiting) -ge 25 })
-Start-Process 'help-planner:settings'
+Start-Process 'help-planner:settings/notifications'
 Press 'Send a Test' 20
 Start-Sleep 1
 Stop-Process -Name help -Force
@@ -90,13 +90,13 @@ if (!(Box)) { throw 'the box went away by itself' }
 Away 'going back to the other program closes the box'
 Start-Process $app
 [void](Until 'opening Help brings its window back' 20 { Big })
-Start-Process 'help-planner:settings'
+Start-Process 'help-planner:settings/add'
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-function Choose($group, $name) {
-  $b = Until "found $group, $name" 20 { All | Where-Object { $_.Current.Name -eq $group } | ForEach-Object { $_.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) } | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1 }
+function Flip($name) {
+  $b = Until "found the switch $name" 20 { All | Where-Object { $_.Current.Name -eq $name -and $_.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::IsTogglePatternAvailableProperty) } | Select-Object -First 1 }
   $b.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
 }
-Choose 'Start with Windows' 'On'
+Flip 'Start with Windows'
 $start = Until 'Windows will start it' 10 { (Get-ItemProperty $run).Help }
 "Starts with: $start"
 Stop-Process -Name help -Force
@@ -111,8 +111,8 @@ Shortcut
 Away 'Esc closes the box'
 Start-Process $app
 [void](Until 'the window is there when asked for' 20 { Big })
-Start-Process 'help-planner:settings'
-Choose 'Add a task from any program' 'Off'
+Start-Process 'help-planner:settings/add'
+Flip 'Add a task from any program'
 [void](Until 'Windows no longer starts it' 10 { !(Get-ItemProperty $run).Help })
 Press 'Close'
 [void](Until 'with it turned off, closing quits' 20 { !@(Get-Process help -ErrorAction SilentlyContinue).Count })
